@@ -240,8 +240,42 @@ def _compute_character_parallax_offset(
     return (0.0, 0.0)
 
 
+def _compute_camera_character_scale(
+    bg: Image.Image,
+    camera: str,
+    u: float,
+    out_w: int,
+    out_h: int,
+) -> float:
+    """Tính tỉ lệ phóng đại nhân vật đồng bộ khi camera zoom in/out."""
+    if camera not in ("slow_zoom_in", "slow_zoom_out"):
+        return 1.0
+    bg_w, bg_h = bg.size
+    base_scale = min(bg_w / out_w, bg_h / out_h)
+    box = _compute_camera_box(bg_w, bg_h, out_w, out_h, camera, u)
+    curr_scale = (box[2] - box[0]) / out_w
+    if curr_scale <= 1e-4:
+        return 1.0
+    return base_scale / curr_scale
+
+
+def _apply_ambient_tint(
+    char_rgba: Image.Image,
+    bg_avg_rgb: tuple[float, float, float],
+) -> Image.Image:
+    """Nhuộm nhẹ ánh sáng môi trường của ảnh nền lên nhân vật để khớp tông màu."""
+    strength = config.CHARACTER_AMBIENT_TINT_STRENGTH
+    if strength <= 0.0:
+        return char_rgba
+    arr = np.asarray(char_rgba, dtype=np.float32).copy()
+    tint = np.array(bg_avg_rgb, dtype=np.float32)[None, None, :]
+    arr[:, :, :3] = arr[:, :, :3] * (1.0 - strength) + tint * strength
+    return Image.fromarray(np.clip(arr, 0.0, 255.0).astype(np.uint8), mode="RGBA")
+
+
 def _render_scene_frame(
     bg: Image.Image,
+    bg_avg_rgb: tuple[float, float, float],
     scene: SceneConfig,
     local_t: float,
     u: float,
@@ -268,16 +302,18 @@ def _render_scene_frame(
 
         px_off, py_off = _compute_character_parallax_offset(scene.camera, u, out_w, out_h)
         render_xy = (curr_xy[0] + px_off, curr_xy[1] + py_off)
+        cam_zoom_mul = _compute_camera_character_scale(bg, scene.camera, u, out_w, out_h)
 
         char_rgba = character.draw_character(
             pose=ch.pose,
             t=local_t,
             position=render_xy,
-            scale=ch.scale,
+            scale=ch.scale * cam_zoom_mul,
             facing=ch.facing,
             expression=ch.expression,
             distance_px=distance_px,
         )
+        char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
         frame_img = character.paste_character(frame_img, char_rgba, render_xy)
 
     frame_arr = _apply_post_processing(np.asarray(frame_img, dtype=np.uint8), rng)
@@ -363,6 +399,13 @@ def generate_frames(
             break
 
         bg = backgrounds[scene_idx]
+        # Tính màu ánh sáng trung bình của ảnh nền (1 lần/cảnh) để nhuộm nhẹ nhân vật
+        small_bg = np.asarray(bg.resize((64, 36)), dtype=np.float32)
+        bg_avg_rgb = (
+            float(small_bg[:, :, 0].mean()),
+            float(small_bg[:, :, 1].mean()),
+            float(small_bg[:, :, 2].mean()),
+        )
         scene_start_frame = int(round(scene.start * fps))
         scene_end_frame = int(round(scene.end * fps))
         scene_frames = max(1, scene_end_frame - scene_start_frame)
@@ -379,7 +422,7 @@ def generate_frames(
 
             u = local_idx / max(1, scene_frames - 1)
             local_t = local_idx / fps
-            frame = _render_scene_frame(bg, scene, local_t, u, out_w, out_h, rng)
+            frame = _render_scene_frame(bg, bg_avg_rgb, scene, local_t, u, out_w, out_h, rng)
 
             if trans_frames > 0 and local_idx < trans_frames:
                 alpha = (local_idx + 1) / trans_frames

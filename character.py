@@ -185,6 +185,36 @@ def _sleeve_endpoints(
     return end_top, end_bot, mid_cuff
 
 
+def _draw_pants(
+    draw: ImageDraw.ImageDraw,
+    l_hip: tuple[float, float],
+    r_hip: tuple[float, float],
+    l_knee: tuple[float, float],
+    r_knee: tuple[float, float],
+    l_foot: tuple[float, float],
+    r_foot: tuple[float, float],
+    pant_w: int,
+    outline_w: int,
+    line_color: tuple[int, int, int, int],
+) -> None:
+    """Vẽ quần dài 2D comic (2-pass: viền đen toàn khối -> tô màu ống quần sau & trước)."""
+    l_ankle = _lerp_pt(l_knee, l_foot, 0.88)
+    r_ankle = _lerp_pt(r_knee, r_foot, 0.88)
+
+    # PASS 1: Viền đen ngoài cho cả cạp quần và 2 ống quần
+    _draw_round_segment(draw, l_hip, r_hip, pant_w + outline_w * 2, line_color)
+    for hip_pt, knee_pt, ankle_pt in ((l_hip, l_knee, l_ankle), (r_hip, r_knee, r_ankle)):
+        _draw_round_segment(draw, hip_pt, knee_pt, pant_w + outline_w * 2, line_color)
+        _draw_round_segment(draw, knee_pt, ankle_pt, pant_w + outline_w * 2, line_color)
+
+    # PASS 2: Tô màu ống quần sau (tối hơn nhẹ) rồi cạp quần + ống quần trước
+    _draw_round_segment(draw, l_hip, l_knee, pant_w, config.CHARACTER_PANTS_SHADOW)
+    _draw_round_segment(draw, l_knee, l_ankle, pant_w, config.CHARACTER_PANTS_SHADOW)
+    _draw_round_segment(draw, l_hip, r_hip, pant_w, config.CHARACTER_PANTS_COLOR)
+    _draw_round_segment(draw, r_hip, r_knee, pant_w, config.CHARACTER_PANTS_COLOR)
+    _draw_round_segment(draw, r_knee, r_ankle, pant_w, config.CHARACTER_PANTS_COLOR)
+
+
 def _draw_unified_shirt(
     draw: ImageDraw.ImageDraw,
     hip: tuple[float, float],
@@ -466,24 +496,29 @@ def draw_character(
     draw = ImageDraw.Draw(char_layer)
     line_col = config.CHARACTER_LINE_COLOR
 
-    # Tay sau & tay trước & chân (vẽ phía sau áo để cánh tay chui tự nhiên từ trong tay áo ra)
+    # Tay sau & tay trước & chân (vẽ phía sau áo)
     _draw_round_segment(draw, _lerp_pt(l_shoulder, l_elbow, 0.30), l_elbow, stroke_w, line_col)
     _draw_round_segment(draw, l_elbow, l_hand, stroke_w, line_col)
     _draw_round_segment(draw, _lerp_pt(r_shoulder, r_elbow, 0.30), r_elbow, stroke_w, line_col)
     _draw_round_segment(draw, r_elbow, r_hand, stroke_w, line_col)
-    _draw_round_segment(draw, l_hip, l_knee, stroke_w, line_col)
-    _draw_round_segment(draw, l_knee, l_foot, stroke_w, line_col)
-    _draw_round_segment(draw, r_hip, r_knee, stroke_w, line_col)
-    _draw_round_segment(draw, r_knee, r_foot, stroke_w, line_col)
 
-    # Bàn chân bo tròn hướng về phía nhìn
-    foot_rx = stroke_w * 1.15
-    foot_ry = stroke_w * 0.58
+    # Bàn chân bo tròn hướng về phía nhìn (vẽ trước gấu quần)
+    foot_rx = stroke_w * 1.25
+    foot_ry = stroke_w * 0.62
     for fx, fy in (l_foot, r_foot):
         draw.ellipse(
             [fx - foot_rx * 0.35, fy - foot_ry * 0.4, fx + foot_rx * 1.45, fy + foot_ry * 1.2],
             fill=line_col,
         )
+
+    if config.ENABLE_CHARACTER_PANTS:
+        pant_w = max(4, int(round(stroke_w * 2.1)))
+        _draw_pants(draw, l_hip, r_hip, l_knee, r_knee, l_foot, r_foot, pant_w, outline_w, line_col)
+    else:
+        _draw_round_segment(draw, l_hip, l_knee, stroke_w, line_col)
+        _draw_round_segment(draw, l_knee, l_foot, stroke_w, line_col)
+        _draw_round_segment(draw, r_hip, r_knee, stroke_w, line_col)
+        _draw_round_segment(draw, r_knee, r_foot, stroke_w, line_col)
 
     # Cổ trắng có viền đen vẽ trước thân áo (để cổ chui tự nhiên từ trong cổ áo lên đầu)
     neck_base = _lerp_pt(hip, neck, 0.90)
