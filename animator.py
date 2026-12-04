@@ -10,7 +10,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 import character
 import config
+import subtitles
 from timeline import SceneConfig, TimelineConfig
+
+_VIGNETTE_CACHE: dict[tuple[int, int, float], np.ndarray] = {}
 
 # Bảng màu gradient cho chế độ --draft (mỗi cảnh một tông màu dễ phân biệt)
 _DRAFT_PALETTES: list[tuple[tuple[int, int, int], tuple[int, int, int]]] = [
@@ -136,6 +139,107 @@ def render_camera_frame(
     return bg.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
 
 
+def _get_vignette_mask(width: int, height: int, strength: float) -> np.ndarray:
+    """Tạo mặt nạ vignette (tối nhẹ 4 góc) và cache theo kích thước."""
+    key = (width, height, strength)
+    if key in _VIGNETTE_CACHE:
+        return _VIGNETTE_CACHE[key]
+
+    x = np.linspace(-1.0, 1.0, width, dtype=np.float32)
+    y = np.linspace(-1.0, 1.0, height, dtype=np.float32)
+    xx, yy = np.meshgrid(x, y)
+    dist_sq = np.clip((xx * xx + yy * yy) * 0.5, 0.0, 1.0)
+    mask = (1.0 - strength * (dist_sq ** 1.25))[:, :, None]
+    _VIGNETTE_CACHE[key] = mask
+    return mask
+
+
+def _apply_post_processing(
+    frame_arr: np.ndarray,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Áp dụng hậu kỳ nhẹ: color grade, vignette, film grain (bật/tắt trong config.py)."""
+    if not (config.ENABLE_COLOR_GRADE or config.ENABLE_VIGNETTE or config.ENABLE_FILM_GRAIN):
+        return frame_arr
+
+    work = frame_arr.astype(np.float32)
+    h, w, _ = work.shape
+
+    if config.ENABLE_COLOR_GRADE:
+        # Tăng nhẹ tương phản và độ bão hòa màu
+        work = (work - 127.5) * config.COLOR_GRADE_CONTRAST + 127.5
+        luma = (
+            work[:, :, 0:1] * 0.299
+            + work[:, :, 1:2] * 0.587
+            + work[:, :, 2:3] * 0.114
+        )
+        work = luma + (work - luma) * config.COLOR_GRADE_SATURATION
+
+    if config.ENABLE_VIGNETTE:
+        mask = _get_vignette_mask(w, h, config.VIGNETTE_STRENGTH)
+        work *= mask
+
+    if config.ENABLE_FILM_GRAIN:
+        sigma = config.FILM_GRAIN_STRENGTH * 255.0
+        noise = rng.normal(0.0, sigma, size=(h, w, 1)).astype(np.float32)
+        work += noise
+
+    return np.clip(work, 0.0, 255.0).astype(np.uint8)
+
+
+def _render_parallax_background(
+    bg: Image.Image,
+    camera: str,
+    u: float,
+    out_w: int,
+    out_h: int,
+) -> Image.Image:
+    """Render nền với parallax 2 lớp (lớp xa phía trên trượt chậm hơn lớp giữa)."""
+    mid_img = render_camera_frame(bg, camera, u, out_w, out_h)
+    if not config.ENABLE_PARALLAX or camera == "static":
+        return mid_img
+
+    u_far = 0.5 + (u - 0.5) * config.PARALLAX_FAR_SPEED
+    far_img = render_camera_frame(bg, camera, u_far, out_w, out_h)
+
+    mid_arr = np.asarray(mid_img, dtype=np.float32)
+    far_arr = np.asarray(far_img, dtype=np.float32)
+
+    # Trộn mượt lớp xa ở phần trên khung hình (0% -> 45% chiều cao)
+    y_blend = np.ones((out_h, 1, 1), dtype=np.float32)
+    y_norm = np.linspace(0.0, 1.0, out_h, dtype=np.float32)[:, None, None]
+    # 1.0 ở gần/dưới, 0.0 ở xa/trên
+    y_blend = np.clip((y_norm - 0.22) / 0.26, 0.0, 1.0)
+    blended = far_arr * (1.0 - y_blend) + mid_arr * y_blend
+    return Image.fromarray(np.clip(blended, 0.0, 255.0).astype(np.uint8), mode="RGB")
+
+
+def _compute_character_parallax_offset(
+    camera: str,
+    u: float,
+    out_w: int,
+    out_h: int,
+) -> tuple[float, float]:
+    """Dịch chuyển nhẹ nhân vật (lớp gần) nhanh hơn nền để tạo chiều sâu parallax."""
+    if not config.ENABLE_PARALLAX or camera == "static":
+        return (0.0, 0.0)
+
+    e = ease_in_out(u) - 0.5
+    delta = (config.PARALLAX_NEAR_SPEED - 1.0)
+    shift_x = out_w * 0.06 * delta
+    shift_y = out_h * 0.04 * delta
+
+    if camera == "pan_left":
+        return (shift_x * e, 0.0)
+    if camera == "pan_right":
+        return (-shift_x * e, 0.0)
+    if camera == "pan_up":
+        return (0.0, shift_y * e)
+    if camera == "pan_down":
+        return (0.0, -shift_y * e)
+    return (0.0, 0.0)
+
+
 def _render_scene_frame(
     bg: Image.Image,
     scene: SceneConfig,
@@ -143,9 +247,10 @@ def _render_scene_frame(
     u: float,
     out_w: int,
     out_h: int,
+    rng: np.random.Generator,
 ) -> np.ndarray:
-    """Kết hợp nền (đã áp camera) và nhân vật (nếu có) thành frame RGB."""
-    frame_img = render_camera_frame(bg, scene.camera, u, out_w, out_h)
+    """Kết hợp nền (camera + parallax), nhân vật, hậu kỳ và phụ đề thành frame RGB."""
+    frame_img = _render_parallax_background(bg, scene.camera, u, out_w, out_h)
 
     if scene.character is not None:
         ch = scene.character
@@ -161,18 +266,27 @@ def _render_scene_frame(
             curr_xy = start_xy
             distance_px = 0.0
 
+        px_off, py_off = _compute_character_parallax_offset(scene.camera, u, out_w, out_h)
+        render_xy = (curr_xy[0] + px_off, curr_xy[1] + py_off)
+
         char_rgba = character.draw_character(
             pose=ch.pose,
             t=local_t,
-            position=curr_xy,
+            position=render_xy,
             scale=ch.scale,
             facing=ch.facing,
             expression=ch.expression,
             distance_px=distance_px,
         )
-        frame_img = character.paste_character(frame_img, char_rgba, curr_xy)
+        frame_img = character.paste_character(frame_img, char_rgba, render_xy)
 
-    return np.asarray(frame_img, dtype=np.uint8)
+    frame_arr = _apply_post_processing(np.asarray(frame_img, dtype=np.uint8), rng)
+
+    if scene.subtitle and scene.subtitle.strip():
+        frame_img = subtitles.apply_subtitle(Image.fromarray(frame_arr, mode="RGB"), scene.subtitle)
+        frame_arr = np.asarray(frame_img, dtype=np.uint8)
+
+    return frame_arr
 
 
 def _blend_transition(
@@ -242,6 +356,7 @@ def generate_frames(
 
     prev_scene_last_frame: np.ndarray | None = None
     rendered_frames = 0
+    rng = np.random.default_rng(timeline.seed)
 
     for scene_idx, scene in enumerate(timeline.scenes):
         if rendered_frames >= total_frames:
@@ -264,7 +379,7 @@ def generate_frames(
 
             u = local_idx / max(1, scene_frames - 1)
             local_t = local_idx / fps
-            frame = _render_scene_frame(bg, scene, local_t, u, out_w, out_h)
+            frame = _render_scene_frame(bg, scene, local_t, u, out_w, out_h, rng)
 
             if trans_frames > 0 and local_idx < trans_frames:
                 alpha = (local_idx + 1) / trans_frames

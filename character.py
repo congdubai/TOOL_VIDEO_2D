@@ -72,7 +72,6 @@ def _compute_pose_and_bob(
         walk_a = poses["walk_a"]
         walk_b = poses["walk_b"]
         if distance_px > 1.0:
-            # Chu kỳ bước phụ thuộc quãng đường di chuyển để chân không trượt
             stride_px = max(40.0, 95.0 * scale)
             phase = (distance_px / stride_px) * math.pi
         else:
@@ -130,60 +129,139 @@ def _draw_round_segment(
     draw.ellipse([p2[0] - r, p2[1] - r, p2[0] + r, p2[1] + r], fill=color)
 
 
-def _draw_sleeve(
+def _draw_rounded_limb_cap(
     draw: ImageDraw.ImageDraw,
+    center: tuple[float, float],
+    radius: float,
+    color: tuple[int, int, int, int],
+) -> None:
+    draw.ellipse(
+        [center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius],
+        fill=color,
+    )
+
+
+def _quad_bezier(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    steps: int = 12,
+) -> list[tuple[float, float]]:
+    """Lấy mẫu đường cong Bezier bậc 2 mượt mà."""
+    pts: list[tuple[float, float]] = []
+    for i in range(steps + 1):
+        t = i / steps
+        mt = 1.0 - t
+        x = mt * mt * p0[0] + 2.0 * mt * t * p1[0] + t * t * p2[0]
+        y = mt * mt * p0[1] + 2.0 * mt * t * p1[1] + t * t * p2[1]
+        pts.append((x, y))
+    return pts
+
+
+def _sleeve_endpoints(
     shoulder: tuple[float, float],
     elbow: tuple[float, float],
     sleeve_w: float,
-    outline_w: int,
-    fill_color: tuple[int, int, int, int],
-    outline_color: tuple[int, int, int, int],
-) -> None:
-    """Vẽ tay áo ngắn bo tròn theo hướng cánh tay trên."""
-    sleeve_end = _lerp_pt(shoulder, elbow, 0.52)
-    dx = sleeve_end[0] - shoulder[0]
-    dy = sleeve_end[1] - shoulder[1]
-    length = max(1e-4, math.hypot(dx, dy))
-    nx, ny = -dy / length * sleeve_w * 0.5, dx / length * sleeve_w * 0.5
-    poly = [
-        (shoulder[0] + nx, shoulder[1] + ny),
-        (sleeve_end[0] + nx * 0.92, sleeve_end[1] + ny * 0.92),
-        (sleeve_end[0] - nx * 0.92, sleeve_end[1] - ny * 0.92),
-        (shoulder[0] - nx, shoulder[1] - ny),
-    ]
-    draw.polygon(poly, fill=fill_color, outline=outline_color, width=outline_w)
+    armpit: tuple[float, float],
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """Tính (end_top, end_bot, mid_cuff) cho ống tay áo, không bao giờ xoắn ở mọi góc."""
+    end = _lerp_pt(shoulder, elbow, 0.48)
+    dx, dy = end[0] - shoulder[0], end[1] - shoulder[1]
+    ln = max(1e-4, math.hypot(dx, dy))
+    nx, ny = -dy / ln * sleeve_w * 0.48, dx / ln * sleeve_w * 0.48
+
+    p_a = (end[0] + nx, end[1] + ny)
+    p_b = (end[0] - nx, end[1] - ny)
+    # Điểm gần nách hơn luôn là end_bot, điểm còn lại là end_top
+    if math.hypot(p_a[0] - armpit[0], p_a[1] - armpit[1]) <= math.hypot(p_b[0] - armpit[0], p_b[1] - armpit[1]):
+        end_bot, end_top = p_a, p_b
+    else:
+        end_bot, end_top = p_b, p_a
+
+    mid_cuff = (
+        (end_top[0] + end_bot[0]) * 0.5 + dx / ln * sleeve_w * 0.06,
+        (end_top[1] + end_bot[1]) * 0.5 + dy / ln * sleeve_w * 0.06,
+    )
+    return end_top, end_bot, mid_cuff
 
 
-def _draw_shirt_torso(
+def _draw_unified_shirt(
     draw: ImageDraw.ImageDraw,
     hip: tuple[float, float],
     neck: tuple[float, float],
+    l_shoulder: tuple[float, float],
+    r_shoulder: tuple[float, float],
+    l_elbow: tuple[float, float],
+    r_elbow: tuple[float, float],
     torso_angle: float,
     base_h: float,
     ss: int,
+    sleeve_w: int,
     outline_w: int,
     line_color: tuple[int, int, int, int],
 ) -> None:
-    """Vẽ thân áo thun 2D comic tô màu phẳng + dải bóng + viền đen đậm."""
+    """Vẽ toàn bộ áo thun + 2 tay áo như MỘT đa giác Bezier duy nhất, liền mạch 100%."""
     rad = math.radians(torso_angle)
+    ux, uy = math.sin(rad), -math.cos(rad)
     px, py = math.cos(rad), math.sin(rad)
 
-    shoulder_half = base_h * 0.082 * ss
-    hip_half = base_h * 0.095 * ss
+    shoulder_half = base_h * 0.088 * ss
+    hem_half = base_h * 0.105 * ss
+    torso_len = math.hypot(neck[0] - hip[0], neck[1] - hip[1])
 
-    hem = (hip[0] - math.sin(rad) * (base_h * 0.02 * ss), hip[1] + math.cos(rad) * (base_h * 0.02 * ss))
-    top_l = (neck[0] - px * shoulder_half, neck[1] - py * shoulder_half)
-    top_r = (neck[0] + px * shoulder_half, neck[1] + py * shoulder_half)
-    bot_r = (hem[0] + px * hip_half, hem[1] + py * hip_half)
-    bot_l = (hem[0] - px * hip_half, hem[1] - py * hip_half)
+    def pt(up_ratio: float, right_dist: float) -> tuple[float, float]:
+        bx = hip[0] + ux * (torso_len * up_ratio)
+        by = hip[1] + uy * (torso_len * up_ratio)
+        return (bx + px * right_dist, by + py * right_dist)
 
-    draw.polygon([top_l, top_r, bot_r, bot_l], fill=config.CHARACTER_SHIRT_COLOR)
+    c_l = pt(0.96, -shoulder_half * 0.50)
+    c_r = pt(0.96, shoulder_half * 0.50)
+    sh_l_ctrl = pt(0.94, -shoulder_half * 1.05)
+    sh_r_ctrl = pt(0.94, shoulder_half * 1.05)
+    armpit_l = pt(0.60, -shoulder_half * 0.92)
+    armpit_r = pt(0.60, shoulder_half * 0.92)
+    hem_l = pt(0.02, -hem_half)
+    hem_r = pt(0.02, hem_half)
 
-    shadow_top_r = _lerp_pt(top_l, top_r, 0.30)
-    shadow_bot_r = _lerp_pt(bot_l, bot_r, 0.28)
-    draw.polygon([top_l, shadow_top_r, shadow_bot_r, bot_l], fill=config.CHARACTER_SHIRT_SHADOW)
+    l_top, l_bot, l_cuff = _sleeve_endpoints(l_shoulder, l_elbow, sleeve_w, armpit_l)
+    r_top, r_bot, r_cuff = _sleeve_endpoints(r_shoulder, r_elbow, sleeve_w, armpit_r)
 
-    draw.polygon([top_l, top_r, bot_r, bot_l], outline=line_color, width=outline_w)
+    # Một đường bao Bezier khép kín duy nhất cho cả thân áo + 2 tay áo
+    shirt_pts = (
+        _quad_bezier(c_l, pt(1.00, 0.0), c_r, 8)
+        + _quad_bezier(c_r, sh_r_ctrl, r_top, 10)[1:]
+        + _quad_bezier(r_top, r_cuff, r_bot, 6)[1:]
+        + _quad_bezier(r_bot, _lerp_pt(r_bot, armpit_r, 0.5), armpit_r, 6)[1:]
+        + _quad_bezier(armpit_r, pt(0.30, shoulder_half * 0.96), hem_r, 8)[1:]
+        + _quad_bezier(hem_r, pt(-0.05, 0.0), hem_l, 10)[1:]
+        + _quad_bezier(hem_l, pt(0.30, -shoulder_half * 0.96), armpit_l, 8)[1:]
+        + _quad_bezier(armpit_l, _lerp_pt(armpit_l, l_bot, 0.5), l_bot, 6)[1:]
+        + _quad_bezier(l_bot, l_cuff, l_top, 6)[1:]
+        + _quad_bezier(l_top, sh_l_ctrl, c_l, 10)[1:]
+    )
+
+    # Viền đen ngoài duy nhất
+    draw.polygon(shirt_pts, fill=line_color)
+    draw.line(shirt_pts + [shirt_pts[0]], fill=line_color, width=outline_w * 2, joint="curve")
+
+    # Tô màu vàng liền khối bên trong
+    draw.polygon(shirt_pts, fill=config.CHARACTER_SHIRT_COLOR)
+
+    # Dải cel-shadow nhẹ bên trái áo
+    shadow_pts = (
+        _quad_bezier(c_l, pt(0.96, -shoulder_half * 0.25), pt(0.96, -shoulder_half * 0.22), 4)
+        + _quad_bezier(pt(0.96, -shoulder_half * 0.22), pt(0.45, -shoulder_half * 0.48), pt(0.02, -hem_half * 0.45), 8)[1:]
+        + [hem_l]
+        + _quad_bezier(hem_l, pt(0.30, -shoulder_half * 0.96), armpit_l, 8)[1:]
+        + _quad_bezier(armpit_l, _lerp_pt(armpit_l, l_bot, 0.5), l_bot, 6)[1:]
+        + _quad_bezier(l_bot, l_cuff, l_top, 6)[1:]
+        + _quad_bezier(l_top, sh_l_ctrl, c_l, 10)[1:]
+    )
+    draw.polygon(shadow_pts, fill=config.CHARACTER_SHIRT_SHADOW)
+
+    # Đường cổ áo U cong mềm
+    collar_curve = _quad_bezier(pt(0.95, -shoulder_half * 0.46), pt(0.83, 0.0), pt(0.95, shoulder_half * 0.46), 10)
+    draw.line(collar_curve, fill=line_color, width=max(2, int(outline_w * 0.9)), joint="curve")
 
 
 def _draw_comic_head_and_face(
@@ -194,15 +272,16 @@ def _draw_comic_head_and_face(
     outline_w: int,
     line_color: tuple[int, int, int, int],
 ) -> None:
-    """Vẽ đầu tròn trắng cel-shaded + mắt tròng trắng + mí mắt + miệng biểu cảm."""
+    """Vẽ đầu tròn trắng cel-shaded + mắt tròng trắng sạch + mí mắt comic + miệng."""
     cx, cy = head_center
 
+    # Đầu tròn trắng + cel-shadow nhẹ bên trái
     draw.ellipse(
         [cx - head_r, cy - head_r, cx + head_r, cy + head_r],
         fill=config.CHARACTER_HEAD_SHADOW,
     )
     draw.ellipse(
-        [cx - head_r * 0.84, cy - head_r * 0.96, cx + head_r * 0.99, cy + head_r * 0.96],
+        [cx - head_r * 0.85, cy - head_r * 0.96, cx + head_r * 0.99, cy + head_r * 0.96],
         fill=config.CHARACTER_HEAD_FILL,
     )
     draw.ellipse(
@@ -211,66 +290,65 @@ def _draw_comic_head_and_face(
         width=outline_w,
     )
 
+    # Mắt 2D comic lớn, cách đều, có lông mày và má cười nhẹ
     eye_y = cy - head_r * 0.08
-    eye_l_x = cx - head_r * 0.06
-    eye_r_x = cx + head_r * 0.42
-    eye_rx = head_r * 0.19
-    eye_ry = head_r * (0.21 if expression == "surprised" else 0.16)
-    eye_stroke = max(2, int(outline_w * 0.65))
+    eye_l_x = cx - head_r * 0.08
+    eye_r_x = cx + head_r * 0.46
+    eye_rx = head_r * 0.21
+    eye_ry = head_r * (0.22 if expression == "surprised" else 0.175)
+    eye_stroke = max(2, int(outline_w * 0.62))
 
     for ex in (eye_l_x, eye_r_x):
         bbox = [ex - eye_rx, eye_y - eye_ry, ex + eye_rx, eye_y + eye_ry]
-        draw.ellipse(bbox, fill=(255, 255, 255, 255), outline=line_color, width=eye_stroke)
+        draw.ellipse(bbox, fill=(255, 255, 255, 255))
 
-        pupil_r = max(2.0, head_r * (0.06 if expression == "surprised" else 0.075))
-        px = ex + eye_rx * 0.25
-        py = eye_y + (eye_ry * 0.10 if expression == "neutral" else 0.0)
+        pupil_r = max(2.0, head_r * (0.055 if expression == "surprised" else 0.072))
+        px = ex + eye_rx * 0.28
+        py = eye_y + (eye_ry * 0.12 if expression == "neutral" else 0.0)
         draw.ellipse([px - pupil_r, py - pupil_r, px + pupil_r, py + pupil_r], fill=line_color)
 
         if expression == "neutral":
-            lid_y = eye_y - eye_ry * 0.22
-            draw.chord(bbox, start=180, end=360, fill=config.CHARACTER_HEAD_FILL, outline=line_color, width=eye_stroke)
-            draw.line([ex - eye_rx, lid_y, ex + eye_rx, lid_y], fill=line_color, width=eye_stroke)
+            lid_y = eye_y - eye_ry * 0.18
+            draw.chord(bbox, start=185, end=355, fill=config.CHARACTER_HEAD_FILL)
+            draw.line([ex - eye_rx * 0.95, lid_y, ex + eye_rx * 0.95, lid_y], fill=line_color, width=eye_stroke)
         elif expression == "happy":
             draw.arc(
-                [ex - eye_rx * 0.9, eye_y, ex + eye_rx * 0.9, eye_y + eye_ry * 1.1],
+                [ex - eye_rx * 0.85, eye_y + eye_ry * 0.1, ex + eye_rx * 0.85, eye_y + eye_ry * 1.1],
                 start=190,
                 end=350,
                 fill=line_color,
                 width=eye_stroke,
             )
 
-    brow_w = max(2, int(outline_w * 0.65))
+        draw.ellipse(bbox, outline=line_color, width=eye_stroke)
+
+    # Lông mày phía trên mắt
+    brow_w = max(2, int(outline_w * 0.60))
     if expression == "sad":
         draw.line(
-            [eye_l_x - eye_rx, eye_y - eye_ry * 1.2, eye_l_x + eye_rx * 0.9, eye_y - eye_ry * 1.8],
+            [eye_l_x - eye_rx, eye_y - eye_ry * 1.25, eye_l_x + eye_rx * 0.9, eye_y - eye_ry * 1.85],
             fill=line_color,
             width=brow_w,
         )
         draw.line(
-            [eye_r_x - eye_rx * 0.9, eye_y - eye_ry * 1.8, eye_r_x + eye_rx, eye_y - eye_ry * 1.2],
+            [eye_r_x - eye_rx * 0.9, eye_y - eye_ry * 1.85, eye_r_x + eye_rx, eye_y - eye_ry * 1.25],
             fill=line_color,
             width=brow_w,
         )
-    elif expression == "surprised":
-        draw.arc(
-            [eye_l_x - eye_rx, eye_y - eye_ry * 2.1, eye_l_x + eye_rx, eye_y - eye_ry * 1.2],
-            start=190,
-            end=350,
-            fill=line_color,
-            width=brow_w,
-        )
-        draw.arc(
-            [eye_r_x - eye_rx, eye_y - eye_ry * 2.1, eye_r_x + eye_rx, eye_y - eye_ry * 1.2],
-            start=190,
-            end=350,
-            fill=line_color,
-            width=brow_w,
-        )
+    else:
+        brow_lift = 2.15 if expression == "surprised" else 1.80
+        for ex in (eye_l_x, eye_r_x):
+            draw.arc(
+                [ex - eye_rx * 0.85, eye_y - eye_ry * brow_lift, ex + eye_rx * 0.85, eye_y - eye_ry * (brow_lift - 0.9)],
+                start=195,
+                end=345,
+                fill=line_color,
+                width=brow_w,
+            )
 
     mouth_cx = cx + head_r * 0.18
-    mouth_cy = cy + head_r * 0.38
-    mouth_w = max(2, int(outline_w * 0.68))
+    mouth_cy = cy + head_r * 0.40
+    mouth_w = max(2, int(outline_w * 0.65))
 
     if expression == "happy":
         draw.arc(
@@ -299,7 +377,7 @@ def _draw_comic_head_and_face(
         )
     else:
         draw.arc(
-            [mouth_cx - head_r * 0.22, mouth_cy - head_r * 0.08, mouth_cx + head_r * 0.22, mouth_cy + head_r * 0.12],
+            [mouth_cx - head_r * 0.20, mouth_cy - head_r * 0.06, mouth_cx + head_r * 0.20, mouth_cy + head_r * 0.10],
             start=15,
             end=165,
             fill=line_color,
@@ -320,22 +398,22 @@ def draw_character(
     ss = config.CHARACTER_SUPERSAMPLE
     base_h = config.CHARACTER_BASE_HEIGHT * scale
 
-    out_w = max(64, int(round(base_h * 1.20)))
-    out_h = max(64, int(round(base_h * 1.28)))
+    out_w = max(64, int(round(base_h * 1.25)))
+    out_h = max(64, int(round(base_h * 1.32)))
     hi_w, hi_h = out_w * ss, out_h * ss
 
     angles, bob_y = _compute_pose_and_bob(pose, t, scale, distance_px)
 
-    torso_len = base_h * 0.26 * ss
-    neck_len = base_h * 0.035 * ss
-    head_r = base_h * 0.165 * ss
-    upper_arm_len = base_h * 0.16 * ss
-    forearm_len = base_h * 0.155 * ss
-    thigh_len = base_h * 0.185 * ss
-    shin_len = base_h * 0.185 * ss
+    torso_len = base_h * 0.25 * ss
+    neck_len = base_h * 0.008 * ss
+    head_r = base_h * 0.175 * ss
+    upper_arm_len = base_h * 0.155 * ss
+    forearm_len = base_h * 0.15 * ss
+    thigh_len = base_h * 0.18 * ss
+    shin_len = base_h * 0.18 * ss
     stroke_w = max(2, int(round(config.CHARACTER_LINE_WIDTH * scale * ss)))
     outline_w = max(2, int(round(config.CHARACTER_OUTLINE_WIDTH * scale * ss)))
-    sleeve_w = stroke_w * 2.1
+    sleeve_w = max(4, int(round(stroke_w * 1.9)))
 
     ground_y = hi_h * 0.88
     cx = hi_w * 0.50
@@ -351,19 +429,21 @@ def draw_character(
     neck = _bone_up(hip, torso_len, angles["torso"])
     head_center = _bone_up(neck, neck_len + head_r, angles["torso"] + angles["head"])
 
-    shoulder_offset = base_h * 0.072 * ss
+    shoulder_offset = base_h * 0.085 * ss
     torso_rad = math.radians(angles["torso"])
     perp_x = math.cos(torso_rad) * shoulder_offset
     perp_y = math.sin(torso_rad) * shoulder_offset
-    l_shoulder = (neck[0] - perp_x, neck[1] - perp_y)
-    r_shoulder = (neck[0] + perp_x, neck[1] + perp_y)
+    # Đặt khớp vai thấp hơn đỉnh cổ áo một chút để vai áo xuôi tự nhiên, không nhô cao hơn cổ
+    shoulder_pivot = _lerp_pt(hip, neck, 0.78)
+    l_shoulder = (shoulder_pivot[0] - perp_x, shoulder_pivot[1] - perp_y)
+    r_shoulder = (shoulder_pivot[0] + perp_x, shoulder_pivot[1] + perp_y)
 
     l_elbow = _bone_down(l_shoulder, upper_arm_len, angles["l_arm"])
     l_hand = _bone_down(l_elbow, forearm_len, angles["l_arm"] + angles["l_elbow"])
     r_elbow = _bone_down(r_shoulder, upper_arm_len, angles["r_arm"])
     r_hand = _bone_down(r_elbow, forearm_len, angles["r_arm"] + angles["r_elbow"])
 
-    hip_offset = base_h * 0.042 * ss
+    hip_offset = base_h * 0.044 * ss
     l_hip = (hip[0] - perp_x * (hip_offset / shoulder_offset), hip[1] - perp_y * (hip_offset / shoulder_offset))
     r_hip = (hip[0] + perp_x * (hip_offset / shoulder_offset), hip[1] + perp_y * (hip_offset / shoulder_offset))
 
@@ -374,7 +454,7 @@ def draw_character(
 
     shadow_layer = Image.new("RGBA", (hi_w, hi_h), (0, 0, 0, 0))
     shadow_draw = ImageDraw.Draw(shadow_layer)
-    shadow_rx = base_h * 0.20 * ss
+    shadow_rx = base_h * 0.21 * ss
     shadow_ry = base_h * 0.032 * ss
     shadow_draw.ellipse(
         [cx - shadow_rx, ground_y - shadow_ry, cx + shadow_rx, ground_y + shadow_ry],
@@ -386,25 +466,54 @@ def draw_character(
     draw = ImageDraw.Draw(char_layer)
     line_col = config.CHARACTER_LINE_COLOR
 
-    _draw_round_segment(draw, l_shoulder, l_elbow, stroke_w, line_col)
+    # Tay sau & tay trước & chân (vẽ phía sau áo để cánh tay chui tự nhiên từ trong tay áo ra)
+    _draw_round_segment(draw, _lerp_pt(l_shoulder, l_elbow, 0.30), l_elbow, stroke_w, line_col)
     _draw_round_segment(draw, l_elbow, l_hand, stroke_w, line_col)
-    _draw_sleeve(draw, l_shoulder, l_elbow, sleeve_w, outline_w, config.CHARACTER_SHIRT_SHADOW, line_col)
+    _draw_round_segment(draw, _lerp_pt(r_shoulder, r_elbow, 0.30), r_elbow, stroke_w, line_col)
+    _draw_round_segment(draw, r_elbow, r_hand, stroke_w, line_col)
     _draw_round_segment(draw, l_hip, l_knee, stroke_w, line_col)
     _draw_round_segment(draw, l_knee, l_foot, stroke_w, line_col)
-
     _draw_round_segment(draw, r_hip, r_knee, stroke_w, line_col)
     _draw_round_segment(draw, r_knee, r_foot, stroke_w, line_col)
 
-    _draw_shirt_torso(draw, hip, neck, angles["torso"], base_h, ss, outline_w, line_col)
+    # Bàn chân bo tròn hướng về phía nhìn
+    foot_rx = stroke_w * 1.15
+    foot_ry = stroke_w * 0.58
+    for fx, fy in (l_foot, r_foot):
+        draw.ellipse(
+            [fx - foot_rx * 0.35, fy - foot_ry * 0.4, fx + foot_rx * 1.45, fy + foot_ry * 1.2],
+            fill=line_col,
+        )
 
-    _draw_round_segment(draw, r_shoulder, r_elbow, stroke_w, line_col)
-    _draw_round_segment(draw, r_elbow, r_hand, stroke_w, line_col)
-    _draw_sleeve(draw, r_shoulder, r_elbow, sleeve_w, outline_w, config.CHARACTER_SHIRT_COLOR, line_col)
+    # Cổ trắng có viền đen vẽ trước thân áo (để cổ chui tự nhiên từ trong cổ áo lên đầu)
+    neck_base = _lerp_pt(hip, neck, 0.90)
+    neck_w = max(4, int(round(base_h * 0.052 * ss)))
+    _draw_round_segment(draw, neck_base, head_center, neck_w + outline_w * 2, line_col)
+    _draw_round_segment(draw, neck_base, head_center, neck_w, config.CHARACTER_HEAD_SHADOW)
 
+    # Áo thun + 2 tay áo vẽ thành 1 khối Bezier duy nhất liền mạch
+    _draw_unified_shirt(
+        draw,
+        hip,
+        neck,
+        l_shoulder,
+        r_shoulder,
+        l_elbow,
+        r_elbow,
+        angles["torso"],
+        base_h,
+        ss,
+        sleeve_w,
+        outline_w,
+        line_col,
+    )
+
+    # Bàn tay tròn
     hand_r = stroke_w * 0.72
     for hx, hy in (l_hand, r_hand):
-        draw.ellipse([hx - hand_r, hy - hand_r, hx + hand_r, hy + hand_r], fill=line_col)
+        _draw_rounded_limb_cap(draw, (hx, hy), hand_r, line_col)
 
+    # Đầu tròn trắng cel-shaded + biểu cảm comic
     _draw_comic_head_and_face(draw, head_center, head_r, expression, outline_w, line_col)
 
     combined = Image.alpha_composite(shadow_layer, char_layer)

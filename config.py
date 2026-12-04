@@ -49,10 +49,25 @@ CHARACTER_OUTLINE_WIDTH: int = 6
 CHARACTER_SUPERSAMPLE: int = 4
 CHARACTER_BASE_HEIGHT: int = 350
 
-# Cấu hình hậu kỳ (sử dụng ở Mốc 4)
+# Cấu hình hậu kỳ & parallax (sử dụng ở Mốc 4)
+ENABLE_PARALLAX: bool = True
+PARALLAX_FAR_SPEED: float = 0.72
+PARALLAX_NEAR_SPEED: float = 1.15
+
 ENABLE_VIGNETTE: bool = True
-VIGNETTE_STRENGTH: float = 0.35
+VIGNETTE_STRENGTH: float = 0.32
 ENABLE_FILM_GRAIN: bool = False
-FILM_GRAIN_STRENGTH: float = 0.03
-ENABLE_COLOR_GRADE: bool = False
+FILM_GRAIN_STRENGTH: float = 0.025
+ENABLE_COLOR_GRADE: bool = True
+COLOR_GRADE_CONTRAST: float = 1.04
+COLOR_GRADE_SATURATION: float = 1.06
+
+# Cấu hình phụ đề (sử dụng ở Mốc 4)
+SUBTITLE_FONT_SIZE_RATIO: float = 0.038  # Tỉ lệ theo chiều cao video (~41px cho 1080p)
+SUBTITLE_MAX_WIDTH_RATIO: float = 0.78
+SUBTITLE_BOTTOM_MARGIN_RATIO: float = 0.055
+SUBTITLE_TEXT_COLOR: tuple[int, int, int, int] = (255, 255, 255, 255)
+SUBTITLE_STROKE_COLOR: tuple[int, int, int, int] = (10, 12, 18, 255)
+SUBTITLE_STROKE_WIDTH: int = 3
+SUBTITLE_BG_COLOR: tuple[int, int, int, int] = (12, 16, 26, 175)
 

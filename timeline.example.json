@@ -3,14 +3,14 @@
   "resolution": "1920x1080",
   "fps": 30,
   "style": "2D cartoon comic illustration, bold clean black outlines, flat cel shading, warm lighting, empty background, no people",
-  "negative_prompt": "text, watermark, blurry, deformed",
+  "negative_prompt": "text, watermark, blurry, deformed, people, person, character",
   "seed": 12345,
   "audio": null,
   "scenes": [
     {
       "start": 0.0,
-      "end": 3.0,
-      "background_prompt": "quiet city street at night, rain, neon lights",
+      "end": 3.5,
+      "background_prompt": "quiet city street at night, rain, neon lights, cozy streetlights",
       "character": {
         "pose": "walking",
         "expression": "neutral",
@@ -25,9 +25,9 @@
       "subtitle": "Đêm mưa trên con phố vắng ánh đèn neon."
     },
     {
-      "start": 3.0,
-      "end": 6.0,
-      "background_prompt": "cozy coffee shop interior, warm lamps, rain outside window",
+      "start": 3.5,
+      "end": 6.5,
+      "background_prompt": "cozy coffee shop interior, warm hanging lamps, wooden tables, rain outside window",
       "character": {
         "pose": "waving",
         "expression": "happy",
@@ -41,22 +41,53 @@
       "subtitle": "Một quán cà phê nhỏ ấm áp bên góc đường."
     },
     {
-      "start": 6.0,
-      "end": 9.0,
-      "background_prompt": "rooftop overlooking city skyline at dawn, soft clouds",
+      "start": 6.5,
+      "end": 9.5,
+      "background_prompt": "modern office desk with laptop and coffee mug, large window overlooking city",
+      "character": {
+        "pose": "talking",
+        "expression": "sad",
+        "facing": "left",
+        "position": "right",
+        "scale": 1.0
+      },
+      "camera": "static",
+      "transition": "slide_left",
+      "transition_duration": 0.5,
+      "subtitle": "Sếp lại gọi đúng vào ngày nghỉ cuối tuần."
+    },
+    {
+      "start": 9.5,
+      "end": 12.5,
+      "background_prompt": "rooftop overlooking city skyline at dawn, soft clouds, golden morning sky",
       "character": {
         "pose": "pointing",
         "expression": "surprised",
         "facing": "left",
         "position": "right",
-        "move_to": [0.35, 0.78],
+        "move_to": [0.38, 0.86],
         "scale": 1.0
       },
-      "camera": "slow_zoom_out",
-      "transition": "slide_left",
+      "camera": "pan_left",
+      "transition": "slide_right",
       "transition_duration": 0.5,
       "subtitle": "Bình minh bắt đầu ló dạng phía chân trời."
+    },
+    {
+      "start": 12.5,
+      "end": 15.5,
+      "background_prompt": "sunny park pathway with green trees, wooden bench, peaceful morning",
+      "character": {
+        "pose": "idle",
+        "expression": "happy",
+        "facing": "right",
+        "position": "center",
+        "scale": 1.05
+      },
+      "camera": "slow_zoom_out",
+      "transition": "crossfade",
+      "transition_duration": 0.5,
+      "subtitle": "Một ngày mới tràn đầy năng lượng đã sẵn sàng!"
     }
   ]
 }
-
