@@ -191,28 +191,23 @@ def _draw_pants(
     r_hip: tuple[float, float],
     l_knee: tuple[float, float],
     r_knee: tuple[float, float],
-    l_foot: tuple[float, float],
-    r_foot: tuple[float, float],
     pant_w: int,
     outline_w: int,
     line_color: tuple[int, int, int, int],
 ) -> None:
-    """Vẽ quần dài 2D comic (2-pass: viền đen toàn khối -> tô màu ống quần sau & trước)."""
-    l_ankle = _lerp_pt(l_knee, l_foot, 0.88)
-    r_ankle = _lerp_pt(r_knee, r_foot, 0.88)
+    """Vẽ quần đùi 2D comic (2-pass: viền đen toàn khối -> tô màu 2 ống quần đùi)."""
+    l_hem = _lerp_pt(l_hip, l_knee, 0.78)
+    r_hem = _lerp_pt(r_hip, r_knee, 0.78)
 
-    # PASS 1: Viền đen ngoài cho cả cạp quần và 2 ống quần
+    # PASS 1: Viền đen ngoài cho cạp quần và 2 ống quần đùi
     _draw_round_segment(draw, l_hip, r_hip, pant_w + outline_w * 2, line_color)
-    for hip_pt, knee_pt, ankle_pt in ((l_hip, l_knee, l_ankle), (r_hip, r_knee, r_ankle)):
-        _draw_round_segment(draw, hip_pt, knee_pt, pant_w + outline_w * 2, line_color)
-        _draw_round_segment(draw, knee_pt, ankle_pt, pant_w + outline_w * 2, line_color)
+    _draw_round_segment(draw, l_hip, l_hem, pant_w + outline_w * 2, line_color)
+    _draw_round_segment(draw, r_hip, r_hem, pant_w + outline_w * 2, line_color)
 
-    # PASS 2: Tô màu ống quần sau (tối hơn nhẹ) rồi cạp quần + ống quần trước
-    _draw_round_segment(draw, l_hip, l_knee, pant_w, config.CHARACTER_PANTS_SHADOW)
-    _draw_round_segment(draw, l_knee, l_ankle, pant_w, config.CHARACTER_PANTS_SHADOW)
+    # PASS 2: Tô màu ống sau (tối hơn nhẹ) rồi cạp quần + ống trước
+    _draw_round_segment(draw, l_hip, l_hem, pant_w, config.CHARACTER_PANTS_SHADOW)
     _draw_round_segment(draw, l_hip, r_hip, pant_w, config.CHARACTER_PANTS_COLOR)
-    _draw_round_segment(draw, r_hip, r_knee, pant_w, config.CHARACTER_PANTS_COLOR)
-    _draw_round_segment(draw, r_knee, r_ankle, pant_w, config.CHARACTER_PANTS_COLOR)
+    _draw_round_segment(draw, r_hip, r_hem, pant_w, config.CHARACTER_PANTS_COLOR)
 
 
 def _draw_unified_shirt(
@@ -502,7 +497,13 @@ def draw_character(
     _draw_round_segment(draw, _lerp_pt(r_shoulder, r_elbow, 0.30), r_elbow, stroke_w, line_col)
     _draw_round_segment(draw, r_elbow, r_hand, stroke_w, line_col)
 
-    # Bàn chân bo tròn hướng về phía nhìn (vẽ trước gấu quần)
+    # Vẽ chân que đen đầy đủ trước, rồi phủ quần đùi lên phần đùi
+    _draw_round_segment(draw, l_hip, l_knee, stroke_w, line_col)
+    _draw_round_segment(draw, l_knee, l_foot, stroke_w, line_col)
+    _draw_round_segment(draw, r_hip, r_knee, stroke_w, line_col)
+    _draw_round_segment(draw, r_knee, r_foot, stroke_w, line_col)
+
+    # Bàn chân bo tròn hướng về phía nhìn
     foot_rx = stroke_w * 1.25
     foot_ry = stroke_w * 0.62
     for fx, fy in (l_foot, r_foot):
@@ -512,13 +513,8 @@ def draw_character(
         )
 
     if config.ENABLE_CHARACTER_PANTS:
-        pant_w = max(4, int(round(stroke_w * 2.1)))
-        _draw_pants(draw, l_hip, r_hip, l_knee, r_knee, l_foot, r_foot, pant_w, outline_w, line_col)
-    else:
-        _draw_round_segment(draw, l_hip, l_knee, stroke_w, line_col)
-        _draw_round_segment(draw, l_knee, l_foot, stroke_w, line_col)
-        _draw_round_segment(draw, r_hip, r_knee, stroke_w, line_col)
-        _draw_round_segment(draw, r_knee, r_foot, stroke_w, line_col)
+        pant_w = max(4, int(round(stroke_w * 2.25)))
+        _draw_pants(draw, l_hip, r_hip, l_knee, r_knee, pant_w, outline_w, line_col)
 
     # Cổ trắng có viền đen vẽ trước thân áo (để cổ chui tự nhiên từ trong cổ áo lên đầu)
     neck_base = _lerp_pt(hip, neck, 0.90)
@@ -543,10 +539,11 @@ def draw_character(
         line_col,
     )
 
-    # Bàn tay tròn
-    hand_r = stroke_w * 0.72
+    # Bàn tay tròn rõ nét (lớn hơn cổ tay để nhìn rõ bàn tay)
+    hand_rx = stroke_w * 1.15
+    hand_ry = stroke_w * 0.95
     for hx, hy in (l_hand, r_hand):
-        _draw_rounded_limb_cap(draw, (hx, hy), hand_r, line_col)
+        draw.ellipse([hx - hand_rx, hy - hand_ry, hx + hand_rx, hy + hand_ry], fill=line_col)
 
     # Đầu tròn trắng cel-shaded + biểu cảm comic
     _draw_comic_head_and_face(draw, head_center, head_r, expression, outline_w, line_col)
