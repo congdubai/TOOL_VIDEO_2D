@@ -1,0 +1,86 @@
+{
+  "idle": {
+    "torso": 0,
+    "head": 0,
+    "l_arm": 12,
+    "l_elbow": 10,
+    "r_arm": -12,
+    "r_elbow": 10,
+    "l_leg": 6,
+    "l_knee": 0,
+    "r_leg": -6,
+    "r_knee": 0
+  },
+  "walk_a": {
+    "torso": 5,
+    "head": -3,
+    "l_arm": 38,
+    "l_elbow": 22,
+    "r_arm": -38,
+    "r_elbow": 18,
+    "l_leg": -28,
+    "l_knee": -14,
+    "r_leg": 28,
+    "r_knee": -10
+  },
+  "walk_b": {
+    "torso": 5,
+    "head": -3,
+    "l_arm": -38,
+    "l_elbow": 18,
+    "r_arm": 38,
+    "r_elbow": 22,
+    "l_leg": 28,
+    "l_knee": -10,
+    "r_leg": -28,
+    "r_knee": -14
+  },
+  "sitting": {
+    "torso": -6,
+    "head": 4,
+    "l_arm": 25,
+    "l_elbow": 45,
+    "r_arm": -10,
+    "r_elbow": 55,
+    "l_leg": 82,
+    "l_knee": -82,
+    "r_leg": 76,
+    "r_knee": -76
+  },
+  "pointing": {
+    "torso": 4,
+    "head": -2,
+    "l_arm": -15,
+    "l_elbow": 15,
+    "r_arm": 88,
+    "r_elbow": 4,
+    "l_leg": 8,
+    "l_knee": 0,
+    "r_leg": -8,
+    "r_knee": 0
+  },
+  "waving": {
+    "torso": -2,
+    "head": 3,
+    "l_arm": -14,
+    "l_elbow": 12,
+    "r_arm": 142,
+    "r_elbow": 28,
+    "l_leg": 6,
+    "l_knee": 0,
+    "r_leg": -6,
+    "r_knee": 0
+  },
+  "talking": {
+    "torso": 2,
+    "head": -2,
+    "l_arm": 22,
+    "l_elbow": 52,
+    "r_arm": 35,
+    "r_elbow": 65,
+    "l_leg": 6,
+    "l_knee": 0,
+    "r_leg": -6,
+    "r_knee": 0
+  }
+}

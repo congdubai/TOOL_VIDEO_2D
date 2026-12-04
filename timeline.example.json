@@ -1,0 +1,62 @@
+{
+  "title": "Demo Video 2D",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "style": "2D cartoon comic illustration, bold clean black outlines, flat cel shading, warm lighting, empty background, no people",
+  "negative_prompt": "text, watermark, blurry, deformed",
+  "seed": 12345,
+  "audio": null,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 3.0,
+      "background_prompt": "quiet city street at night, rain, neon lights",
+      "character": {
+        "pose": "walking",
+        "expression": "neutral",
+        "facing": "right",
+        "position": "left",
+        "move_to": "center",
+        "scale": 1.0
+      },
+      "camera": "slow_zoom_in",
+      "transition": "fade",
+      "transition_duration": 0.5,
+      "subtitle": "Đêm mưa trên con phố vắng ánh đèn neon."
+    },
+    {
+      "start": 3.0,
+      "end": 6.0,
+      "background_prompt": "cozy coffee shop interior, warm lamps, rain outside window",
+      "character": {
+        "pose": "waving",
+        "expression": "happy",
+        "facing": "right",
+        "position": "center",
+        "scale": 1.0
+      },
+      "camera": "pan_right",
+      "transition": "crossfade",
+      "transition_duration": 0.5,
+      "subtitle": "Một quán cà phê nhỏ ấm áp bên góc đường."
+    },
+    {
+      "start": 6.0,
+      "end": 9.0,
+      "background_prompt": "rooftop overlooking city skyline at dawn, soft clouds",
+      "character": {
+        "pose": "pointing",
+        "expression": "surprised",
+        "facing": "left",
+        "position": "right",
+        "move_to": [0.35, 0.78],
+        "scale": 1.0
+      },
+      "camera": "slow_zoom_out",
+      "transition": "slide_left",
+      "transition_duration": 0.5,
+      "subtitle": "Bình minh bắt đầu ló dạng phía chân trời."
+    }
+  ]
+}
+
