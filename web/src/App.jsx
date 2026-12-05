@@ -224,6 +224,51 @@ export default function App() {
     }
   }
 
+  const handleImportJson = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setError('')
+    setBusy(true)
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+        throw new Error('File JSON không có danh sách scenes hợp lệ.')
+      }
+      // Chuẩn hóa nhẹ nếu file dùng key v2 `character`
+      parsed.scenes = parsed.scenes.map((sc) => {
+        if (!sc.characters && sc.character) {
+          const arr = Array.isArray(sc.character) ? sc.character : [sc.character]
+          return { ...sc, characters: arr }
+        }
+        return sc
+      })
+      updateTimeline(parsed)
+      setSelectedScene(0)
+      const data = await apiJson('/api/storyboard', {
+        method: 'POST',
+        body: JSON.stringify({ timeline: parsed }),
+      })
+      setPreviewUrl(data.image_url)
+      setPreviewTab('preview')
+    } catch (err) {
+      setError(`Lỗi import JSON: ${err.message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleDownloadJson = () => {
+    const blob = new Blob([JSON.stringify(timeline, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(timeline.title || 'timeline').replace(/[^\w\-]+/g, '_')}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   if (!catalog || !timeline) {
     return (
       <div style={{ padding: 24 }}>
@@ -246,6 +291,13 @@ export default function App() {
           <span className="badge">V3 Studio</span>
         </div>
         <div className="actions-row">
+          <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            Import JSON
+            <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportJson} />
+          </label>
+          <button className="btn" disabled={busy} onClick={handleDownloadJson}>
+            Tải JSON
+          </button>
           <button className="btn" disabled={busy} onClick={handleScenePreview}>
             Xem cảnh này
           </button>
