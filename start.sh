@@ -25,7 +25,7 @@ echo "[START] Khởi động TOOL_VIDEO_2D V3 Studio tại $URL ..."
 (
   sleep 1.5
   if command -v cmd.exe >/dev/null 2>&1; then
-    cmd.exe /c start "" "$URL" >/dev/null 2>&1 || true
+    cmd.exe /c start chrome "$URL" >/dev/null 2>&1 || cmd.exe /c start "" "$URL" >/dev/null 2>&1 || true
   elif command -v xdg-open >/dev/null 2>&1; then
     xdg-open "$URL" >/dev/null 2>&1 || true
   elif command -v open >/dev/null 2>&1; then
@@ -34,3 +34,4 @@ echo "[START] Khởi động TOOL_VIDEO_2D V3 Studio tại $URL ..."
 ) &
 
 exec "$PY" api_server.py
+
