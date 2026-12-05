@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import difflib
 import math
+import subprocess
+from pathlib import Path
 from typing import Iterator
 
 import numpy as np
@@ -11,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import character
 import config
+import style as style_lib
 import subtitles
 from scene_builder import SceneBuildResult
 from timeline import CharacterConfig, SceneConfig, TimelineConfig
@@ -159,16 +162,18 @@ def _get_vignette_mask(width: int, height: int, strength: float) -> np.ndarray:
 def _apply_post_processing(
     frame_arr: np.ndarray,
     rng: np.random.Generator,
+    vignette_override: float | None = None,
 ) -> np.ndarray:
-    """Áp dụng hậu kỳ nhẹ: color grade, vignette, film grain (bật/tắt trong config.py)."""
-    if not (config.ENABLE_COLOR_GRADE or config.ENABLE_VIGNETTE or config.ENABLE_FILM_GRAIN):
+    """Áp dụng hậu kỳ nhẹ: color grade, vignette, film/paper grain (theo config.py & style.json)."""
+    st = style_lib.load_style()
+    use_grain = config.ENABLE_FILM_GRAIN or st.paper_grain_enabled
+    if not (config.ENABLE_COLOR_GRADE or config.ENABLE_VIGNETTE or use_grain):
         return frame_arr
 
     work = frame_arr.astype(np.float32)
     h, w, _ = work.shape
 
     if config.ENABLE_COLOR_GRADE:
-        # Tăng nhẹ tương phản và độ bão hòa màu
         work = (work - 127.5) * config.COLOR_GRADE_CONTRAST + 127.5
         luma = (
             work[:, :, 0:1] * 0.299
@@ -178,11 +183,13 @@ def _apply_post_processing(
         work = luma + (work - luma) * config.COLOR_GRADE_SATURATION
 
     if config.ENABLE_VIGNETTE:
-        mask = _get_vignette_mask(w, h, config.VIGNETTE_STRENGTH)
+        v_str = vignette_override if vignette_override is not None else config.VIGNETTE_STRENGTH
+        mask = _get_vignette_mask(w, h, float(v_str))
         work *= mask
 
-    if config.ENABLE_FILM_GRAIN:
-        sigma = config.FILM_GRAIN_STRENGTH * 255.0
+    if use_grain:
+        g_str = config.FILM_GRAIN_STRENGTH if config.ENABLE_FILM_GRAIN else st.paper_grain_strength
+        sigma = g_str * 255.0
         noise = rng.normal(0.0, sigma, size=(h, w, 1)).astype(np.float32)
         work += noise
 
@@ -323,6 +330,104 @@ def _resolve_character_overscan_xy(
     return start_xy, 0.0
 
 
+def _resolve_action_state(
+    ch: CharacterConfig,
+    local_t: float,
+    blend_window: float = 0.35,
+) -> tuple[str, str | None, float, str, dict[str, str] | None]:
+    """Xác định (pose, prev_pose, pose_blend, expression, hold) tại thời điểm local_t từ ch.actions."""
+    pose = ch.pose
+    expr = ch.expression
+    hold = ch.hold.model_dump() if ch.hold else None
+
+    if not ch.actions:
+        return pose, None, 1.0, expr, hold
+
+    prev_pose: str | None = pose
+    pose_blend = 1.0
+    for idx, step in enumerate(ch.actions):
+        if step.start <= local_t <= step.end:
+            new_pose = step.pose or pose
+            new_expr = step.expression or expr
+            new_hold = step.hold.model_dump() if step.hold else hold
+            if idx > 0 and ch.actions[idx - 1].pose:
+                prev_pose = ch.actions[idx - 1].pose
+            dt = max(0.0, local_t - step.start)
+            if dt < blend_window and prev_pose and prev_pose != new_pose:
+                pose_blend = dt / blend_window
+            return new_pose, prev_pose, pose_blend, new_expr, new_hold
+        if local_t > step.end and step.pose:
+            prev_pose = step.pose
+            pose = step.pose
+            if step.expression:
+                expr = step.expression
+            if step.hold:
+                hold = step.hold.model_dump()
+
+    return pose, None, 1.0, expr, hold
+
+
+def _extract_audio_envelope(audio_path: str | None, fps: int) -> np.ndarray | None:
+    """Đọc biên độ RMS theo từng frame từ file audio bằng ffmpeg + numpy cho lip-sync."""
+    if not audio_path or not config.ENABLE_LIP_SYNC:
+        return None
+    sample_rate = 16000
+    cmd = [
+        "ffmpeg", "-v", "error", "-i", audio_path,
+        "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-",
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, check=True)
+    except subprocess.SubprocessError:
+        return None
+    samples = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    if samples.size == 0:
+        return None
+    hop = max(1, sample_rate // max(1, fps))
+    num_frames = samples.size // hop
+    if num_frames <= 0:
+        return None
+    trimmed = samples[: num_frames * hop].reshape(num_frames, hop)
+    rms = np.sqrt(np.mean(trimmed * trimmed, axis=1))
+    peak = float(np.percentile(rms, 95)) if rms.size > 0 else 1.0
+    return np.clip(rms / max(1e-4, peak), 0.0, 1.0)
+
+
+def _apply_weather_overlay(
+    frame_img: Image.Image,
+    weather: str,
+    local_t: float,
+    out_w: int,
+    out_h: int,
+) -> Image.Image:
+    """Vẽ hiệu ứng thời tiết mưa/tuyết động phân bố ngẫu nhiên đều trên khung hình."""
+    if weather not in ("rain", "snow"):
+        return frame_img
+    import random
+
+    overlay = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    wrng = random.Random(2026)
+    if weather == "rain":
+        for _ in range(110):
+            x0 = wrng.uniform(0, out_w)
+            y0 = wrng.uniform(0, out_h)
+            spd = wrng.uniform(850, 1250)
+            x = int((x0 - local_t * 210) % out_w)
+            y = int((y0 + local_t * spd) % out_h)
+            draw.line([(x, y), (x - 7, y + 24)], fill=(200, 224, 255, 130), width=2)
+    else:
+        for i in range(75):
+            x0 = wrng.uniform(0, out_w)
+            y0 = wrng.uniform(0, out_h)
+            spd = wrng.uniform(110, 180)
+            x = int((x0 + math.sin(local_t * 1.5 + i) * 24) % out_w)
+            y = int((y0 + local_t * spd) % out_h)
+            r = 3 + (i % 3)
+            draw.ellipse([(x - r, y - r), (x + r, y + r)], fill=(250, 252, 255, 185))
+    return Image.alpha_composite(frame_img.convert("RGBA"), overlay).convert("RGB")
+
+
 def _render_scene_frame(
     bg_source: SceneBuildResult | Image.Image,
     mid_base: Image.Image,
@@ -335,11 +440,25 @@ def _render_scene_frame(
     out_h: int,
     rng: np.random.Generator,
     draft: bool = False,
+    mouth_open_override: float | None = None,
 ) -> np.ndarray:
-    """Kết hợp nền (camera + parallax), nhân vật theo anchor, foreground occluder, lighting, hậu kỳ và phụ đề."""
+    """Kết hợp nền (camera + parallax đa lớp), nhân vật theo anchor, foreground occluder, lighting, hậu kỳ và phụ đề."""
+    vig_override: float | None = None
     if isinstance(bg_source, SceneBuildResult):
         box = _compute_camera_box(bg_source.width, bg_source.height, out_w, out_h, scene.camera, u)
-        frame_img = mid_base.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box).convert("RGBA")
+        if config.ENABLE_PARALLAX and scene.camera != "static":
+            u_far = 0.5 + (u - 0.5) * config.PARALLAX_FAR_SPEED
+            box_far = _compute_camera_box(bg_source.width, bg_source.height, out_w, out_h, scene.camera, u_far)
+            far_img = bg_source.layers["backdrop"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box_far)
+            win_img = bg_source.layers["windows_decor"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box_far)
+            floor_img = bg_source.layers["floor"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+            mid_img = bg_source.layers["mid"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+            frame_img = Image.alpha_composite(far_img, win_img)
+            frame_img = Image.alpha_composite(frame_img, floor_img)
+            frame_img = Image.alpha_composite(frame_img, mid_img)
+        else:
+            frame_img = mid_base.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box).convert("RGBA")
+
         crop_w = max(1e-4, box[2] - box[0])
         crop_h = max(1e-4, box[3] - box[1])
         base_scale = min(bg_source.width / out_w, bg_source.height / out_h)
@@ -351,18 +470,24 @@ def _render_scene_frame(
                 (overscan_xy[0] - box[0]) * out_w / crop_w,
                 (overscan_xy[1] - box[1]) * out_h / crop_h,
             )
+            pose_now, prev_pose, pose_blend, expr_now, hold_now = _resolve_action_state(ch, local_t)
             char_rgba = character.draw_character(
                 char_id=ch.id,
                 mode=ch.mode,
-                pose=ch.pose,
+                pose=pose_now,
                 t=local_t,
                 position=render_xy,
                 scale=ch.scale * cam_zoom_mul,
                 facing=ch.facing,
-                expression=ch.expression,
+                expression=expr_now,
                 distance_px=distance_px,
                 scene_u=u,
                 allow_draft_placeholder=True,
+                prev_pose=prev_pose,
+                pose_blend=pose_blend,
+                speaking=ch.speaking,
+                hold=hold_now,
+                mouth_open_override=(mouth_open_override if ch.speaking else None),
             )
             char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
             frame_img = character.paste_character(frame_img.convert("RGB"), char_rgba, render_xy).convert("RGBA")
@@ -374,6 +499,11 @@ def _render_scene_frame(
         # Ghép lớp ánh sáng (đèn, cửa sổ, ngày/đêm)
         light_crop = bg_source.layers["lighting"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
         frame_img = Image.alpha_composite(frame_img, light_crop).convert("RGB")
+
+        if scene.background:
+            frame_img = _apply_weather_overlay(frame_img, scene.background.weather, local_t, out_w, out_h)
+            tcfg = style_lib.load_style().get_time_settings(scene.background.time_of_day)
+            vig_override = float(tcfg.get("vignette_strength", config.VIGNETTE_STRENGTH))
     else:
         frame_img = _render_parallax_background(mid_base, scene.camera, u, out_w, out_h)
 
@@ -411,7 +541,9 @@ def _render_scene_frame(
             frame_img = character.paste_character(frame_img, char_rgba, render_xy)
 
     # Áp color grade, vignette, grain SAU khi ghép toàn bộ nhân vật & foreground
-    frame_arr = _apply_post_processing(np.asarray(frame_img, dtype=np.uint8), rng)
+    frame_arr = _apply_post_processing(
+        np.asarray(frame_img, dtype=np.uint8), rng, vignette_override=vig_override
+    )
 
     if scene.subtitle and scene.subtitle.strip():
         frame_img = subtitles.apply_subtitle(Image.fromarray(frame_arr, mode="RGB"), scene.subtitle)
@@ -480,11 +612,13 @@ def generate_frames(
     backgrounds: dict[int, SceneBuildResult | Image.Image],
     preview_seconds: float | None = None,
     draft: bool = False,
+    audio_path: str | None = None,
 ) -> Iterator[tuple[int, np.ndarray]]:
     """Sinh tuần tự từng frame RGB (scene_index, ndarray HxWx3) để stream vào FFmpeg."""
     out_w, out_h = timeline.width, timeline.height
     fps = timeline.fps
     total_frames = count_total_frames(timeline, preview_seconds)
+    audio_env = _extract_audio_envelope(audio_path, fps)
 
     prev_scene_last_frame: np.ndarray | None = None
     rendered_frames = 0
@@ -519,8 +653,14 @@ def generate_frames(
 
             u = local_idx / max(1, scene_frames - 1)
             local_t = local_idx / fps
+            mouth_env = (
+                float(audio_env[rendered_frames])
+                if audio_env is not None and rendered_frames < len(audio_env)
+                else None
+            )
             frame = _render_scene_frame(
-                bg_source, mid_base, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h, rng, draft=draft
+                bg_source, mid_base, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h, rng,
+                draft=draft, mouth_open_override=mouth_env,
             )
 
             if trans_frames > 0 and local_idx < trans_frames:

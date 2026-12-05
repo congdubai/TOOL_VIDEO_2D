@@ -6,7 +6,7 @@
   "scenes": [
     {
       "start": 0.0,
-      "end": 4.0,
+      "end": 5.5,
       "background": {
         "template": "office",
         "time_of_day": "day",
@@ -16,83 +16,107 @@
       "characters": [
         {
           "id": "boss",
-          "pose": "sitting",
-          "expression": "neutral",
+          "pose": "phone_call",
+          "expression": "smug",
           "sit_at": "office_chair_1",
           "facing": "right",
-          "speaking": true
+          "speaking": true,
+          "hold": {"hand": "r", "prop": "phone"}
         },
         {
           "id": "hero",
-          "pose": "talking",
-          "expression": "surprised",
+          "pose": "standing_talk",
+          "expression": "worried",
           "stand_at": "desk_front",
-          "facing": "left"
+          "facing": "left",
+          "actions": [
+            {"start": 0.0, "end": 2.2, "pose": "thinking", "expression": "worried"},
+            {"start": 2.2, "end": 5.5, "pose": "shrug", "expression": "surprised"}
+          ]
         }
       ],
       "camera": "slow_zoom_in",
       "transition": "cut",
-      "subtitle": "Sếp đang ngồi làm việc ở văn phòng và trao đổi với nhân viên."
+      "subtitle": "Buổi sáng ở văn phòng: sếp gọi điện còn nhân viên đang lo lắng."
     },
     {
-      "start": 4.0,
-      "end": 8.0,
+      "start": 5.5,
+      "end": 10.5,
       "background": {
-        "template": "living_room",
+        "template": "cafe",
         "palette": "warm_home",
-        "time_of_day": "evening",
+        "time_of_day": "day",
         "mood": "warm",
         "seed": 2
       },
       "characters": [
         {
           "id": "hero",
-          "pose": "sitting",
+          "pose": "sitting_talk",
           "expression": "happy",
-          "sit_at": "sofa_1",
-          "facing": "right"
+          "sit_at": "cafe_chair_1",
+          "facing": "right",
+          "speaking": true,
+          "hold": {"hand": "l", "prop": "coffee_mug"}
         },
         {
-          "id": "boss",
+          "id": "friend",
           "pose": "sitting",
-          "expression": "neutral",
-          "sit_at": "sofa_2",
+          "expression": "laughing",
+          "sit_at": "cafe_chair_2",
+          "facing": "left"
+        },
+        {
+          "id": "assistant",
+          "pose": "waving",
+          "expression": "happy",
+          "stand_at": "right",
           "facing": "left"
         }
       ],
-      "camera": "static",
+      "camera": "pan_right",
       "transition": "crossfade",
-      "subtitle": "Buổi tối hai người ngồi trên sofa phòng khách trò chuyện."
+      "subtitle": "Buổi trưa tại quán cà phê: ba người gặp nhau trò chuyện vui vẻ."
     },
     {
-      "start": 8.0,
-      "end": 12.0,
+      "start": 10.5,
+      "end": 15.5,
       "background": {
-        "template": "office",
-        "time_of_day": "night",
-        "mood": "dim",
+        "template": "street",
+        "time_of_day": "evening",
+        "weather": "rain",
+        "mood": "cool",
         "seed": 3
       },
       "characters": [
         {
           "id": "hero",
-          "pose": "walking",
-          "expression": "neutral",
+          "pose": "running",
+          "expression": "surprised",
           "position": "left",
           "move_to": "right",
+          "facing": "right"
+        },
+        {
+          "id": "friend",
+          "pose": "walking",
+          "expression": "neutral",
+          "position": [0.14, 0.84],
+          "move_to": [0.68, 0.84],
           "facing": "right"
         }
       ],
       "camera": "pan_right",
       "transition": "crossfade",
-      "subtitle": "Đêm muộn nhân vật đi bộ ngang qua văn phòng."
+      "subtitle": "Chiều mưa trên phố: hero chạy vội về nhà."
     },
     {
-      "start": 12.0,
-      "end": 15.0,
+      "start": 15.5,
+      "end": 21.0,
       "background": {
         "template": "living_room",
-        "time_of_day": "day",
+        "palette": "warm_home",
+        "time_of_day": "night",
         "mood": "warm",
         "seed": 4
       },
@@ -103,11 +127,26 @@
           "expression": "happy",
           "stand_at": "center",
           "facing": "right"
+        },
+        {
+          "id": "boss",
+          "pose": "sitting",
+          "expression": "smug",
+          "sit_at": "sofa_1",
+          "facing": "right"
+        },
+        {
+          "id": "friend",
+          "pose": "sitting_talk",
+          "expression": "happy",
+          "sit_at": "sofa_2",
+          "facing": "left",
+          "hold": {"hand": "r", "prop": "pizza_slice"}
         }
       ],
       "camera": "static",
       "transition": "fade",
-      "subtitle": "Nhảy lên vui mừng khi hoàn thành công việc!"
+      "subtitle": "Buổi tối tại phòng khách: cùng ăn pizza và ăn mừng!"
     }
   ]
 }

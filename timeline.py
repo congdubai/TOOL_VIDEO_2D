@@ -144,8 +144,64 @@ class BackgroundConfig(BaseModel):
         return v
 
 
+def _get_valid_poses() -> tuple[str, ...]:
+    """Đọc danh sách pose hợp lệ trực tiếp từ poses.json + các pose di chuyển."""
+    names = {"walking", "running", "jumping"}
+    if config.POSES_FILE.exists():
+        raw = json.loads(config.POSES_FILE.read_text(encoding="utf-8"))
+        for k in raw:
+            if k not in ("walk_a", "walk_b", "run_a", "run_b", "jump_air", "jump_land"):
+                names.add(str(k))
+    return tuple(sorted(names))
+
+
+class HoldConfig(BaseModel):
+    """Cấu hình cầm đồ vật theo tay (ví dụ: {hand: 'r', prop: 'phone'})."""
+
+    hand: Literal["l", "r"] = "r"
+    prop: str = Field(min_length=1)
+
+
+class ActionStep(BaseModel):
+    """Một mốc hành động theo thời gian tương đối (giây tính từ đầu cảnh) cho nhân vật."""
+
+    start: float = Field(ge=0.0)
+    end: float = Field(gt=0.0)
+    pose: str | None = None
+    expression: str | None = None
+    hold: HoldConfig | None = None
+    move_to: PositionValue | None = None
+
+    @field_validator("pose")
+    @classmethod
+    def check_action_pose(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        valid = _get_valid_poses()
+        if v not in valid:
+            raise ValueError(f"Pose '{v}' trong actions không tồn tại.{_suggest_name(v, valid)}")
+        return v
+
+    @field_validator("expression")
+    @classmethod
+    def check_action_expression(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if v not in VALID_EXPRESSIONS:
+            raise ValueError(
+                f"Biểu cảm '{v}' trong actions không tồn tại.{_suggest_name(v, VALID_EXPRESSIONS)}"
+            )
+        return v
+
+    @model_validator(mode="after")
+    def check_step_time(self) -> ActionStep:
+        if self.end <= self.start:
+            raise ValueError(f"ActionStep có end={self.end} <= start={self.start}.")
+        return self
+
+
 class CharacterConfig(BaseModel):
-    """Cấu hình một nhân vật trong cảnh (hỗ trợ anchor sit_at/stand_at và move_to)."""
+    """Cấu hình một nhân vật trong cảnh (hỗ trợ anchor sit_at/stand_at, hold, actions)."""
 
     id: str = Field(default="hero", min_length=1)
     mode: CharacterModeType = "rig"
@@ -157,14 +213,17 @@ class CharacterConfig(BaseModel):
     sit_at: str | None = None
     stand_at: str | None = None
     speaking: bool = False
+    hold: HoldConfig | None = None
+    actions: list[ActionStep] = Field(default_factory=list)
     scale: float = Field(default=1.0, gt=0.0, le=5.0)
     ground_y: float | None = Field(default=None, ge=0.0, le=1.0)
 
     @field_validator("pose")
     @classmethod
     def check_pose(cls, v: str) -> str:
-        if v not in VALID_POSES:
-            raise ValueError(f"Pose '{v}' không tồn tại.{_suggest_name(v, VALID_POSES)}")
+        valid = _get_valid_poses()
+        if v not in valid:
+            raise ValueError(f"Pose '{v}' không tồn tại.{_suggest_name(v, valid)}")
         return v
 
     @field_validator("expression")

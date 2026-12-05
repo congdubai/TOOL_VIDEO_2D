@@ -74,6 +74,18 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="ID",
         help="Xuất bảng biểu cảm + pose chính của nhân vật ID vào output/character_sheet_<ID>.png.",
     )
+    parser.add_argument(
+        "--pose-sheet",
+        type=str,
+        default=None,
+        metavar="ID",
+        help="Xuất bảng toàn bộ 14+ hành động cố định của nhân vật ID vào output/pose_sheet_<ID>.png.",
+    )
+    parser.add_argument(
+        "--export-catalog",
+        action="store_true",
+        help="Xuất file catalog.md liệt kê toàn bộ template, prop, pose, biểu cảm, anchor cho ChatGPT.",
+    )
     return parser
 
 
@@ -129,6 +141,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[LỖI NHÂN VẬT] {exc}", file=sys.stderr)
             return 1
         print(f"[HOÀN TẤT] Đã xuất character sheet tại: {sheet_path}")
+        return 0
+
+    if args.pose_sheet:
+        try:
+            ps_path = character.render_pose_sheet(args.pose_sheet)
+        except ValueError as exc:
+            print(f"[LỖI NHÂN VẬT] {exc}", file=sys.stderr)
+            return 1
+        print(f"[HOÀN TẤT] Đã xuất pose sheet tại: {ps_path}")
+        return 0
+
+    if args.export_catalog:
+        cat_path = scene_builder.export_catalog()
+        print(f"[HOÀN TẤT] Đã xuất catalog tại: {cat_path}")
         return 0
 
     if args.timeline is None:
@@ -199,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     # Bước 3: Sinh frame & stream vào FFmpeg
     total_frames = animator.count_total_frames(timeline, preview_seconds=args.preview)
     frames_iter = animator.generate_frames(
-        timeline, backgrounds, preview_seconds=args.preview, draft=args.draft
+        timeline, backgrounds, preview_seconds=args.preview, draft=args.draft, audio_path=audio_path
     )
 
     try:

@@ -86,14 +86,14 @@ def interpolate_pose(
     }
 
 
-def _compute_pose_and_motion(
+def _compute_single_pose(
     pose: str,
     t: float,
     scale: float,
     distance_px: float,
     scene_u: float,
 ) -> tuple[dict[str, float], float, float]:
-    """Trả về (angles, vertical_offset_px, jump_norm in [0, 1])."""
+    """Tính (angles, vertical_offset_px, jump_norm) cho một pose đơn."""
     poses = load_poses()
 
     if pose == "walking":
@@ -119,7 +119,7 @@ def _compute_pose_and_motion(
         return angles, bob_y, 0.0
 
     if pose == "jumping":
-        u = scene_u if 0.0 < scene_u < 1.0 else (t % 1.2) / 1.2
+        u = scene_u if 0.0 < scene_u < 1.0 else 0.5
         parabola = max(0.0, 4.0 * u * (1.0 - u))
         jump_y = -parabola * config.CHARACTER_JUMP_HEIGHT * scale
         angles = interpolate_pose(poses["jump_land"], poses["jump_air"], parabola)
@@ -137,12 +137,42 @@ def _compute_pose_and_motion(
         base["r_elbow"] += math.sin(2.0 * math.pi * 1.9 * t) * 14.0
         base["l_elbow"] += math.cos(2.0 * math.pi * 1.4 * t) * 10.0
         base["head"] += math.sin(2.0 * math.pi * 1.1 * t) * 3.0
-    elif pose == "idle":
+    elif pose == "phone_call":
+        base["head"] += math.sin(2.0 * math.pi * 1.3 * t) * 2.5
+    elif pose in ("idle", "sitting", "thinking", "crossed_arms"):
         breath = math.sin(2.0 * math.pi * 0.45 * t)
-        base["l_arm"] += breath * 2.0
-        base["r_arm"] -= breath * 2.0
+        base["l_arm"] += breath * 1.8
+        base["r_arm"] -= breath * 1.8
 
     return base, 0.0, 0.0
+
+
+def _compute_pose_and_motion(
+    pose: str,
+    t: float,
+    scale: float,
+    distance_px: float,
+    scene_u: float,
+    prev_pose: str | None = None,
+    pose_blend: float = 1.0,
+    speaking: bool = False,
+) -> tuple[dict[str, float], float, float]:
+    """Trả về (angles, vertical_offset_px, jump_norm in [0, 1]), có nội suy mượt khi đổi pose."""
+    angles, vert_off, jump_norm = _compute_single_pose(pose, t, scale, distance_px, scene_u)
+
+    if prev_pose and prev_pose != pose and 0.0 <= pose_blend < 1.0:
+        prev_ang, prev_v, prev_j = _compute_single_pose(prev_pose, t, scale, distance_px, scene_u)
+        alpha = _ease_in_out(pose_blend)
+        angles = interpolate_pose(prev_ang, angles, pose_blend)
+        vert_off = prev_v + (vert_off - prev_v) * alpha
+        jump_norm = prev_j + (jump_norm - prev_j) * alpha
+
+    # Chuyển động phụ khi đang nói (nảy nhẹ & nghiêng đầu)
+    if speaking:
+        vert_off += -abs(math.sin(2.0 * math.pi * 3.2 * t)) * (2.5 * scale)
+        angles["head"] += math.sin(2.0 * math.pi * 1.6 * t) * 2.5
+
+    return angles, vert_off, jump_norm
 
 
 def _bone_down(origin: tuple[float, float], length: float, angle_deg: float) -> tuple[float, float]:
@@ -156,6 +186,7 @@ def _draw_head_pycairo(
     t: float,
     target_h: float,
     st: style_lib.StyleContext,
+    mouth_open_override: float | None = None,
 ) -> tuple[Image.Image, tuple[float, float]]:
     """Vẽ đầu + tóc/mũ + biểu cảm bằng pycairo đúng phong cách ảnh mẫu."""
     tier = char_cfg.get("tier", "main")
@@ -339,7 +370,10 @@ def _draw_head_pycairo(
     my = cy + ry * 0.38
     mw = rx * 0.30
     mouth_kind = expr_p["mouth"]
-    if expression == "talking":
+    if mouth_open_override is not None and mouth_open_override > 0.08:
+        mouth_kind = "talk"
+        mouth_open = min(1.0, max(0.15, mouth_open_override))
+    elif expression == "talking":
         mouth_open = 0.25 + 0.55 * abs(math.sin(2.0 * math.pi * 3.8 * t))
     else:
         mouth_open = float(expr_p["mouth_open"])
@@ -363,10 +397,10 @@ def _draw_head_pycairo(
         ctx.curve_to(mx - mw * 0.3, my - mw * 0.3, mx + mw * 0.3, my + mw * 0.3, mx + mw * 0.85, my)
         ctx.stroke()
     elif mouth_kind in ("open_o", "talk", "laugh"):
-        mh = max(3.0, mw * (0.35 + 0.65 * mouth_open))
+        mh = max(2.5, mw * (0.28 + 0.42 * mouth_open))
         ctx.save()
         ctx.translate(mx, my)
-        ctx.scale(mw * (0.85 if mouth_kind == "laugh" else 0.58), mh)
+        ctx.scale(mw * (0.75 if mouth_kind == "laugh" else 0.48), mh)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
         style_lib.set_source_rgb(ctx, (42, 32, 36))
@@ -603,6 +637,53 @@ def _create_ground_shadow(
     return style_lib.surface_to_pil(surface)
 
 
+def _draw_held_prop(
+    width: int,
+    height: int,
+    hand_xy: tuple[float, float],
+    prop_name: str,
+    char_scale: float,
+    st: style_lib.StyleContext,
+) -> Image.Image:
+    """Vẽ đồ vật cầm tay (phone, coffee_mug, pizza_slice, book, mic) bám theo tọa độ bàn tay."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    ctx = cairo.Context(surf)
+    hx, hy = hand_xy
+    s = max(0.5, char_scale)
+
+    if prop_name == "phone":
+        pw, ph = 18.0 * s, 32.0 * s
+        style_lib.draw_filled_outlined_rect(ctx, hx - pw * 0.5, hy - ph * 0.6, pw, ph, (72, 78, 92), st, radius=4.0 * s, detail=True, shadow_strip=None)
+        style_lib.draw_filled_outlined_rect(ctx, hx - pw * 0.35, hy - ph * 0.48, pw * 0.70, ph * 0.72, (164, 206, 236), st, radius=2.0 * s, detail=True, shadow_strip=None)
+    elif prop_name == "coffee_mug":
+        mw, mh = 20.0 * s, 22.0 * s
+        style_lib.draw_filled_outlined_rect(ctx, hx - mw * 0.5, hy - mh * 0.6, mw, mh, (245, 240, 232), st, radius=3.0 * s, detail=True, shadow_strip="right")
+    elif prop_name == "pizza_slice":
+        ctx.move_to(hx, hy)
+        ctx.line_to(hx + 28.0 * s, hy - 14.0 * s)
+        ctx.line_to(hx + 22.0 * s, hy + 10.0 * s)
+        ctx.close_path()
+        style_lib.set_source_rgb(ctx, (246, 204, 88))
+        ctx.fill_preserve()
+        style_lib.set_outline_source(ctx, st)
+        ctx.set_line_width(st.outline_detail)
+        ctx.stroke()
+    elif prop_name == "book":
+        bw, bh = 26.0 * s, 32.0 * s
+        style_lib.draw_filled_outlined_rect(ctx, hx - bw * 0.5, hy - bh * 0.5, bw, bh, (88, 134, 186), st, radius=3.0 * s, detail=True, shadow_strip="right")
+    else:
+        # Micro mặc định nếu truyền tên khác
+        style_lib.draw_filled_outlined_rect(ctx, hx - 4 * s, hy - 18 * s, 8 * s, 24 * s, (60, 64, 74), st, radius=3 * s, detail=True, shadow_strip=None)
+        ctx.arc(hx, hy - 22 * s, 8 * s, 0, 6.2832)
+        style_lib.set_source_rgb(ctx, (160, 168, 180))
+        ctx.fill_preserve()
+        style_lib.set_outline_source(ctx, st)
+        ctx.set_line_width(st.outline_detail)
+        ctx.stroke()
+
+    return style_lib.surface_to_pil(surf)
+
+
 def draw_character(
     char_id: str = "hero",
     mode: str = "rig",
@@ -615,6 +696,11 @@ def draw_character(
     distance_px: float = 0.0,
     scene_u: float = 0.0,
     allow_draft_placeholder: bool = True,
+    prev_pose: str | None = None,
+    pose_blend: float = 1.0,
+    speaking: bool = False,
+    hold: dict[str, str] | None = None,
+    mouth_open_override: float | None = None,
 ) -> Image.Image:
     """Vẽ nhân vật V3 bằng pycairo theo characters.json + style.json + poses.json."""
     del mode, allow_draft_placeholder
@@ -630,7 +716,14 @@ def draw_character(
     ground_y = out_h * 0.88
 
     angles, vert_off, jump_norm = _compute_pose_and_motion(
-        pose=pose, t=t, scale=char_scale, distance_px=distance_px, scene_u=scene_u
+        pose=pose,
+        t=t,
+        scale=char_scale,
+        distance_px=distance_px,
+        scene_u=scene_u,
+        prev_pose=prev_pose,
+        pose_blend=pose_blend,
+        speaking=speaking,
     )
 
     head_ratio = float(char_cfg.get("head", {}).get("height_ratio", 0.30))
@@ -639,7 +732,9 @@ def draw_character(
     torso_target_h = max(32.0, base_h * torso_ratio)
 
     torso_img, t_anchors = _draw_torso_pycairo(char_cfg, torso_target_h, st)
-    head_img, head_attach = _draw_head_pycairo(char_cfg, expression, t, head_target_h, st)
+    head_img, head_attach = _draw_head_pycairo(
+        char_cfg, expression, t, head_target_h, st, mouth_open_override=mouth_open_override
+    )
 
     hip_center = t_anchors["hip_center"]
     neck_local = t_anchors["neck"]
@@ -739,6 +834,11 @@ def draw_character(
         dest=(int(round(neck_world[0] - rot_head_pivot[0])), int(round(neck_world[1] - rot_head_pivot[1]))),
     )
 
+    if hold and hold.get("prop"):
+        target_hand = l_hand if hold.get("hand", "r") == "l" else r_hand
+        prop_layer = _draw_held_prop(out_w, out_h, target_hand, str(hold["prop"]), char_scale, st)
+        canvas.alpha_composite(prop_layer)
+
     if facing == "left":
         canvas = canvas.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
@@ -827,6 +927,66 @@ def render_character_sheet(char_id: str, out_path: Path | None = None) -> Path:
         ch_img.thumbnail((cell_w - 20, cell_h - 40), Image.Resampling.LANCZOS)
         sheet.paste(ch_img, (x + (cell_w - ch_img.width) // 2, y + 10), ch_img)
         draw.text((x + 10, y + cell_h - 24), f"pose: {p}", fill=(20, 22, 28), font=font)
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(target, format="PNG")
+    return target
+
+
+def render_pose_sheet(char_id: str, out_path: Path | None = None) -> Path:
+    """Xuất ảnh lưới toàn bộ 14+ hành động cố định của nhân vật để duyệt."""
+    configs = load_character_configs(force_reload=True)
+    if char_id not in configs:
+        raise ValueError(f"Nhân vật '{char_id}' chưa có trong characters.json (hợp lệ: {', '.join(configs)}).")
+
+    target = out_path or (config.OUTPUT_DIR / f"pose_sheet_{char_id}.png")
+    all_poses: list[tuple[str, dict[str, str] | None]] = [
+        ("idle", None),
+        ("standing_talk", None),
+        ("sitting", None),
+        ("sitting_talk", None),
+        ("phone_call", {"hand": "r", "prop": "phone"}),
+        ("pointing", None),
+        ("waving", None),
+        ("shrug", None),
+        ("facepalm", None),
+        ("thinking", None),
+        ("crossed_arms", None),
+        ("walking", None),
+        ("running", None),
+        ("jumping", None),
+    ]
+
+    cols = 5
+    cell_w, cell_h = 260, 300
+    pad = 16
+    rows = (len(all_poses) + cols - 1) // cols
+    sheet = Image.new(
+        "RGB",
+        (cols * cell_w + (cols + 1) * pad, rows * cell_h + (rows + 1) * pad + 36),
+        (240, 242, 246),
+    )
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default()
+    draw.text((pad, 10), f"POSE SHEET ({len(all_poses)} actions): {char_id}", fill=(20, 22, 28), font=font)
+
+    for idx, (pname, hold_cfg) in enumerate(all_poses):
+        r, c = idx // cols, idx % cols
+        x = pad + c * (cell_w + pad)
+        y = 36 + pad + r * (cell_h + pad)
+        draw.rectangle([(x, y), (x + cell_w, y + cell_h)], fill=(255, 255, 255), outline=(180, 185, 195))
+        ch_img = draw_character(
+            char_id=char_id,
+            pose=pname,
+            expression="talking" if "talk" in pname or pname == "phone_call" else "neutral",
+            t=0.18 if pname == "running" else 0.45,
+            scale=0.62,
+            scene_u=0.5,
+            hold=hold_cfg,
+        )
+        ch_img.thumbnail((cell_w - 20, cell_h - 40), Image.Resampling.LANCZOS)
+        sheet.paste(ch_img, (x + (cell_w - ch_img.width) // 2, y + 10), ch_img)
+        draw.text((x + 10, y + cell_h - 24), f"pose: {pname}", fill=(20, 22, 28), font=font)
 
     target.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(target, format="PNG")

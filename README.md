@@ -1,91 +1,44 @@
-# Tool Render Video 2D Tự Động (100% Local)
+# TOOL_VIDEO_2D (V3)
 
-Công cụ Python đọc kịch bản từ `timeline.json` và tự động:
-1. Sinh ảnh nền bằng **SDXL chạy local** (có cache theo hash, tối ưu cho GPU **6GB VRAM**).
-2. Vẽ nhân vật 2D bằng **code** (skeleton + forward kinematics + Bezier + supersampling 4x, không dùng SVG).
-3. Tạo chuyển động camera (`static`, `slow_zoom_in/out`, `pan_left/right/up/down`), parallax nhiều lớp, hiệu ứng hậu kỳ và chuyển cảnh.
-4. Vẽ phụ đề tiếng Việt có dấu và stream trực tiếp vào **FFmpeg** (`h264_nvenc` / `libx264`) ra file MP4.
+Tool dựng video hoạt hình 2D **100% local, miễn phí**, chạy trên Windows:
+- **Nền vector 6 lớp** (`scene_builder.py` + `props/`): vẽ bằng `pycairo` từ template (`office`, `living_room`, `bedroom`, `kitchen`, `cafe`, `street`, `park`, `classroom`, `rooftop`, `empty_void`), tự động tính anchor (`sit_at`, `stand_at`) và lớp che (`foreground`).
+- **Nhân vật vẽ bằng code** (`character.py` + `characters.json` + `poses.json`): chia 2 tier (`main` / `extra`), 10 biểu cảm + chớp mắt + lip-sync audio, 14+ hành động cố định, `hold` đồ vật, `actions` theo thời gian.
+- **Thống nhất phong cách** (`style.py` + `style.json`): đổi viền, bảng màu, đổ bóng phẳng, `day`/`evening`/`night`, `paper_grain`, `wobble` mà không sửa code.
+- **Không dùng GPU/SDXL khi render thường** (không import `torch`/`diffusers`).
 
----
-
-## 1. Yêu cầu hệ thống
-- **Python**: 3.10+
-- **GPU**: NVIDIA CUDA (từ 6GB VRAM trở lên, ví dụ RTX 3050 / RTX 4050)
-- **FFmpeg** & **ffprobe**: đã cài đặt và nằm trong `PATH`
-
----
-
-## 2. Cài đặt
-
-1. Cài PyTorch bản CUDA (ví dụ CUDA 12.6):
+## Cài đặt
 ```powershell
-python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
+Cần có `ffmpeg` và `ffprobe` trong `PATH`.
+
+## Các lệnh duyệt nhanh
+```powershell
+# 1. Xuất gallery mẫu toàn bộ 10 template ở day / evening / night
+python main.py --scene-gallery
+
+# 2. Xuất bảng biểu cảm + pose của một nhân vật
+python main.py --character-sheet hero
+python main.py --character-sheet boss
+
+# 3. Xuất bảng toàn bộ 14 hành động cố định của nhân vật
+python main.py --pose-sheet hero
+
+# 4. Xuất storyboard ảnh tĩnh toàn bộ cảnh trong timeline
+python main.py timeline.example.json --storyboard
+
+# 5. Xuất catalog.md để dán cho ChatGPT viết timeline chuẩn tên
+python main.py --export-catalog
 ```
 
-2. Cài các thư viện còn lại:
+## Render video
 ```powershell
-python -m pip install -r requirements.txt
-```
+# Render thử 20 giây đầu
+python main.py timeline.example.json --preview 20
 
-3. Đặt model **SDXL** vào thư mục `models/`:
-   - Hỗ trợ file đơn `.safetensors` (ví dụ `models/sdxl_base_1.0.safetensors`), **hoặc**
-   - Thư mục model SDXL local (ví dụ `models/sdxl_base_1.0/` chứa `model_index.json`).
-   - Ví dụ tải SDXL Base 1.0 (fp16) về chạy offline:
-     ```powershell
-     python -c "from huggingface_hub import snapshot_download; snapshot_download('stabilityai/stable-diffusion-xl-base-1.0', local_dir='models/sdxl_base_1.0', allow_patterns=['*.json', '*.txt', '*fp16.safetensors'])"
-     ```
-
-4. Font phụ đề tiếng Việt:
-   - Đặt file `.ttf` / `.otf` vào `assets/fonts/` (đã có sẵn `assets/fonts/subtitle_font.ttf`).
-
----
-
-## 3. Cách sử dụng
-
-```powershell
-# Chạy đầy đủ (sinh ảnh SDXL + cache + render MP4 1080p)
+# Render toàn bộ video (output/<title>.mp4)
 python main.py timeline.example.json
 
-# Test nhanh animation với ảnh nền placeholder (không nạp SDXL)
-python main.py timeline.example.json --draft
-
-# Chỉ render thử 5 giây đầu
-python main.py timeline.example.json --draft --preview 5
-
-# Chỉ sinh lại ảnh nền cho cảnh số 3
-python main.py timeline.example.json --only-scene 3
-
-# Ép sinh lại toàn bộ ảnh nền, bỏ qua cache
-python main.py timeline.example.json --regen
+# Chỉ dựng lại cảnh số N
+python main.py timeline.example.json --only-scene 2 --regen
 ```
-
-File video xuất ra nằm tại `output/<title>.mp4`.
-
----
-
-## 4. Cấu trúc project
-
-```text
-├── main.py                  # CLI, điều phối pipeline
-├── config.py                # Đường dẫn, tham số mặc định
-├── timeline.py              # Đọc, validate Pydantic (báo lỗi tiếng Việt), chuẩn hóa
-├── image_gen.py             # Sinh ảnh nền SDXL local + cache SHA-256
-├── character.py             # Vẽ nhân vật 2D bằng code (FK + Bezier)
-├── poses.json               # Định nghĩa pose bằng góc khớp (độ)
-├── animator.py              # Camera, parallax, hậu kỳ, chuyển cảnh, stream frame
-├── subtitles.py             # Phụ đề tiếng Việt có dấu + xuất .ass
-├── voice_provider.py        # Module giữ chỗ cho voice (dễ mở rộng sang Piper TTS)
-├── renderer.py              # Gọi FFmpeg (h264_nvenc / libx264) xuất MP4
-├── assets/fonts/            # Font tiếng Việt
-├── models/                  # Model SDXL local
-├── cache/images/            # Cache ảnh nền đã sinh
-├── output/                  # Video MP4 đầu ra
-├── timeline.example.json    # Kịch bản mẫu 5 cảnh
-└── requirements.txt
-```
-
----
-
-## 5. Mở rộng Voice sang TTS local (Piper)
-Hiện tại [voice_provider.py](voice_provider.py) có sẵn `FileVoiceProvider` (đọc file audio khai báo trong `timeline.json`) và `SilentVoiceProvider`. Để tích hợp TTS local sau này, chỉ cần tạo lớp con kế thừa `VoiceProvider` (ví dụ `PiperVoiceProvider`) mà không cần sửa các module khác.
-

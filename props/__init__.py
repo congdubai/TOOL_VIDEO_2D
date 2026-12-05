@@ -150,4 +150,5 @@ def draw_prop(
 # Nạp các module con để tự động chạy @register_prop
 from props import decor as _decor  # noqa: E402, F401
 from props import furniture as _furniture  # noqa: E402, F401
+from props import outdoor as _outdoor  # noqa: E402, F401
 

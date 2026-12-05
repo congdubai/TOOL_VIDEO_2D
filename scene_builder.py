@@ -30,6 +30,14 @@ LAYER_NAMES: tuple[str, ...] = (
 TEMPLATE_CATALOG: dict[str, str] = {
     "office": "Văn phòng làm việc (bàn làm việc, ghế xoay, laptop/màn hình, cửa sổ thành phố, biểu đồ, cây cảnh)",
     "living_room": "Phòng khách (sofa, bàn cà phê, kệ TV, thảm, đèn sàn, hộp pizza/cốc, cửa sổ)",
+    "bedroom": "Phòng ngủ (giường bed_1, bàn học/laptop, đèn bàn, cửa sổ, tủ sách, thảm)",
+    "kitchen": "Nhà bếp (tủ bếp, bàn ăn/bàn cafe, ghế chair_1/chair_2, cốc, cửa sổ)",
+    "cafe": "Quán cà phê (bàn cafe_table_1, ghế chair_1/chair_2, cửa sổ lớn, cây cảnh, đèn)",
+    "street": "Đường phố ngoài trời (trời theo giờ, nhà phố, xe hơi, cột đèn đường, cây xanh)",
+    "park": "Công viên (trời theo giờ, thảm cỏ, lối đi, ghế đá bench_1/bench_2, cây xanh, cột đèn)",
+    "classroom": "Lớp học (bảng trắng, đồng hồ, cửa sổ, bàn học sinh school_desk, ghế)",
+    "rooftop": "Sân thượng thành phố (bầu trời, tòa nhà xa, lan can, ghế đá/cây cảnh)",
+    "empty_void": "Nền tối giản phẳng theo bảng màu (tập trung nhân vật, không đồ vật)",
 }
 
 
@@ -429,6 +437,218 @@ def _build_living_room_scene(
     return ground_y, seats, stands, occluders, lights
 
 
+def _draw_outdoor_sky_and_ground(
+    backdrop_ctx: cairo.Context,
+    floor_ctx: cairo.Context,
+    w: int,
+    h: int,
+    horizon_y: float,
+    st: StyleContext,
+    time_of_day: str,
+    ground_rgb: RgbColor,
+    sidewalk_rgb: RgbColor | None = None,
+) -> None:
+    tcfg = st.get_time_settings(time_of_day)
+    sky_top = tuple(tcfg["sky_top"])
+    sky_bot = tuple(tcfg["sky_bottom"])
+    pat = cairo.LinearGradient(0, 0, 0, horizon_y)
+    pat.add_color_stop_rgb(0.0, sky_top[0] / 255.0, sky_top[1] / 255.0, sky_top[2] / 255.0)
+    pat.add_color_stop_rgb(1.0, sky_bot[0] / 255.0, sky_bot[1] / 255.0, sky_bot[2] / 255.0)
+    backdrop_ctx.set_source(pat)
+    backdrop_ctx.rectangle(0, 0, w, horizon_y)
+    backdrop_ctx.fill()
+
+    style_lib.set_source_rgb(floor_ctx, ground_rgb)
+    floor_ctx.rectangle(0, horizon_y, w, h - horizon_y)
+    floor_ctx.fill()
+    if sidewalk_rgb is not None:
+        style_lib.set_source_rgb(floor_ctx, sidewalk_rgb)
+        floor_ctx.rectangle(0, horizon_y, w, (h - horizon_y) * 0.42)
+        floor_ctx.fill()
+        style_lib.draw_line(floor_ctx, 0, horizon_y + (h - horizon_y) * 0.42, w, horizon_y + (h - horizon_y) * 0.42, st, detail=True)
+    style_lib.draw_line(floor_ctx, 0, horizon_y, w, horizon_y, st, detail=False)
+
+
+def _default_stands(w: int, ground_y: float) -> list[StandAnchor]:
+    return [
+        StandAnchor(id="left", x=w * 0.22, y=ground_y, facing="right"),
+        StandAnchor(id="center", x=w * 0.50, y=ground_y, facing="right"),
+        StandAnchor(id="right", x=w * 0.78, y=ground_y, facing="left"),
+    ]
+
+
+def _build_bedroom_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.72, h * 0.85
+    _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
+    seats: list[SeatAnchor] = []
+    occluders: list[OccluderBox] = []
+    lights: list[LightSource] = []
+
+    props_lib.draw_prop("rug", ctxs["floor"], w * 0.28, ground_y - h * 0.03, w * 0.46, h * 0.13, st, palette)
+    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.54, h * 0.14, w * 0.24, h * 0.32, st, palette, time_name=time_of_day).light_sources)
+    props_lib.draw_prop("wall_chart", ctxs["windows_decor"], w * 0.18, h * 0.20, w * 0.16, h * 0.18, st, palette)
+    bed_res = props_lib.draw_prop("bed", ctxs["mid"], w * 0.12, ground_y - h * 0.26, w * 0.34, h * 0.26, st, palette, anchor_id="bed_1")
+    seats.extend(bed_res.seat_anchors)
+    desk_res = props_lib.draw_prop("desk", ctxs["mid"], w * 0.58, ground_y - h * 0.165, w * 0.28, h * 0.165, st, palette, fg_ctx=ctxs["foreground"])
+    occluders.extend(desk_res.occluders)
+    lights.extend(props_lib.draw_prop("desk_lamp", ctxs["foreground"], w * 0.76, ground_y - h * 0.265, w * 0.06, h * 0.10, st, palette).light_sources)
+    props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.64, ground_y - h * 0.22, w * 0.06, h * 0.055, st, palette)
+    return ground_y, seats, _default_stands(w, ground_y), occluders, lights
+
+
+def _build_kitchen_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.72, h * 0.85
+    _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
+    seats: list[SeatAnchor] = []
+    occluders: list[OccluderBox] = []
+    lights: list[LightSource] = []
+
+    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.18, h * 0.15, w * 0.22, h * 0.28, st, palette, time_name=time_of_day).light_sources)
+    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.50, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    kc = props_lib.draw_prop("kitchen_counter", ctxs["mid"], w * 0.08, ground_y - h * 0.24, w * 0.34, h * 0.24, st, palette, fg_ctx=ctxs["foreground"])
+    occluders.extend(kc.occluders)
+    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.52, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="chair_1").seat_anchors)
+    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.76, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="chair_2").seat_anchors)
+    ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.60, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
+    occluders.extend(ct.occluders)
+    props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.64, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
+    props_lib.draw_prop("soda_can", ctxs["foreground"], w * 0.71, ground_y - h * 0.245, w * 0.018, h * 0.045, st, palette)
+    return ground_y, seats, _default_stands(w, ground_y), occluders, lights
+
+
+def _build_cafe_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.72, h * 0.85
+    _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
+    seats: list[SeatAnchor] = []
+    occluders: list[OccluderBox] = []
+    lights: list[LightSource] = []
+
+    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.22, h * 0.12, w * 0.36, h * 0.38, st, palette, time_name=time_of_day).light_sources)
+    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.68, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    props_lib.draw_prop("potted_plant", ctxs["mid"], w * 0.08, ground_y - h * 0.28, w * 0.09, h * 0.28, st, palette)
+    lights.extend(props_lib.draw_prop("floor_lamp", ctxs["mid"], w * 0.82, ground_y - h * 0.46, w * 0.09, h * 0.46, st, palette).light_sources)
+    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="cafe_chair_1").seat_anchors)
+    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.56, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="cafe_chair_2").seat_anchors)
+    ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.39, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
+    occluders.extend(ct.occluders)
+    props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.43, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
+    props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.48, ground_y - h * 0.255, w * 0.06, h * 0.055, st, palette, facing="left")
+    return ground_y, seats, _default_stands(w, ground_y), occluders, lights
+
+
+def _build_street_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.68, h * 0.84
+    _draw_outdoor_sky_and_ground(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, time_of_day, (108, 114, 126), (178, 174, 168))
+    lights: list[LightSource] = []
+
+    props_lib.draw_prop("house", ctxs["windows_decor"], w * 0.08, horizon_y - h * 0.36, w * 0.24, h * 0.36, st, palette, time_name=time_of_day)
+    props_lib.draw_prop("house", ctxs["windows_decor"], w * 0.64, horizon_y - h * 0.38, w * 0.26, h * 0.38, st, palette, time_name=time_of_day)
+    props_lib.draw_prop("tree", ctxs["mid"], w * 0.36, horizon_y - h * 0.34, w * 0.12, h * 0.36, st, palette)
+    lights.extend(props_lib.draw_prop("street_lamp", ctxs["mid"], w * 0.54, horizon_y - h * 0.46, w * 0.09, h * 0.48, st, palette).light_sources)
+    props_lib.draw_prop("car", ctxs["mid"], w * 0.72, ground_y - h * 0.16, w * 0.22, h * 0.16, st, palette)
+    return ground_y, [], _default_stands(w, ground_y), [], lights
+
+
+def _build_park_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.66, h * 0.84
+    _draw_outdoor_sky_and_ground(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, time_of_day, (112, 168, 96), (198, 184, 158))
+    seats: list[SeatAnchor] = []
+    lights: list[LightSource] = []
+
+    props_lib.draw_prop("tree", ctxs["mid"], w * 0.08, horizon_y - h * 0.38, w * 0.16, h * 0.42, st, palette)
+    props_lib.draw_prop("tree", ctxs["mid"], w * 0.76, horizon_y - h * 0.36, w * 0.15, h * 0.40, st, palette)
+    lights.extend(props_lib.draw_prop("street_lamp", ctxs["mid"], w * 0.24, horizon_y - h * 0.44, w * 0.08, h * 0.46, st, palette).light_sources)
+    bench = props_lib.draw_prop("park_bench", ctxs["mid"], w * 0.36, ground_y - h * 0.22, w * 0.28, h * 0.22, st, palette, anchor_id="bench")
+    seats.extend(bench.seat_anchors)
+    return ground_y, seats, _default_stands(w, ground_y), [], lights
+
+
+def _build_classroom_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.72, h * 0.85
+    _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
+    seats: list[SeatAnchor] = []
+    occluders: list[OccluderBox] = []
+    lights: list[LightSource] = []
+
+    props_lib.draw_prop("whiteboard", ctxs["windows_decor"], w * 0.28, h * 0.14, w * 0.38, h * 0.28, st, palette)
+    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.72, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.08, h * 0.16, w * 0.16, h * 0.28, st, palette, time_name=time_of_day).light_sources)
+    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="student_chair_1").seat_anchors)
+    sd = props_lib.draw_prop("school_desk", ctxs["mid"], w * 0.38, ground_y - h * 0.18, w * 0.18, h * 0.18, st, palette, fg_ctx=ctxs["foreground"])
+    occluders.extend(sd.occluders)
+    props_lib.draw_prop("book", ctxs["foreground"], w * 0.42, ground_y - h * 0.21, w * 0.04, h * 0.03, st, palette)
+    return ground_y, seats, _default_stands(w, ground_y), occluders, lights
+
+
+def _build_rooftop_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del prop_list, seed
+    horizon_y, ground_y = h * 0.68, h * 0.85
+    _draw_outdoor_sky_and_ground(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, time_of_day, (148, 154, 166))
+    tcfg = st.get_time_settings(time_of_day)
+    style_lib.set_source_rgb(ctxs["windows_decor"], tuple(tcfg["city_silhouette"]))
+    for bx, bh, bw in [(0.05, 0.24, 0.12), (0.20, 0.32, 0.14), (0.38, 0.20, 0.12), (0.55, 0.30, 0.15), (0.75, 0.26, 0.14)]:
+        ctxs["windows_decor"].rectangle(w * bx, horizon_y - h * bh, w * bw, h * bh)
+        ctxs["windows_decor"].fill()
+    # Lan can sân thượng
+    style_lib.draw_filled_outlined_rect(ctxs["mid"], 0, horizon_y - h * 0.08, w, h * 0.08, palette["metal"], st, radius=0.0, detail=True, shadow_strip=None)
+    bench = props_lib.draw_prop("park_bench", ctxs["mid"], w * 0.24, ground_y - h * 0.21, w * 0.26, h * 0.21, st, palette, anchor_id="bench")
+    return ground_y, bench.seat_anchors, _default_stands(w, ground_y), [], []
+
+
+def _build_empty_void_scene(
+    ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
+    palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del time_of_day, prop_list, seed
+    ground_y = h * 0.85
+    style_lib.set_source_rgb(ctxs["backdrop"], palette["wall"])
+    ctxs["backdrop"].rectangle(0, 0, w, h)
+    ctxs["backdrop"].fill()
+    style_lib.draw_line(ctxs["floor"], 0, ground_y, w, ground_y, st, detail=True)
+    return ground_y, [], _default_stands(w, ground_y), [], []
+
+
+_TEMPLATE_BUILDERS = {
+    "office": _build_office_scene,
+    "living_room": _build_living_room_scene,
+    "bedroom": _build_bedroom_scene,
+    "kitchen": _build_kitchen_scene,
+    "cafe": _build_cafe_scene,
+    "street": _build_street_scene,
+    "park": _build_park_scene,
+    "classroom": _build_classroom_scene,
+    "rooftop": _build_rooftop_scene,
+    "empty_void": _build_empty_void_scene,
+}
+
+
 def build_scene(
     template: str,
     width: int,
@@ -467,14 +687,10 @@ def build_scene(
     surfaces = {name: cairo.ImageSurface(cairo.FORMAT_ARGB32, bg_w, bg_h) for name in LAYER_NAMES}
     ctxs = {name: cairo.Context(surf) for name, surf in surfaces.items()}
 
-    if template == "office":
-        ground_y, seats, stands, occluders, lights = _build_office_scene(
-            ctxs, bg_w, bg_h, st, palette_dict, time_of_day, props, seed
-        )
-    else:
-        ground_y, seats, stands, occluders, lights = _build_living_room_scene(
-            ctxs, bg_w, bg_h, st, palette_dict, time_of_day, props, seed
-        )
+    builder_fn = _TEMPLATE_BUILDERS[template]
+    ground_y, seats, stands, occluders, lights = builder_fn(
+        ctxs, bg_w, bg_h, st, palette_dict, time_of_day, props, seed
+    )
 
     light_dir, light_color = _draw_lighting_layer(
         ctxs["lighting"], bg_w, bg_h, st, time_of_day, mood, lights
@@ -545,5 +761,73 @@ def render_scene_gallery(
 
     target.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(target, format="PNG")
+    return target
+
+
+def export_catalog(out_path: Path | None = None) -> Path:
+    """Xuất catalog.md liệt kê toàn bộ template, prop, pose, biểu cảm, nhân vật, anchor, camera, transition."""
+    import character as char_lib
+
+    target = out_path or (config.BASE_DIR / "catalog.md")
+    chars = char_lib.load_character_configs(force_reload=True)
+    poses = sorted(
+        {k for k in char_lib.load_poses() if k not in ("walk_a", "walk_b", "run_a", "run_b", "jump_air", "jump_land")}
+        | {"walking", "running", "jumping"}
+    )
+    exprs = list(char_lib._EXPRESSION_PARAMS.keys())
+    props_list = props_lib.list_props()
+
+    lines = [
+        "# TOOL_VIDEO_2D V3 — Catalog cho ChatGPT",
+        "",
+        "Chỉ sử dụng đúng các tên có sẵn dưới đây khi viết `timeline.json`.",
+        "",
+        "## 1. Templates (`background.template`)",
+        *[f"- `{k}`: {v}" for k, v in TEMPLATE_CATALOG.items()],
+        "",
+        "## 2. Time of Day / Weather / Mood / Palette",
+        "- `time_of_day`: `day`, `evening`, `night`",
+        "- `weather`: `clear`, `rain`, `snow`",
+        "- `mood`: `warm`, `cool`, `dim`",
+        f"- `palette`: {', '.join(f'`{p}`' for p in style_lib.load_style().palettes.keys())}",
+        "",
+        "## 3. Nhân vật (`characters[].id`)",
+        *[
+            f"- `{cid}` (tier=`{cfg.get('tier', 'main')}`): {cfg.get('name', cid)}"
+            for cid, cfg in chars.items()
+        ],
+        "",
+        "## 4. Poses (`pose`)",
+        ", ".join(f"`{p}`" for p in poses),
+        "",
+        "## 5. Biểu cảm (`expression`)",
+        ", ".join(f"`{e}`" for e in exprs),
+        "",
+        "## 6. Held Props (`hold: {hand: 'l'|'r', prop: ...}`)",
+        "`phone`, `coffee_mug`, `pizza_slice`, `book`, `mic`",
+        "",
+        "## 7. Anchors hợp lệ (`sit_at` / `stand_at`)",
+        "- `office`: `sit_at`: `office_chair_1` | `stand_at`: `desk_front`, `center`, `left`, `right`",
+        "- `living_room`: `sit_at`: `sofa_1`, `sofa_2` | `stand_at`: `center`, `left`, `right`",
+        "- `bedroom`: `sit_at`: `bed_1` | `stand_at`: `left`, `center`, `right`",
+        "- `kitchen`: `sit_at`: `chair_1`, `chair_2` | `stand_at`: `left`, `center`, `right`",
+        "- `cafe`: `sit_at`: `cafe_chair_1`, `cafe_chair_2` | `stand_at`: `left`, `center`, `right`",
+        "- `park` / `rooftop`: `sit_at`: `bench_1`, `bench_2` | `stand_at`: `left`, `center`, `right`",
+        "- `classroom`: `sit_at`: `student_chair_1` | `stand_at`: `left`, `center`, `right`",
+        "- `street` / `empty_void`: `stand_at`: `left`, `center`, `right`",
+        "",
+        "## 8. Props thư viện (`background.props`)",
+        ", ".join(f"`{p}`" for p in props_list),
+        "",
+        "## 9. Camera & Transition",
+        "- `camera`: `static`, `slow_zoom_in`, `slow_zoom_out`, `pan_left`, `pan_right`, `pan_up`, `pan_down`",
+        "- `transition`: `cut`, `fade`, `crossfade`, `slide_left`, `slide_right`",
+        "",
+        "## 10. Quy tắc ghi timeline V3",
+        "- Không ghi `tier` trong `timeline.json` (tự lấy từ `characters.json`).",
+        "- `start` và `end` tính bằng giây, liên tục từ `0.0`.",
+        "- Có thể dùng `actions: [{start, end, pose, expression, hold}]` tính theo giây từ đầu cảnh.",
+    ]
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return target
 
