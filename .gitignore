@@ -17,3 +17,7 @@ venv/
 Thumbs.db
 .DS_Store
 
+# Frontend dependencies
+web/node_modules/
+
+
