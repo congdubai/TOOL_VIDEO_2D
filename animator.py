@@ -296,8 +296,9 @@ def _resolve_character_overscan_xy(
     ch: CharacterConfig,
     scene_idx: int,
     u: float,
+    local_t: float = 0.0,
 ) -> tuple[tuple[float, float], float]:
-    """Tính tọa độ (x, y) của nhân vật trong không gian overscan từ sit_at / stand_at / position."""
+    """Tính tọa độ (x, y) của nhân vật trong không gian overscan từ sit_at / stand_at / position / move_to."""
     bg_w, bg_h = scene_res.width, scene_res.height
 
     if ch.sit_at:
@@ -310,22 +311,46 @@ def _resolve_character_overscan_xy(
         hint = f" (Gợi ý: {', '.join(matches)})" if matches else f" (Hợp lệ: {', '.join(valid_ids) or 'không có'})"
         raise ValueError(f"Cảnh {scene_idx + 1}: sit_at='{ch.sit_at}' không tồn tại.{hint}")
 
+    gy = ch.ground_y if ch.ground_y is not None else scene_res.ground_y_norm
+    start_xy: tuple[float, float] | None = None
     if ch.stand_at:
         for st in scene_res.stand_anchors:
             if st.id == ch.stand_at:
-                return (st.x, st.y), 0.0
-        valid_ids = [s.id for s in scene_res.stand_anchors]
-        matches = difflib.get_close_matches(ch.stand_at, valid_ids, n=3, cutoff=0.35)
-        hint = f" (Gợi ý: {', '.join(matches)})" if matches else f" (Hợp lệ: {', '.join(valid_ids) or 'không có'})"
-        raise ValueError(f"Cảnh {scene_idx + 1}: stand_at='{ch.stand_at}' không tồn tại.{hint}")
+                start_xy = (st.x, st.y)
+                break
+        if start_xy is None:
+            valid_ids = [s.id for s in scene_res.stand_anchors]
+            matches = difflib.get_close_matches(ch.stand_at, valid_ids, n=3, cutoff=0.35)
+            hint = f" (Gợi ý: {', '.join(matches)})" if matches else f" (Hợp lệ: {', '.join(valid_ids) or 'không có'})"
+            raise ValueError(f"Cảnh {scene_idx + 1}: stand_at='{ch.stand_at}' không tồn tại.{hint}")
+    else:
+        start_xy = character.resolve_position_px(ch.position, bg_w, bg_h, ground_y=gy)
 
-    gy = ch.ground_y if ch.ground_y is not None else scene_res.ground_y_norm
-    start_xy = character.resolve_position_px(ch.position, bg_w, bg_h, ground_y=gy)
-    if ch.move_to is not None:
-        end_xy = character.resolve_position_px(ch.move_to, bg_w, bg_h, ground_y=gy)
+    # Nếu ActionStep có move_to riêng, nội suy theo đoạn [step.start..step.end]
+    active_move_to = ch.move_to
+    step_u = u
+    prev_xy = start_xy
+    for step in ch.actions:
+        if step.move_to is not None:
+            step_end_xy = character.resolve_position_px(step.move_to, bg_w, bg_h, ground_y=gy)
+            if step.start <= local_t <= step.end:
+                dur = max(1e-4, step.end - step.start)
+                step_u = (local_t - step.start) / dur
+                curr_xy = (
+                    prev_xy[0] + (step_end_xy[0] - prev_xy[0]) * step_u,
+                    prev_xy[1] + (step_end_xy[1] - prev_xy[1]) * step_u,
+                )
+                return curr_xy, math.hypot(curr_xy[0] - prev_xy[0], curr_xy[1] - prev_xy[1])
+            if local_t > step.end:
+                prev_xy = step_end_xy
+                start_xy = step_end_xy
+                active_move_to = None
+
+    if active_move_to is not None:
+        end_xy = character.resolve_position_px(active_move_to, bg_w, bg_h, ground_y=gy)
         curr_xy = (
-            start_xy[0] + (end_xy[0] - start_xy[0]) * u,
-            start_xy[1] + (end_xy[1] - start_xy[1]) * u,
+            start_xy[0] + (end_xy[0] - start_xy[0]) * step_u,
+            start_xy[1] + (end_xy[1] - start_xy[1]) * step_u,
         )
         return curr_xy, math.hypot(curr_xy[0] - start_xy[0], curr_xy[1] - start_xy[1])
     return start_xy, 0.0
@@ -460,7 +485,7 @@ def _render_scene_frame_gpu(
     cam_zoom_mul = base_scale / (crop_w / out_w)
 
     for ch in scene.character:
-        overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u)
+        overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u, local_t=local_t)
         render_xy = (
             (overscan_xy[0] - box[0]) * out_w / crop_w,
             (overscan_xy[1] - box[1]) * out_h / crop_h,
@@ -566,7 +591,7 @@ def _render_scene_frame(
         cam_zoom_mul = base_scale / (crop_w / out_w)
 
         for ch in scene.character:
-            overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u)
+            overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u, local_t=local_t)
             render_xy = (
                 (overscan_xy[0] - box[0]) * out_w / crop_w,
                 (overscan_xy[1] - box[1]) * out_h / crop_h,

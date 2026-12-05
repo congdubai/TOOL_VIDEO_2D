@@ -85,14 +85,26 @@ def _suggest_name(value: str, candidates: list[str] | tuple[str, ...]) -> str:
     return f" (Hợp lệ: {', '.join(list(candidates)[:8])})"
 
 
+_PROP_ALIASES: dict[str, str] = {
+    "plant": "potted_plant",
+    "bench": "park_bench",
+}
+_POS_ALIASES: dict[str, str] = {
+    "ground_left": "left",
+    "ground_center": "center",
+    "ground_right": "right",
+}
+
+
 def _validate_position_value(value: PositionValue, field_name: str) -> PositionValue:
     """Kiểm tra giá trị vị trí là từ khóa hoặc tọa độ tỉ lệ [x, y] trong [0, 1]."""
     if isinstance(value, str):
-        if value not in ("left", "center", "right"):
+        mapped = _POS_ALIASES.get(value, value)
+        if mapped not in ("left", "center", "right"):
             raise ValueError(
                 f"Trường '{field_name}' chỉ chấp nhận 'left', 'center', 'right' hoặc [x, y]."
             )
-        return value
+        return mapped
     if isinstance(value, (list, tuple)):
         if len(value) != 2:
             raise ValueError(
@@ -136,12 +148,15 @@ class BackgroundConfig(BaseModel):
         if v is None:
             return None
         valid = props_lib.list_props()
+        normalized: list[str] = []
         for item in v:
-            if item not in valid:
+            mapped = _PROP_ALIASES.get(item, item)
+            if mapped not in valid:
                 raise ValueError(
                     f"Prop '{item}' không tồn tại trong thư viện props/.{_suggest_name(item, valid)}"
                 )
-        return v
+            normalized.append(mapped)
+        return normalized
 
 
 def _get_valid_poses() -> tuple[str, ...]:
@@ -161,6 +176,11 @@ class HoldConfig(BaseModel):
     hand: Literal["l", "r"] = "r"
     prop: str = Field(min_length=1)
 
+    @field_validator("prop")
+    @classmethod
+    def normalize_prop(cls, v: str) -> str:
+        return "pizza_slice" if v == "pizza" else v
+
 
 class ActionStep(BaseModel):
     """Một mốc hành động theo thời gian tương đối (giây tính từ đầu cảnh) cho nhân vật."""
@@ -171,6 +191,25 @@ class ActionStep(BaseModel):
     expression: str | None = None
     hold: HoldConfig | None = None
     move_to: PositionValue | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_from_to(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            patched = dict(data)
+            if "from" in patched and "start" not in patched:
+                patched["start"] = patched.pop("from")
+            if "to" in patched and "end" not in patched:
+                patched["end"] = patched.pop("to")
+            return patched
+        return data
+
+    @field_validator("move_to", mode="before")
+    @classmethod
+    def check_action_move_to(cls, v: PositionValue | None) -> PositionValue | None:
+        if v is None:
+            return None
+        return _validate_position_value(v, "move_to")
 
     @field_validator("pose")
     @classmethod
@@ -218,6 +257,13 @@ class CharacterConfig(BaseModel):
     scale: float = Field(default=1.0, gt=0.0, le=5.0)
     ground_y: float | None = Field(default=None, ge=0.0, le=1.0)
 
+    @field_validator("stand_at")
+    @classmethod
+    def normalize_stand_at(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return _POS_ALIASES.get(v, v)
+
     @field_validator("pose")
     @classmethod
     def check_pose(cls, v: str) -> str:
@@ -235,12 +281,12 @@ class CharacterConfig(BaseModel):
             )
         return v
 
-    @field_validator("position")
+    @field_validator("position", mode="before")
     @classmethod
     def check_position(cls, v: PositionValue) -> PositionValue:
         return _validate_position_value(v, "position")
 
-    @field_validator("move_to")
+    @field_validator("move_to", mode="before")
     @classmethod
     def check_move_to(cls, v: PositionValue | None) -> PositionValue | None:
         if v is None:

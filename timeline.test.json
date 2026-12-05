@@ -1,0 +1,166 @@
+{
+  "title": "test_v3",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 6.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day",
+        "mood": "warm",
+        "props": ["desk", "laptop", "window_city", "wall_chart"],
+        "seed": 1
+      },
+      "characters": [
+        {
+          "id": "boss",
+          "pose": "phone_call",
+          "expression": "smug",
+          "sit_at": "office_chair_1",
+          "facing": "left",
+          "speaking": true
+        }
+      ],
+      "camera": "slow_zoom_in",
+      "transition": "fade",
+      "transition_duration": 0.5,
+      "subtitle": "Alo, anh đây. Dự án này anh nắm chắc rồi."
+    },
+    {
+      "start": 6.0,
+      "end": 12.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day",
+        "mood": "warm",
+        "props": ["desk", "laptop", "window_city", "wall_chart"],
+        "seed": 1
+      },
+      "characters": [
+        {
+          "id": "boss",
+          "pose": "crossed_arms",
+          "expression": "angry",
+          "sit_at": "office_chair_1",
+          "facing": "left"
+        },
+        {
+          "id": "assistant",
+          "pose": "standing_talk",
+          "expression": "worried",
+          "stand_at": "desk_front",
+          "facing": "right",
+          "speaking": true,
+          "actions": [
+            { "from": 0.0, "to": 3.0, "pose": "standing_talk" },
+            { "from": 3.0, "to": 6.0, "pose": "shrug" }
+          ]
+        }
+      ],
+      "camera": "pan_right",
+      "transition": "crossfade",
+      "transition_duration": 0.6,
+      "subtitle": "Sếp ơi, khách hàng vừa báo là họ muốn huỷ hợp đồng."
+    },
+    {
+      "start": 12.0,
+      "end": 18.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "evening",
+        "mood": "dim",
+        "props": ["sofa", "coffee_table", "tv", "plant"],
+        "seed": 2
+      },
+      "characters": [
+        {
+          "id": "friend",
+          "pose": "sitting_talk",
+          "expression": "happy",
+          "sit_at": "sofa_1",
+          "facing": "right",
+          "speaking": true,
+          "hold": { "hand": "r", "prop": "pizza" }
+        },
+        {
+          "id": "assistant",
+          "pose": "phone_call",
+          "expression": "tired",
+          "sit_at": "sofa_2",
+          "facing": "left"
+        }
+      ],
+      "camera": "slow_zoom_out",
+      "transition": "slide_left",
+      "transition_duration": 0.6,
+      "subtitle": "Thôi, hết giờ làm rồi. Ăn pizza đã!"
+    },
+    {
+      "start": 18.0,
+      "end": 25.0,
+      "background": {
+        "template": "street",
+        "time_of_day": "evening",
+        "weather": "clear",
+        "mood": "warm",
+        "props": ["street_lamp", "bench", "tree"],
+        "seed": 3
+      },
+      "characters": [
+        {
+          "id": "boss",
+          "pose": "walking",
+          "expression": "worried",
+          "stand_at": "ground_left",
+          "move_to": "ground_center",
+          "facing": "right",
+          "actions": [
+            { "from": 0.0, "to": 3.5, "pose": "walking" },
+            { "from": 3.5, "to": 7.0, "pose": "running", "move_to": "ground_right" }
+          ]
+        }
+      ],
+      "camera": "pan_right",
+      "transition": "cut",
+      "subtitle": "Không kịp rồi, phải chạy thôi!"
+    },
+    {
+      "start": 25.0,
+      "end": 31.0,
+      "background": {
+        "template": "park",
+        "time_of_day": "day",
+        "weather": "clear",
+        "mood": "cool",
+        "props": ["tree", "bench"],
+        "seed": 4
+      },
+      "characters": [
+        {
+          "id": "boss",
+          "pose": "jumping",
+          "expression": "laughing",
+          "stand_at": "ground_center",
+          "facing": "right",
+          "actions": [
+            { "from": 0.0, "to": 2.5, "pose": "jumping" },
+            { "from": 2.5, "to": 6.0, "pose": "waving" }
+          ]
+        },
+        {
+          "id": "friend",
+          "pose": "waving",
+          "expression": "happy",
+          "stand_at": "ground_right",
+          "facing": "left"
+        }
+      ],
+      "camera": "static",
+      "transition": "fade",
+      "transition_duration": 0.8,
+      "subtitle": "Hợp đồng được giữ lại rồi! Cảm ơn mọi người!"
+    }
+  ]
+}

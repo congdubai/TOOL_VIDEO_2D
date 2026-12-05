@@ -260,6 +260,8 @@ def _build_office_scene(
         "window_city", "wall_chart", "desk", "office_chair",
         "laptop", "monitor", "coffee_mug", "potted_plant", "bookshelf", "rug",
     }
+    if "desk" in active:
+        active.add("office_chair")
 
     flip = (seed % 2 == 1)
     win_x = w * (0.14 if not flip else 0.56)
