@@ -701,6 +701,7 @@ def draw_character(
     speaking: bool = False,
     hold: dict[str, str] | None = None,
     mouth_open_override: float | None = None,
+    is_sitting: bool = False,
 ) -> Image.Image:
     """Vẽ nhân vật V3 bằng pycairo theo characters.json + style.json + poses.json."""
     del mode, allow_draft_placeholder
@@ -755,7 +756,13 @@ def draw_character(
     use_shoes = bool(limb_cfg.get("shoes", True))
 
     leg_total_len = thigh_len + shin_len
-    if pose in ("sitting", "sitting_talk"):
+    sitting_active = is_sitting or (pose in ("sitting", "sitting_talk"))
+    if sitting_active and pose not in ("sitting", "sitting_talk"):
+        sit_pose = load_poses().get("sitting", {})
+        for lk in ("l_leg", "l_knee", "r_leg", "r_knee"):
+            if lk in sit_pose:
+                angles[lk] = sit_pose[lk]
+    if sitting_active:
         hip_y = ground_y - shin_len * 0.96 + vert_off
     else:
         hip_y = ground_y - leg_total_len + vert_off

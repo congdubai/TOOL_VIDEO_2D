@@ -302,7 +302,7 @@ def _resolve_character_overscan_xy(
     if ch.sit_at:
         for seat in scene_res.seat_anchors:
             if seat.id == ch.sit_at:
-                foot_y = seat.y + 0.26 * config.CHARACTER_BASE_HEIGHT * ch.scale
+                foot_y = seat.y + 0.15 * config.CHARACTER_BASE_HEIGHT * ch.scale
                 return (seat.x, foot_y), 0.0
         valid_ids = [s.id for s in scene_res.seat_anchors]
         matches = difflib.get_close_matches(ch.sit_at, valid_ids, n=3, cutoff=0.35)
@@ -488,6 +488,7 @@ def _render_scene_frame(
                 speaking=ch.speaking,
                 hold=hold_now,
                 mouth_open_override=(mouth_open_override if ch.speaking else None),
+                is_sitting=bool(ch.sit_at),
             )
             char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
             frame_img = character.paste_character(frame_img.convert("RGB"), char_rgba, render_xy).convert("RGBA")
