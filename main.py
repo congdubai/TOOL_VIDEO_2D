@@ -92,6 +92,19 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Chỉ kiểm tra hợp lệ file timeline JSON mà không render.",
     )
+    parser.add_argument(
+        "--quality",
+        type=str,
+        choices=["draft", "standard", "high"],
+        default=None,
+        help="Chất lượng nén MP4 (draft, standard, high).",
+    )
+    parser.add_argument(
+        "--bitrate",
+        type=str,
+        default=None,
+        help="Bitrate video mục tiêu (ví dụ: 3500k, 5M) để giảm dung lượng MP4.",
+    )
     return parser
 
 
@@ -189,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
                 preview_seconds=args.preview,
                 only_scene=args.only_scene,
                 regen=args.regen,
+                quality=args.quality,
+                bitrate=args.bitrate,
             )
             return rc
 

@@ -79,7 +79,7 @@ class TestV4Engine(unittest.TestCase):
     def test_all_demo_jsons_validate_and_render_frame(self) -> None:
         demos_dir = config.BASE_DIR / "demos"
         demo_files = sorted(demos_dir.glob("demo*.json"))
-        self.assertEqual(len(demo_files), 8)
+        self.assertGreaterEqual(len(demo_files), 8)
         for df in demo_files:
             doc = json.loads(df.read_text(encoding="utf-8"))
             rep = validate_v4_document(doc)

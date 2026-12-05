@@ -167,7 +167,8 @@ def _apply_v4_camera(
     out_w: int,
     out_h: int,
 ) -> Image.Image:
-    """Áp dụng camera (preset V3, focus_target theo ID, hoặc keyframe camera_x/y/zoom)."""
+    """Áp dụng camera (preset V3, shot wide/medium/close_up, focus_target theo ID, hoặc keyframe camera_x/y/zoom)."""
+    shot_zooms = {"wide": 1.0, "wide_shot": 1.0, "medium": 1.35, "medium_shot": 1.35, "close_up": 1.85}
     cam_anim = anim_state.get("camera", {})
     if isinstance(camera_cfg, str) and not cam_anim:
         if camera_cfg == "static":
@@ -178,6 +179,11 @@ def _apply_v4_camera(
             cw, ch = out_w / z, out_h / z
             box = ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
             return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+        if camera_cfg in shot_zooms and shot_zooms[camera_cfg] > 1.0:
+            z = shot_zooms[camera_cfg]
+            cw, ch = out_w / z, out_h / z
+            box = ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
+            return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
         return frame_img
 
     cx_norm = float(cam_anim.get("camera_x", cam_anim.get("x", 0.5)))
@@ -185,7 +191,8 @@ def _apply_v4_camera(
     zoom = max(1.0, float(cam_anim.get("camera_zoom", cam_anim.get("zoom", 1.0))))
 
     if isinstance(camera_cfg, dict):
-        zoom = max(1.0, float(cam_anim.get("camera_zoom", camera_cfg.get("zoom", zoom))))
+        shot_z = shot_zooms.get(str(camera_cfg.get("shot", "")), 1.0)
+        zoom = max(1.0, float(cam_anim.get("camera_zoom", camera_cfg.get("zoom", shot_z))))
         target = camera_cfg.get("focus_target")
         if target:
             if target in world_map:

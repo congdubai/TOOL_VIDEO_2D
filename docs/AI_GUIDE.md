@@ -10,6 +10,7 @@ Tài liệu này mô tả chính xác các thành phần mà engine **TOOL_VIDEO
   "resolution": "1920x1080",
   "fps": 30,
   "seed": 42,
+  "render_settings": { "quality": "standard", "bitrate": "3500k" },
   "theme": {
     "palette": "modern_comic",
     "background_color": "#f4f6fa",
@@ -68,6 +69,7 @@ Tài liệu này mô tả chính xác các thành phần mà engine **TOOL_VIDEO
 - **Easings**: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `smoothstep`, `cubic`, `bounce`, `elastic`.
 
 ## 6. `scenes[].camera`
-- Chuỗi preset: `static`, `slow_zoom_in`, `slow_zoom_out`, `pan_left`, `pan_right`, `pan_up`, `pan_down`.
-- Object động: `{"focus_target": "id_doi_tuong", "zoom": 1.8}` hoặc kết hợp `animations` với `target_id: "camera"` (`camera_x`, `camera_y`, `camera_zoom`).
+- Chuỗi preset: `static`, `wide_shot`, `medium_shot`, `close_up`, `slow_zoom_in`, `slow_zoom_out`, `pan_left`, `pan_right`, `pan_up`, `pan_down`.
+- Object động: `{"focus_target": "id_doi_tuong", "shot": "wide|medium|close_up", "zoom": 1.8}` hoặc kết hợp `animations` với `target_id: "camera"` (`camera_x`, `camera_y`, `camera_zoom`).
+- Gợi ý kích thước nhân vật cho video Explainer 1080p: dùng `scale: 1.4` – `2.0` (hoặc `shot: "medium"` / `"close_up"`) để nhân vật rõ nét, không bị nhỏ lọt thỏm trong khung hình.
 

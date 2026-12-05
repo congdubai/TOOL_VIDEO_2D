@@ -149,6 +149,8 @@ def run_v4_pipeline(
     preview_seconds: float | None = None,
     only_scene: int | None = None,
     regen: bool = False,
+    quality: str | None = None,
+    bitrate: str | None = None,
 ) -> tuple[int, ValidationReport]:
     """Chạy toàn bộ luồng V4: validate -> storyboard hoặc render MP4 không âm thanh."""
     v4_doc = json.loads(json_path.read_text(encoding="utf-8"))
@@ -172,11 +174,16 @@ def run_v4_pipeline(
     tl_proxy, frames_iter, total_frames = generate_v4_frames(
         v4_doc, preview_seconds=preview_seconds, only_scene=only_scene, regen=regen
     )
+    rs = v4_doc.get("render_settings", {})
+    eff_quality = quality or str(rs.get("quality", "standard"))
+    eff_bitrate = bitrate or rs.get("bitrate")
     out_file = renderer.render_video(
         timeline=tl_proxy,
         frames=frames_iter,
         total_frames=total_frames,
         audio_path=None,  # Xuất MP4 không âm thanh theo phạm vi V4
+        quality=eff_quality,
+        bitrate=eff_bitrate,
     )
     print(f"[HOÀN TẤT] Đã xuất video V4 (MP4 không âm thanh): {out_file}")
     return 0, report

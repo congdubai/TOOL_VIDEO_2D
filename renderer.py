@@ -63,6 +63,8 @@ def render_video(
     total_frames: int,
     audio_path: str | None = None,
     output_path: Path | None = None,
+    quality: str = "standard",
+    bitrate: str | None = None,
 ) -> Path:
     """Stream raw RGB24 frames vào FFmpeg để xuất MP4 chuẩn H.264 +faststart."""
     if output_path is None:
@@ -97,10 +99,20 @@ def render_video(
         cmd.extend(["-i", audio_path, "-c:a", "aac", "-b:a", "192k", "-shortest"])
 
     cmd.extend(["-c:v", encoder])
+    cq_map = {"draft": "28", "standard": "23", "high": "18"}
+    crf_map = {"draft": "26", "standard": "22", "high": "18"}
     if encoder == "h264_nvenc":
-        cmd.extend(["-preset", "p4", "-cq", "20"])
+        cmd.extend(["-preset", "p4"])
+        if bitrate:
+            cmd.extend(["-b:v", str(bitrate), "-maxrate", str(bitrate)])
+        else:
+            cmd.extend(["-cq", cq_map.get(quality, "23")])
     else:
-        cmd.extend(["-preset", "medium", "-crf", "18"])
+        cmd.extend(["-preset", "medium"])
+        if bitrate:
+            cmd.extend(["-b:v", str(bitrate), "-maxrate", str(bitrate)])
+        else:
+            cmd.extend(["-crf", crf_map.get(quality, "22")])
 
     cmd.extend(
         [

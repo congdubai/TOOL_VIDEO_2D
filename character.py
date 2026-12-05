@@ -134,15 +134,9 @@ def _compute_single_pose(
         base["r_arm"] += wave * 8.0
         base["r_elbow"] += wave * 20.0
     elif pose in ("talking", "standing_talk", "sitting_talk"):
-        base["r_elbow"] += math.sin(2.0 * math.pi * 1.9 * t) * 14.0
-        base["l_elbow"] += math.cos(2.0 * math.pi * 1.4 * t) * 10.0
-        base["head"] += math.sin(2.0 * math.pi * 1.1 * t) * 3.0
-    elif pose == "phone_call":
-        base["head"] += math.sin(2.0 * math.pi * 1.3 * t) * 2.5
-    elif pose in ("idle", "sitting", "thinking", "crossed_arms"):
-        breath = math.sin(2.0 * math.pi * 0.45 * t)
-        base["l_arm"] += breath * 1.8
-        base["r_arm"] -= breath * 1.8
+        base["r_elbow"] += math.sin(2.0 * math.pi * 1.9 * t) * 12.0
+        base["l_elbow"] += math.cos(2.0 * math.pi * 1.4 * t) * 8.0
+    # Các tư thế tĩnh (idle, sitting, thinking, crossed_arms, phone_call...) giữ nguyên ổn định, không rung lắc
 
     return base, 0.0, 0.0
 
@@ -167,10 +161,8 @@ def _compute_pose_and_motion(
         vert_off = prev_v + (vert_off - prev_v) * alpha
         jump_norm = prev_j + (jump_norm - prev_j) * alpha
 
-    # Chuyển động phụ khi đang nói (nảy nhẹ & nghiêng đầu)
-    if speaking:
-        vert_off += -abs(math.sin(2.0 * math.pi * 3.2 * t)) * (2.5 * scale)
-        angles["head"] += math.sin(2.0 * math.pi * 1.6 * t) * 2.5
+    # Không nảy dọc vert_off khi speaking để tránh rung lắc thân người
+    del speaking
 
     return angles, vert_off, jump_norm
 
