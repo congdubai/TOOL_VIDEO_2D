@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import character
 import config
+import gpu_compositor
 import style as style_lib
 import subtitles
 from scene_builder import SceneBuildResult
@@ -428,6 +429,106 @@ def _apply_weather_overlay(
     return Image.alpha_composite(frame_img.convert("RGBA"), overlay).convert("RGB")
 
 
+def _render_scene_frame_gpu(
+    bg_source: SceneBuildResult,
+    gpu_bufs: gpu_compositor.GpuSceneBuffers,
+    bg_avg_rgb: tuple[float, float, float],
+    scene: SceneConfig,
+    scene_idx: int,
+    local_t: float,
+    u: float,
+    out_w: int,
+    out_h: int,
+    mouth_open_override: float | None = None,
+) -> np.ndarray:
+    """Ghép toàn bộ frame 1080p trên GPU CUDA (zoom/pan, parallax, nhân vật, foreground, lighting, hậu kỳ)."""
+    box = _compute_camera_box(bg_source.width, bg_source.height, out_w, out_h, scene.camera, u)
+    if config.ENABLE_PARALLAX and scene.camera != "static":
+        u_far = 0.5 + (u - 0.5) * config.PARALLAX_FAR_SPEED
+        box_far = _compute_camera_box(bg_source.width, bg_source.height, out_w, out_h, scene.camera, u_far)
+    else:
+        box_far = box
+
+    far_c = gpu_compositor.crop_resize_gpu(gpu_bufs.far_t, box_far, gpu_bufs.bg_w, gpu_bufs.bg_h, out_w, out_h)
+    mid_c = gpu_compositor.crop_resize_gpu(gpu_bufs.mid_t, box, gpu_bufs.bg_w, gpu_bufs.bg_h, out_w, out_h)
+    dst_rgb = far_c[:3]
+    dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, mid_c)
+
+    crop_w = max(1e-4, box[2] - box[0])
+    crop_h = max(1e-4, box[3] - box[1])
+    base_scale = min(bg_source.width / out_w, bg_source.height / out_h)
+    cam_zoom_mul = base_scale / (crop_w / out_w)
+
+    for ch in scene.character:
+        overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u)
+        render_xy = (
+            (overscan_xy[0] - box[0]) * out_w / crop_w,
+            (overscan_xy[1] - box[1]) * out_h / crop_h,
+        )
+        pose_now, prev_pose, pose_blend, expr_now, hold_now = _resolve_action_state(ch, local_t)
+        char_rgba = character.draw_character(
+            char_id=ch.id,
+            mode=ch.mode,
+            pose=pose_now,
+            t=local_t,
+            position=render_xy,
+            scale=ch.scale * cam_zoom_mul,
+            facing=ch.facing,
+            expression=expr_now,
+            distance_px=distance_px,
+            scene_u=u,
+            allow_draft_placeholder=True,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
+            speaking=ch.speaking,
+            hold=hold_now,
+            mouth_open_override=(mouth_open_override if ch.speaking else None),
+            is_sitting=bool(ch.sit_at),
+        )
+        dst_rgb = gpu_compositor.paste_character_gpu(
+            dst_rgb, char_rgba, render_xy, bg_avg_rgb, config.CHARACTER_AMBIENT_TINT_STRENGTH
+        )
+
+    fg_c = gpu_compositor.crop_resize_gpu(gpu_bufs.fg_t, box, gpu_bufs.bg_w, gpu_bufs.bg_h, out_w, out_h)
+    dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, fg_c)
+
+    light_c = gpu_compositor.crop_resize_gpu(gpu_bufs.light_t, box, gpu_bufs.bg_w, gpu_bufs.bg_h, out_w, out_h)
+    dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, light_c)
+
+    st = style_lib.load_style()
+    vig_str: float | None = config.VIGNETTE_STRENGTH if config.ENABLE_VIGNETTE else None
+    if scene.background and config.ENABLE_VIGNETTE:
+        tcfg = st.get_time_settings(scene.background.time_of_day)
+        vig_str = float(tcfg.get("vignette_strength", config.VIGNETTE_STRENGTH))
+
+    grain_str = (
+        config.FILM_GRAIN_STRENGTH
+        if config.ENABLE_FILM_GRAIN
+        else (st.paper_grain_strength if st.paper_grain_enabled else 0.0)
+    )
+    sub_overlay = (
+        subtitles.render_subtitle_overlay(scene.subtitle, out_w, out_h)
+        if scene.subtitle and scene.subtitle.strip()
+        else None
+    )
+
+    frame_arr = gpu_compositor.finalize_frame_gpu(
+        dst_rgb=dst_rgb,
+        contrast=config.COLOR_GRADE_CONTRAST,
+        saturation=config.COLOR_GRADE_SATURATION,
+        enable_color_grade=config.ENABLE_COLOR_GRADE,
+        vignette_strength=vig_str,
+        grain_strength=grain_str,
+        subtitle_overlay=sub_overlay,
+    )
+    if scene.background and scene.background.weather in ("rain", "snow"):
+        frame_img = _apply_weather_overlay(
+            Image.fromarray(frame_arr, mode="RGB"), scene.background.weather, local_t, out_w, out_h
+        )
+        frame_arr = np.asarray(frame_img, dtype=np.uint8)
+    return frame_arr
+
+
 def _render_scene_frame(
     bg_source: SceneBuildResult | Image.Image,
     mid_base: Image.Image,
@@ -621,6 +722,10 @@ def generate_frames(
     total_frames = count_total_frames(timeline, preview_seconds)
     audio_env = _extract_audio_envelope(audio_path, fps)
 
+    use_gpu = gpu_compositor.is_gpu_available()
+    if use_gpu:
+        print("[RENDER] Bật tăng tốc ghép frame bằng GPU CUDA.")
+
     prev_scene_last_frame: np.ndarray | None = None
     rendered_frames = 0
     rng = np.random.default_rng(timeline.seed)
@@ -631,6 +736,11 @@ def generate_frames(
 
         bg_source = backgrounds[scene_idx]
         mid_base = _compose_mid_base(bg_source) if isinstance(bg_source, SceneBuildResult) else bg_source
+        gpu_bufs = (
+            gpu_compositor.upload_scene_to_gpu(bg_source)
+            if use_gpu and isinstance(bg_source, SceneBuildResult)
+            else None
+        )
         # Tính màu ánh sáng trung bình của ảnh nền (1 lần/cảnh) để nhuộm nhẹ nhân vật
         small_bg = np.asarray(mid_base.resize((64, 36)), dtype=np.float32)
         bg_avg_rgb = (
@@ -659,10 +769,16 @@ def generate_frames(
                 if audio_env is not None and rendered_frames < len(audio_env)
                 else None
             )
-            frame = _render_scene_frame(
-                bg_source, mid_base, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h, rng,
-                draft=draft, mouth_open_override=mouth_env,
-            )
+            if gpu_bufs is not None and isinstance(bg_source, SceneBuildResult):
+                frame = _render_scene_frame_gpu(
+                    bg_source, gpu_bufs, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h,
+                    mouth_open_override=mouth_env,
+                )
+            else:
+                frame = _render_scene_frame(
+                    bg_source, mid_base, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h, rng,
+                    draft=draft, mouth_open_override=mouth_env,
+                )
 
             if trans_frames > 0 and local_idx < trans_frames:
                 alpha = (local_idx + 1) / trans_frames

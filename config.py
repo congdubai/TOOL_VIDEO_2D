@@ -71,6 +71,7 @@ ENABLE_COLOR_GRADE: bool = True
 COLOR_GRADE_CONTRAST: float = 1.04
 COLOR_GRADE_SATURATION: float = 1.06
 ENABLE_LIP_SYNC: bool = True
+ENABLE_GPU_RENDER: bool = True
 
 # Cấu hình phụ đề (sử dụng ở Mốc 4)
 SUBTITLE_FONT_SIZE_RATIO: float = 0.038  # Tỉ lệ theo chiều cao video (~41px cho 1080p)
