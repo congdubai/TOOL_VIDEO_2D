@@ -1,0 +1,29 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 3 - Character Interaction",
+  "resolution": "1280x720",
+  "fps": 30,
+  "assets": {
+    "cup_svg": {
+      "type": "svg",
+      "width": 0.07,
+      "height": 0.07,
+      "svg": "<svg viewBox='0 0 64 64'><rect x='14' y='16' width='32' height='36' rx='6' fill='#ffffff' stroke='#14161c' stroke-width='4'/><rect x='18' y='22' width='24' height='10' fill='#6f4e37'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background": { "template": "cafe", "time_of_day": "day" },
+      "characters": [
+        { "id": "hero", "pose": "drinking", "expression": "happy", "sit_at": "cafe_chair_1", "facing": "right" },
+        { "id": "friend", "pose": "sitting_talk", "expression": "neutral", "sit_at": "cafe_chair_2", "facing": "left" }
+      ],
+      "objects": [
+        { "id": "held_cup", "asset_id": "cup_svg", "z_index": 120, "attach": { "target_id": "hero", "anchor": "r_hand" } }
+      ]
+    }
+  ]
+}
+

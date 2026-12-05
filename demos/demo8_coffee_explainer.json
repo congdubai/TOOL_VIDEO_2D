@@ -1,0 +1,116 @@
+{
+  "schema_version": "4.0",
+  "title": "Ca Phe Anh Huong Den Con Nguoi Nhu The Nao",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "theme": {
+    "palette": "modern_comic",
+    "background_color": "#f3f5f9"
+  },
+  "assets": {
+    "coffee_cup": {
+      "type": "svg",
+      "width": 0.075,
+      "height": 0.075,
+      "svg": "<svg viewBox='0 0 80 80'><rect x='16' y='22' width='40' height='44' rx='8' fill='#ffffff' stroke='#14161c' stroke-width='4'/><path d='M56 30 C70 30 70 54 56 54' fill='none' stroke='#14161c' stroke-width='4'/><rect x='20' y='30' width='32' height='12' fill='#6f4e37'/></svg>"
+    },
+    "brain_svg": {
+      "type": "svg",
+      "width": 0.34,
+      "height": 0.34,
+      "svg": "<svg viewBox='0 0 200 180'><path d='M60 130 C30 130 20 95 36 72 C24 50 48 25 78 34 C94 18 126 22 138 42 C166 40 182 70 166 94 C178 118 156 142 126 134 C112 148 82 146 60 130 Z' fill='#f4a6b8' stroke='#14161c' stroke-width='6'/><path d='M98 34 C96 72 102 102 98 134' fill='none' stroke='#14161c' stroke-width='5'/><path d='M52 72 C70 66 76 84 62 94' fill='none' stroke='#14161c' stroke-width='4'/><path d='M144 72 C126 66 120 84 134 94' fill='none' stroke='#14161c' stroke-width='4'/></svg>"
+    },
+    "receptor_svg": {
+      "type": "svg",
+      "width": 0.14,
+      "height": 0.14,
+      "svg": "<svg viewBox='0 0 100 100'><path d='M20 80 L20 45 C20 28 38 28 38 45 L38 56 L62 56 L62 45 C62 28 80 28 80 45 L80 80 Z' fill='#4f8ef7' stroke='#14161c' stroke-width='5'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s1_drink",
+      "start": 0.0,
+      "end": 9.0,
+      "background": { "template": "cafe", "time_of_day": "day", "mood": "warm", "seed": 1 },
+      "characters": [
+        { "id": "hero", "pose": "drinking", "expression": "tired", "sit_at": "cafe_chair_1", "facing": "right" }
+      ],
+      "objects": [
+        { "id": "cup_1", "asset_id": "coffee_cup", "z_index": 120, "attach": { "target_id": "hero", "anchor": "r_hand" } },
+        { "id": "s1_title", "type": "text", "text": "Điều gì xảy ra khi bạn uống một ly cà phê?", "x": 0.62, "y": 0.22, "width": 0.48, "font_size": 44, "z_index": 130 }
+      ],
+      "camera": { "focus_target": "hero" },
+      "animations": [
+        { "target_id": "camera", "property": "camera_zoom", "keyframes": [{ "t": 0.0, "value": 1.0 }, { "t": 5.0, "value": 1.0 }, { "t": 9.0, "value": 1.85 }] }
+      ],
+      "transition": "fade",
+      "subtitle": "Chỉ vài phút sau ngụm cà phê đầu tiên, caffeine bắt đầu đi vào máu."
+    },
+    {
+      "id": "s2_brain_pathway",
+      "start": 9.0,
+      "end": 21.0,
+      "background_color": "#161b28",
+      "objects": [
+        { "id": "s2_hdr", "type": "text", "text": "Caffeine tiến thẳng lên não bộ", "x": 0.5, "y": 0.10, "font_size": 48, "fill": "#ffffff" },
+        { "id": "brain_main", "asset_id": "brain_svg", "x": 0.68, "y": 0.52 },
+        { "id": "caffeine_flow", "type": "flow_particles", "points": [[0.14, 0.72], [0.34, 0.56], [0.54, 0.52]], "count": 9, "speed": 0.55, "fill": "#f6ce4e" },
+        { "id": "arr_brain", "type": "arrow", "x1": 0.18, "y1": 0.42, "x2": 0.46, "y2": 0.48, "stroke": "#f6ce4e", "stroke_width": 6 },
+        { "id": "lbl_caff", "type": "text", "text": "Phân tử Caffeine", "x": 0.26, "y": 0.35, "font_size": 34, "fill": "#f6ce4e" }
+      ],
+      "animations": [
+        { "target_id": "brain_main", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 0.0, "value": 0.95 }, { "t": 1.2, "value": 1.08 }] },
+        { "target_id": "arr_brain", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 3.0, "value": 1.0 }] }
+      ],
+      "transition": "crossfade",
+      "subtitle": "Caffeine vượt qua hàng rào máu não và tiếp cận các thụ thể thần kinh."
+    },
+    {
+      "id": "s3_adenosine_block",
+      "start": 21.0,
+      "end": 34.0,
+      "background_color": "#eef3fa",
+      "objects": [
+        { "id": "s3_hdr", "type": "text", "text": "Cơ chế chặn Adenosine gây buồn ngủ", "x": 0.5, "y": 0.10, "font_size": 46, "fill": "#14161c" },
+        { "id": "rec_1", "asset_id": "receptor_svg", "x": 0.50, "y": 0.62 },
+        { "id": "caff_mol", "type": "circle", "x": 0.22, "y": 0.46, "radius": 0.045, "fill": "#f6ce4e" },
+        { "id": "aden_mol", "type": "circle", "x": 0.78, "y": 0.46, "radius": 0.045, "fill": "#94a3b8" },
+        { "id": "ring_hi", "type": "highlight_circle", "x": 0.50, "y": 0.56, "radius": 0.11, "opacity": 0.0 },
+        { "id": "lbl_rec", "type": "text", "text": "Thụ thể Adenosine", "x": 0.50, "y": 0.78, "font_size": 32 }
+      ],
+      "animations": [
+        { "target_id": "caff_mol", "property": "x", "keyframes": [{ "t": 0.0, "value": 0.22 }, { "t": 4.0, "value": 0.50, "easing": "cubic" }] },
+        { "target_id": "caff_mol", "property": "y", "keyframes": [{ "t": 0.0, "value": 0.46 }, { "t": 4.0, "value": 0.55 }] },
+        { "target_id": "aden_mol", "property": "x", "keyframes": [{ "t": 4.5, "value": 0.78 }, { "t": 7.0, "value": 0.58 }, { "t": 10.0, "value": 0.84 }] },
+        { "target_id": "ring_hi", "property": "opacity", "keyframes": [{ "t": 4.0, "value": 0.0 }, { "t": 5.5, "value": 1.0 }] }
+      ],
+      "transition": "crossfade",
+      "subtitle": "Caffeine chiếm chỗ của Adenosine, tạm thời ngăn tín hiệu buồn ngủ truyền đi."
+    },
+    {
+      "id": "s4_alertness_chart",
+      "start": 34.0,
+      "end": 45.0,
+      "background_color": "#f3f5f9",
+      "characters": [
+        { "id": "hero", "pose": "waving", "expression": "happy", "position": [0.22, 0.84], "facing": "right" }
+      ],
+      "objects": [
+        { "id": "s4_hdr", "type": "text", "text": "Mức độ tỉnh táo & nhịp độ cơ thể", "x": 0.62, "y": 0.14, "font_size": 42 },
+        { "id": "alert_chart", "type": "line_chart", "x": 0.64, "y": 0.46, "width": 0.44, "height": 0.38, "values": [20, 48, 85, 92, 68], "path_reveal": 0.1 },
+        { "id": "alert_bar", "type": "progress_bar", "x": 0.64, "y": 0.74, "width": 0.40, "height": 0.05, "value": 0.0 },
+        { "id": "alert_pct", "type": "counter", "x": 0.88, "y": 0.74, "value": 0, "suffix": "%", "font_size": 38, "fill": "#14161c" }
+      ],
+      "animations": [
+        { "target_id": "alert_chart", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 6.0, "value": 1.0 }] },
+        { "target_id": "alert_bar", "property": "value", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 6.0, "value": 0.90 }] },
+        { "target_id": "alert_pct", "property": "value", "keyframes": [{ "t": 0.0, "value": 10 }, { "t": 6.0, "value": 90 }] }
+      ],
+      "transition": "fade",
+      "subtitle": "Kết quả là sự tỉnh táo tăng nhanh, nhưng đừng uống quá muộn để tránh mất ngủ."
+    }
+  ]
+}
+

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -84,7 +85,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--export-catalog",
         action="store_true",
-        help="Xuất file catalog.md liệt kê toàn bộ template, prop, pose, biểu cảm, anchor cho ChatGPT.",
+        help="Xuất file catalog.md và schema_v4.json cho AI bên ngoài.",
+    )
+    parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="Chỉ kiểm tra hợp lệ file timeline JSON mà không render.",
     )
     return parser
 
@@ -153,19 +159,48 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.export_catalog:
+        from v4.schema_v4 import export_v4_json_schema
+
         cat_path = scene_builder.export_catalog()
-        print(f"[HOÀN TẤT] Đã xuất catalog tại: {cat_path}")
+        sch_path = export_v4_json_schema()
+        print(f"[HOÀN TẤT] Đã xuất catalog tại: {cat_path} và schema tại: {sch_path}")
         return 0
 
     if args.timeline is None:
         print("[LỖI] Vui lòng truyền đường dẫn file timeline.json (hoặc dùng --scene-gallery).", file=sys.stderr)
         return 1
 
+    # Tự nhận diện JSON V4 vs V3/V2
+    if args.timeline.exists():
+        try:
+            raw_json = json.loads(args.timeline.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            print(f"[LỖI] File JSON không hợp lệ tại dòng {exc.lineno}: {exc.msg}", file=sys.stderr)
+            return 1
+        from v4.schema_v4 import is_v4_document
+
+        if isinstance(raw_json, dict) and is_v4_document(raw_json):
+            from v4.runner import run_v4_pipeline
+
+            rc, _ = run_v4_pipeline(
+                args.timeline,
+                validate_only=args.validate_only,
+                storyboard=args.storyboard,
+                preview_seconds=args.preview,
+                only_scene=args.only_scene,
+                regen=args.regen,
+            )
+            return rc
+
     try:
         timeline = load_timeline(args.timeline)
     except (FileNotFoundError, ValueError) as exc:
         print(f"[LỖI] {exc}", file=sys.stderr)
         return 1
+
+    if args.validate_only:
+        print(f"[HỢP LỆ] File timeline V3 '{args.timeline.name}' hợp lệ ({len(timeline.scenes)} cảnh).")
+        return 0
 
     if args.only_scene is not None and not (1 <= args.only_scene <= len(timeline.scenes)):
         print(

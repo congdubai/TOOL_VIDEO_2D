@@ -848,9 +848,32 @@ def draw_character(
 
     if facing == "left":
         canvas = canvas.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        l_hand = (out_w - l_hand[0], l_hand[1])
+        r_hand = (out_w - r_hand[0], r_hand[1])
+        neck_world = (out_w - neck_world[0], neck_world[1])
+        hip_origin = (out_w - hip_origin[0], hip_origin[1])
 
     canvas.info["anchor"] = (int(round(cx)), int(round(ground_y)))
+    canvas.info["joints_local"] = {
+        "l_hand": l_hand,
+        "r_hand": r_hand,
+        "head": (neck_world[0], neck_world[1] - head_target_h * 0.55),
+        "hip": hip_origin,
+        "foot": (cx, ground_y),
+    }
     return canvas
+
+
+def get_character_world_anchors(
+    char_rgba: Image.Image,
+    foot_xy: tuple[float, float],
+) -> dict[str, tuple[float, float]]:
+    """Chuyển tọa độ các khớp (l_hand, r_hand, head, hip, foot) sang tọa độ canvas thế giới."""
+    ax, ay = char_rgba.info.get("anchor", (char_rgba.width // 2, int(char_rgba.height * 0.88)))
+    ox = foot_xy[0] - ax
+    oy = foot_xy[1] - ay
+    joints = char_rgba.info.get("joints_local", {})
+    return {k: (ox + float(v[0]), oy + float(v[1])) for k, v in joints.items()}
 
 
 def resolve_position_px(

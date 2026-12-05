@@ -1,0 +1,27 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 5 - Camera Focus Target",
+  "resolution": "1280x720",
+  "fps": 30,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#eef2f8",
+      "characters": [
+        { "id": "hero", "pose": "thinking", "expression": "neutral", "position": [0.35, 0.85], "facing": "right" }
+      ],
+      "objects": [
+        { "id": "target_circle", "type": "highlight_circle", "x": 0.72, "y": 0.40, "radius": 0.12 },
+        { "id": "target_txt", "type": "text", "x": 0.72, "y": 0.40, "text": "Tiêu điểm Camera", "font_size": 32 }
+      ],
+      "camera": { "focus_target": "hero" },
+      "animations": [
+        { "target_id": "camera", "property": "camera_zoom", "keyframes": [{ "t": 0.0, "value": 1.0 }, { "t": 2.0, "value": 1.8 }] },
+        { "target_id": "camera", "property": "camera_x", "keyframes": [{ "t": 2.0, "value": 0.35 }, { "t": 4.0, "value": 0.72 }] },
+        { "target_id": "camera", "property": "camera_y", "keyframes": [{ "t": 2.0, "value": 0.55 }, { "t": 4.0, "value": 0.40 }] }
+      ]
+    }
+  ]
+}
+

@@ -27,7 +27,7 @@ Chỉ sử dụng đúng các tên có sẵn dưới đây khi viết `timeline.
 - `assistant` (tier=`extra`): Nhân vật phụ (Extra)
 
 ## 4. Poses (`pose`)
-`crossed_arms`, `facepalm`, `idle`, `jumping`, `phone_call`, `pointing`, `running`, `shrug`, `sitting`, `sitting_talk`, `standing_talk`, `talking`, `thinking`, `walking`, `waving`
+`crossed_arms`, `drinking`, `eating`, `facepalm`, `idle`, `jumping`, `lying`, `phone_call`, `pointing`, `reading`, `rub_eyes`, `running`, `shrug`, `sitting`, `sitting_talk`, `sleeping`, `standing_talk`, `talking`, `thinking`, `walking`, `waving`, `working`
 
 ## 5. Biểu cảm (`expression`)
 `neutral`, `happy`, `sad`, `angry`, `surprised`, `smug`, `tired`, `worried`, `talking`, `laughing`

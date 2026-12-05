@@ -1,0 +1,24 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 7 - Animated Charts",
+  "resolution": "1280x720",
+  "fps": 30,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#f4f6fa",
+      "objects": [
+        { "id": "hdr", "type": "text", "text": "Demo 7: Biểu đồ Giải thích Kiến thức", "x": 0.5, "y": 0.10, "font_size": 42 },
+        { "id": "bars", "type": "bar_chart", "x": 0.24, "y": 0.54, "width": 0.38, "height": 0.52, "values": [25, 60, 88, 42] },
+        { "id": "lchart", "type": "line_chart", "x": 0.68, "y": 0.42, "width": 0.36, "height": 0.34, "values": [15, 35, 78, 92, 65], "path_reveal": 0.1 },
+        { "id": "donut", "type": "donut_chart", "x": 0.68, "y": 0.78, "width": 0.22, "height": 0.22, "values": [55, 30, 15] }
+      ],
+      "animations": [
+        { "target_id": "lchart", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 3.0, "value": 1.0 }] },
+        { "target_id": "donut", "property": "rotation", "keyframes": [{ "t": 0.0, "value": 0 }, { "t": 3.5, "value": 120 }] }
+      ]
+    }
+  ]
+}
+

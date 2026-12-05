@@ -1,0 +1,36 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 2 - Custom SVG",
+  "resolution": "1280x720",
+  "fps": 30,
+  "assets": {
+    "heart_svg": {
+      "type": "svg",
+      "width": 0.22,
+      "height": 0.22,
+      "svg": "<svg viewBox='0 0 100 100'><path d='M50 86 C20 64 10 46 10 30 A20 20 0 0 1 50 26 A20 20 0 0 1 90 30 C90 46 80 64 50 86 Z' fill='#e25555' stroke='#14161c' stroke-width='5'/></svg>"
+    },
+    "coffee_cup_svg": {
+      "type": "svg",
+      "width": 0.20,
+      "height": 0.20,
+      "svg": "<svg viewBox='0 0 100 100'><rect x='22' y='30' width='50' height='52' rx='8' fill='#ffffff' stroke='#14161c' stroke-width='5'/><path d='M72 40 C88 40 88 66 72 66' fill='none' stroke='#14161c' stroke-width='5'/><rect x='26' y='38' width='42' height='14' fill='#6f4e37'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "objects": [
+        { "id": "title", "type": "text", "text": "Demo 2: SVG Tùy Chỉnh từ JSON", "x": 0.5, "y": 0.14, "font_size": 44 },
+        { "id": "heart", "asset_id": "heart_svg", "x": 0.34, "y": 0.54 },
+        { "id": "cup", "asset_id": "coffee_cup_svg", "x": 0.66, "y": 0.54 }
+      ],
+      "animations": [
+        { "target_id": "heart", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 0.0, "value": 0.9 }, { "t": 0.6, "value": 1.2 }] },
+        { "target_id": "cup", "property": "rotation", "keyframes": [{ "t": 0.0, "value": -10 }, { "t": 2.0, "value": 10 }] }
+      ]
+    }
+  ]
+}
+

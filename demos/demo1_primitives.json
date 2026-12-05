@@ -1,0 +1,26 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 1 - Graphics Primitives",
+  "resolution": "1280x720",
+  "fps": 30,
+  "theme": { "palette": "modern_comic", "background_color": "#f2f4f8" },
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "objects": [
+        { "id": "title", "type": "text", "text": "Demo 1: Đồ họa Vector Cơ bản", "x": 0.5, "y": 0.12, "font_size": 46, "fill": "#14161c" },
+        { "id": "box1", "type": "rounded_rect", "x": 0.22, "y": 0.48, "width": 0.14, "height": 0.20, "fill": "theme:accent_warm", "corner_radius": 16 },
+        { "id": "circ1", "type": "circle", "x": 0.46, "y": 0.48, "radius": 0.08, "fill": "theme:accent_cool" },
+        { "id": "tri1", "type": "triangle", "x": 0.72, "y": 0.48, "width": 0.14, "height": 0.20, "fill": "theme:plant_leaf" },
+        { "id": "wave", "type": "bezier", "points": [[0.15, 0.78], [0.35, 0.65], [0.65, 0.90], [0.85, 0.76]], "stroke": "#14161c", "stroke_width": 5 }
+      ],
+      "animations": [
+        { "target_id": "box1", "property": "rotation", "keyframes": [{ "t": 0.0, "value": 0 }, { "t": 4.0, "value": 180 }] },
+        { "target_id": "circ1", "property": "scale", "keyframes": [{ "t": 0.0, "value": 0.5 }, { "t": 2.0, "value": 1.3, "easing": "elastic" }, { "t": 4.0, "value": 1.0 }] },
+        { "target_id": "tri1", "property": "opacity", "keyframes": [{ "t": 0.0, "value": 0.2 }, { "t": 2.0, "value": 1.0 }] }
+      ]
+    }
+  ]
+}
+

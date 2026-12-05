@@ -25,6 +25,9 @@ import renderer
 import scene_builder
 import style as style_lib
 from timeline import SceneConfig, TimelineConfig, _format_pydantic_error, _normalize_scenes
+from v4.runner import generate_v4_frames, render_v4_storyboard
+from v4.scene_graph import render_v4_scene_frame
+from v4.schema_v4 import is_v4_document, validate_v4_document
 from voice_provider import get_voice_provider
 
 app = FastAPI(title="TOOL_VIDEO_2D V3 Studio API", version="3.0")
@@ -144,7 +147,14 @@ def api_catalog() -> dict[str, Any]:
 
 @app.post("/api/storyboard")
 def api_storyboard(req: RenderRequest) -> dict[str, Any]:
-    """Dựng storyboard.png cho toàn bộ timeline gửi từ UI."""
+    """Dựng storyboard.png cho toàn bộ timeline V3 hoặc V4 gửi từ UI."""
+    if is_v4_document(req.timeline):
+        rep = validate_v4_document(req.timeline)
+        if not rep.ok:
+            raise HTTPException(status_code=400, detail=rep.summary_text())
+        out_path = render_v4_storyboard(req.timeline)
+        return {"ok": True, "image_url": f"/output/{out_path.name}?t={int(time.time() * 1000)}"}
+
     tl = _validate_timeline_dict(req.timeline)
     try:
         scenes_res = _build_scenes_for_timeline(tl, regen=req.regen)
@@ -238,7 +248,49 @@ async def api_upload_audio(request: Request, filename: str = Query("voice.mp3"))
 
 @app.post("/api/render")
 def api_start_render(req: RenderRequest) -> dict[str, Any]:
-    """Khởi chạy job render MP4 chạy nền và trả về job_id."""
+    """Khởi chạy job render MP4 chạy nền (hỗ trợ cả V3 và V4) và trả về job_id."""
+    if is_v4_document(req.timeline):
+        rep = validate_v4_document(req.timeline)
+        if not rep.ok:
+            raise HTTPException(status_code=400, detail=rep.summary_text())
+        tl_proxy, frames_iter, total_frames = generate_v4_frames(
+            req.timeline, preview_seconds=req.preview_seconds, regen=req.regen
+        )
+        job_id = uuid.uuid4().hex[:10]
+        with _JOBS_LOCK:
+            _RENDER_JOBS[job_id] = {
+                "job_id": job_id, "status": "running", "rendered_frames": 0,
+                "total_frames": total_frames, "progress": 0.0, "video_url": None, "error": None,
+            }
+
+        def _v4_worker() -> None:
+            try:
+                def _tracked():
+                    count = 0
+                    for s_idx, fr in frames_iter:
+                        count += 1
+                        if count % 5 == 0 or count == total_frames:
+                            with _JOBS_LOCK:
+                                _RENDER_JOBS[job_id]["rendered_frames"] = count
+                                _RENDER_JOBS[job_id]["progress"] = round(min(100.0, count * 100.0 / max(1, total_frames)), 1)
+                        yield s_idx, fr
+
+                out_file = renderer.render_video(
+                    timeline=tl_proxy, frames=_tracked(), total_frames=total_frames, audio_path=None
+                )
+                with _JOBS_LOCK:
+                    _RENDER_JOBS[job_id]["status"] = "done"
+                    _RENDER_JOBS[job_id]["rendered_frames"] = total_frames
+                    _RENDER_JOBS[job_id]["progress"] = 100.0
+                    _RENDER_JOBS[job_id]["video_url"] = f"/output/{out_file.name}?t={int(time.time() * 1000)}"
+            except Exception as exc:  # noqa: BLE001
+                with _JOBS_LOCK:
+                    _RENDER_JOBS[job_id]["status"] = "error"
+                    _RENDER_JOBS[job_id]["error"] = str(exc)
+
+        threading.Thread(target=_v4_worker, daemon=True).start()
+        return {"ok": True, "job_id": job_id, "total_frames": total_frames}
+
     tl = _validate_timeline_dict(req.timeline)
     job_id = uuid.uuid4().hex[:10]
     total_frames = animator.count_total_frames(tl, preview_seconds=req.preview_seconds)

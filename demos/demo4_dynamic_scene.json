@@ -1,0 +1,23 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 4 - Dynamic LEGO Scene",
+  "resolution": "1280x720",
+  "fps": 30,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#e9eef6",
+      "objects": [
+        { "id": "floor", "type": "rect", "x": 0.5, "y": 0.88, "width": 1.0, "height": 0.24, "fill": "#c8b398", "stroke": "#14161c", "stroke_width": 4 },
+        { "id": "sun", "type": "circle", "x": 0.84, "y": 0.20, "radius": 0.07, "fill": "theme:accent_warm" },
+        { "id": "card", "type": "info_card", "x": 0.30, "y": 0.38, "width": 0.36, "height": 0.30 },
+        { "id": "card_lbl", "type": "text", "parent": "card", "x": 0.0, "y": 0.0, "text": "Bối cảnh lắp ghép LEGO\nkhông cần template cố định", "font_size": 30 }
+      ],
+      "characters": [
+        { "id": "hero", "pose": "pointing", "expression": "happy", "position": [0.70, 0.78], "facing": "left" }
+      ]
+    }
+  ]
+}
+

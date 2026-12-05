@@ -1,0 +1,26 @@
+{
+  "schema_version": "4.0",
+  "title": "Demo 6 - Motion Graphics",
+  "resolution": "1280x720",
+  "fps": 30,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#141824",
+      "objects": [
+        { "id": "hdr", "type": "text", "text": "Demo 6: Motion Graphics & Luồng Tín Hiệu", "x": 0.5, "y": 0.12, "font_size": 42, "fill": "#ffffff" },
+        { "id": "flow", "type": "flow_particles", "points": [[0.15, 0.45], [0.40, 0.30], [0.65, 0.58], [0.85, 0.40]], "count": 8, "speed": 0.45, "fill": "#f6ce4e" },
+        { "id": "arr", "type": "arrow", "x1": 0.20, "y1": 0.72, "x2": 0.55, "y2": 0.72, "stroke": "#4f8ef7", "stroke_width": 6 },
+        { "id": "pbar", "type": "progress_bar", "x": 0.72, "y": 0.72, "width": 0.28, "height": 0.05, "value": 0.0 },
+        { "id": "cnt", "type": "counter", "x": 0.72, "y": 0.62, "value": 0, "suffix": "%", "font_size": 44, "fill": "#f6ce4e" }
+      ],
+      "animations": [
+        { "target_id": "arr", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 2.0, "value": 1.0 }] },
+        { "target_id": "pbar", "property": "value", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 3.5, "value": 0.85 }] },
+        { "target_id": "cnt", "property": "value", "keyframes": [{ "t": 0.0, "value": 0 }, { "t": 3.5, "value": 85 }] }
+      ]
+    }
+  ]
+}
+

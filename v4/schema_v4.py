@@ -1,0 +1,246 @@
+"""Schema V4 & Bộ kiểm tra JSON V4 nghiêm ngặt (phân biệt Error / Warning, báo rõ JSON path & cách sửa)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import character
+import config
+import scene_builder
+import style as style_lib
+from timeline import VALID_EXPRESSIONS, _get_valid_poses
+from v4.animation import SUPPORTED_EASINGS
+from v4.graphics import SUPPORTED_OBJECT_TYPES
+from v4.svg_renderer import SvgSecurityError, parse_color, validate_svg_safe
+
+SUPPORTED_ANIM_PROPS: tuple[str, ...] = (
+    "x", "y", "scale", "scale_x", "scale_y", "rotation", "opacity", "visible",
+    "color", "fill", "stroke", "stroke_width", "path_reveal", "value",
+    "camera_x", "camera_y", "camera_zoom", "zoom", "pose", "expression", "facing",
+)
+
+
+@dataclass
+class ValidationIssue:
+    level: str  # "error" | "warning"
+    scene_id: str | None
+    object_id: str | None
+    field: str
+    json_path: str
+    value: Any
+    reason: str
+    fix: str
+
+    def format_line(self) -> str:
+        loc = f"Cảnh {self.scene_id}" if self.scene_id else "Gốc"
+        if self.object_id:
+            loc += f" / Đối tượng '{self.object_id}'"
+        return f"[{self.level.upper()}] {loc} ({self.json_path}): {self.reason} -> Gợi ý sửa: {self.fix}"
+
+
+@dataclass
+class ValidationReport:
+    errors: list[ValidationIssue] = field(default_factory=list)
+    warnings: list[ValidationIssue] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return len(self.errors) == 0
+
+    def summary_text(self) -> str:
+        lines = [e.format_line() for e in self.errors] + [w.format_line() for w in self.warnings]
+        return "\n".join(lines)
+
+
+def is_v4_document(data: dict[str, Any]) -> bool:
+    """Nhận diện JSON V4 (schema_version='4.x' hoặc có objects/assets/theme)."""
+    sv = str(data.get("schema_version", ""))
+    if sv.startswith("4"):
+        return True
+    if "assets" in data or "animation_presets" in data:
+        return True
+    scenes = data.get("scenes", [])
+    if isinstance(scenes, list):
+        for sc in scenes:
+            if isinstance(sc, dict) and ("objects" in sc or "animations" in sc or "background_color" in sc):
+                return True
+    return False
+
+
+def _detect_cycle(parent_map: dict[str, str], start_id: str) -> bool:
+    seen: set[str] = set()
+    cur: str | None = start_id
+    while cur and cur in parent_map:
+        if cur in seen:
+            return True
+        seen.add(cur)
+        cur = parent_map[cur]
+    return False
+
+
+def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
+    """Kiểm tra toàn diện JSON V4: cú pháp, ID trùng, tham chiếu, vòng lặp, thời gian, keyframe, SVG."""
+    rep = ValidationReport()
+    st = style_lib.load_style()
+    palette = st.get_palette()
+    valid_poses = set(_get_valid_poses())
+    valid_exprs = set(VALID_EXPRESSIONS)
+    char_configs = character.load_character_configs(force_reload=True)
+    # Gộp thêm nhân vật khai báo inline trong v4_doc['characters']
+    if isinstance(data.get("characters"), dict):
+        char_configs = {**char_configs, **data["characters"]}
+
+    if not data.get("title"):
+        rep.errors.append(ValidationIssue("error", None, None, "title", "$.title", data.get("title"), "Thiếu tiêu đề video.", "Thêm chuỗi 'title'."))
+
+    res = str(data.get("resolution", config.DEFAULT_RESOLUTION))
+    parts = res.lower().split("x")
+    if len(parts) != 2 or not all(p.isdigit() and int(p) > 0 and int(p) % 2 == 0 for p in parts):
+        rep.errors.append(ValidationIssue("error", None, None, "resolution", "$.resolution", res, "Độ phân giải phải là số chẵn dạng 'RỘNGxCAO'.", "Ví dụ: '1920x1080' hoặc '1080x1920'."))
+
+    fps = data.get("fps", config.DEFAULT_FPS)
+    if not isinstance(fps, int) or not (1 <= fps <= 120):
+        rep.errors.append(ValidationIssue("error", None, None, "fps", "$.fps", fps, "FPS phải là số nguyên từ 1 đến 120.", "Đặt fps = 30."))
+
+    assets = data.get("assets", {})
+    if not isinstance(assets, dict):
+        rep.errors.append(ValidationIssue("error", None, None, "assets", "$.assets", type(assets).__name__, "'assets' phải là object {asset_id: {...}}.", "Đổi thành dictionary."))
+        assets = {}
+    else:
+        for aid, adef in assets.items():
+            if isinstance(adef, dict) and adef.get("svg"):
+                try:
+                    validate_svg_safe(str(adef["svg"]))
+                except SvgSecurityError as exc:
+                    rep.errors.append(ValidationIssue("error", None, aid, "svg", f"$.assets.{aid}.svg", "...", str(exc), "Sửa cú pháp XML hoặc bỏ thẻ/thuộc tính không an toàn."))
+
+    scenes = data.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        rep.errors.append(ValidationIssue("error", None, None, "scenes", "$.scenes", scenes, "'scenes' phải là danh sách có ít nhất 1 cảnh.", "Thêm mảng scenes."))
+        return rep
+
+    prev_end: float | None = None
+    for s_idx, sc in enumerate(scenes):
+        sid = str(sc.get("id", s_idx + 1))
+        spath = f"$.scenes[{s_idx}]"
+        if not isinstance(sc, dict):
+            rep.errors.append(ValidationIssue("error", sid, None, "scene", spath, sc, "Mỗi cảnh phải là object.", "Kiểm tra lại định dạng object."))
+            continue
+
+        start = sc.get("start")
+        end = sc.get("end")
+        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or start < 0 or end <= start:
+            rep.errors.append(ValidationIssue("error", sid, None, "start/end", f"{spath}.start", (start, end), "Mốc thời gian không hợp lệ (start >= 0 và end > start).", "Đặt start < end và >= 0."))
+            dur = 1.0
+        else:
+            dur = float(end) - float(start)
+            if prev_end is not None and float(start) < prev_end - 1e-6:
+                # Cho phép overlap nếu có transition khác cut, ngược lại báo lỗi
+                if sc.get("transition", "cut") == "cut":
+                    rep.errors.append(ValidationIssue("error", sid, None, "start", f"{spath}.start", start, f"Cảnh chồng lấn cảnh trước ({start} < {prev_end}).", "Đặt start >= end của cảnh trước hoặc dùng transition."))
+            prev_end = float(end)
+
+        bg = sc.get("background")
+        if isinstance(bg, dict) and bg.get("template"):
+            if bg["template"] not in scene_builder.TEMPLATE_CATALOG:
+                rep.errors.append(ValidationIssue("error", sid, None, "template", f"{spath}.background.template", bg["template"], "Template nền không tồn tại.", f"Chọn trong: {', '.join(scene_builder.TEMPLATE_CATALOG)}"))
+
+        # Kiểm tra characters
+        obj_ids: set[str] = set()
+        for c_idx, ch in enumerate(sc.get("characters", [])):
+            cid = str(ch.get("id", ""))
+            inst_id = str(ch.get("instance_id", cid))
+            if cid not in char_configs:
+                rep.errors.append(ValidationIssue("error", sid, inst_id, "id", f"{spath}.characters[{c_idx}].id", cid, f"Nhân vật '{cid}' chưa khai báo.", f"Dùng: {', '.join(char_configs)}"))
+            if ch.get("pose", "idle") not in valid_poses:
+                rep.errors.append(ValidationIssue("error", sid, inst_id, "pose", f"{spath}.characters[{c_idx}].pose", ch.get("pose"), "Pose không hỗ trợ.", f"Dùng: {', '.join(sorted(valid_poses))}"))
+            if ch.get("expression", "neutral") not in valid_exprs:
+                rep.errors.append(ValidationIssue("error", sid, inst_id, "expression", f"{spath}.characters[{c_idx}].expression", ch.get("expression"), "Biểu cảm không hỗ trợ.", f"Dùng: {', '.join(sorted(valid_exprs))}"))
+            obj_ids.add(inst_id)
+
+        # Kiểm tra objects & ID trùng & vòng lặp parent
+        parent_map: dict[str, str] = {}
+        for o_idx, obj in enumerate(sc.get("objects", [])):
+            oid = obj.get("id")
+            opath = f"{spath}.objects[{o_idx}]"
+            if oid:
+                oid_s = str(oid)
+                if oid_s in obj_ids:
+                    rep.errors.append(ValidationIssue("error", sid, oid_s, "id", f"{opath}.id", oid_s, f"Trùng ID '{oid_s}' trong cùng cảnh.", "Đặt ID duy nhất cho mỗi đối tượng."))
+                obj_ids.add(oid_s)
+                if obj.get("parent"):
+                    parent_map[oid_s] = str(obj["parent"])
+
+            aid = obj.get("asset_id")
+            if aid and aid not in assets:
+                rep.errors.append(ValidationIssue("error", sid, str(oid), "asset_id", f"{opath}.asset_id", aid, f"Không tìm thấy asset '{aid}' trong $.assets.", "Khai báo asset trong $.assets hoặc sửa asset_id."))
+
+            otype = obj.get("type") or (assets.get(aid, {}).get("type") if aid else None)
+            if otype and otype not in SUPPORTED_OBJECT_TYPES:
+                rep.errors.append(ValidationIssue("error", sid, str(oid), "type", f"{opath}.type", otype, f"Loại đối tượng '{otype}' không được hỗ trợ.", f"Chọn trong: {', '.join(SUPPORTED_OBJECT_TYPES)}"))
+
+            if obj.get("svg"):
+                try:
+                    validate_svg_safe(str(obj["svg"]))
+                except SvgSecurityError as exc:
+                    rep.errors.append(ValidationIssue("error", sid, str(oid), "svg", f"{opath}.svg", "...", str(exc), "Kiểm tra cú pháp XML và bảo mật SVG."))
+
+            for col_k in ("fill", "stroke", "color"):
+                if obj.get(col_k) is not None and str(obj[col_k]).lower() not in ("none", "transparent"):
+                    if parse_color(obj[col_k], palette) is None:
+                        rep.warnings.append(ValidationIssue("warning", sid, str(oid), col_k, f"{opath}.{col_k}", obj[col_k], "Màu không nhận diện được.", "Dùng hex '#RRGGBB' hoặc 'theme:accent_cool'."))
+
+        for oid_s, pid in parent_map.items():
+            if pid not in obj_ids:
+                rep.errors.append(ValidationIssue("error", sid, oid_s, "parent", f"{spath}.objects", pid, f"Parent '{pid}' không tồn tại trong cảnh.", "Kiểm tra lại ID cha."))
+            elif _detect_cycle(parent_map, oid_s):
+                rep.errors.append(ValidationIssue("error", sid, oid_s, "parent", f"{spath}.objects", pid, "Phát hiện vòng lặp parent-child.", "Gỡ tham chiếu vòng."))
+
+        # Kiểm tra camera target
+        cam = sc.get("camera")
+        if isinstance(cam, dict) and cam.get("focus_target"):
+            ft = str(cam["focus_target"])
+            if ft not in obj_ids:
+                rep.errors.append(ValidationIssue("error", sid, ft, "focus_target", f"{spath}.camera.focus_target", ft, f"Camera focus_target '{ft}' không tồn tại trong cảnh.", "Đặt ID nhân vật hoặc đối tượng có trong cảnh."))
+
+        # Kiểm tra animation tracks
+        for a_idx, tr in enumerate(sc.get("animations", [])):
+            apath = f"{spath}.animations[{a_idx}]"
+            tid = str(tr.get("target_id", ""))
+            prop = str(tr.get("property", ""))
+            if tid and tid != "camera" and tid not in obj_ids:
+                rep.warnings.append(ValidationIssue("warning", sid, tid, "target_id", f"{apath}.target_id", tid, f"Target '{tid}' chưa thấy trong objects/characters của cảnh.", "Kiểm tra lại ID mục tiêu."))
+            if prop and prop not in SUPPORTED_ANIM_PROPS:
+                rep.errors.append(ValidationIssue("error", sid, tid, "property", f"{apath}.property", prop, f"Thuộc tính animation '{prop}' không hỗ trợ.", f"Dùng: {', '.join(SUPPORTED_ANIM_PROPS)}"))
+            for k_idx, kf in enumerate(tr.get("keyframes", [])):
+                eas = kf.get("easing", tr.get("easing", "ease_in_out"))
+                if eas not in SUPPORTED_EASINGS:
+                    rep.errors.append(ValidationIssue("error", sid, tid, "easing", f"{apath}.keyframes[{k_idx}].easing", eas, f"Easing '{eas}' không hỗ trợ.", f"Dùng: {', '.join(SUPPORTED_EASINGS)}"))
+                kt = kf.get("t", 0.0)
+                if tr.get("scope", "scene") == "scene" and isinstance(kt, (int, float)) and (kt < -1e-6 or kt > dur + 1e-3):
+                    rep.warnings.append(ValidationIssue("warning", sid, tid, "t", f"{apath}.keyframes[{k_idx}].t", kt, f"Keyframe t={kt} nằm ngoài thời lượng cảnh [0, {dur:.2f}].", "Điều chỉnh t nằm trong [0, duration]."))
+
+    return rep
+
+
+def export_v4_json_schema(out_path: Path | None = None) -> Path:
+    """Xuất file schema_v4.json mô tả cấu trúc chuẩn cho AI bên ngoài."""
+    target = out_path or (config.BASE_DIR / "schema_v4.json")
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "TOOL_VIDEO_2D V4 Timeline Schema",
+        "version": "4.0",
+        "supported_object_types": list(SUPPORTED_OBJECT_TYPES),
+        "supported_animation_properties": list(SUPPORTED_ANIM_PROPS),
+        "supported_easings": list(SUPPORTED_EASINGS),
+        "supported_poses": list(_get_valid_poses()),
+        "supported_expressions": list(VALID_EXPRESSIONS),
+        "supported_templates": list(scene_builder.TEMPLATE_CATALOG.keys()),
+        "required": ["schema_version", "title", "scenes"],
+    }
+    target.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return target
+

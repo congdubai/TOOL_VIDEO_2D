@@ -214,5 +214,89 @@
     "l_knee": -28,
     "r_leg": -12,
     "r_knee": -24
+  },
+  "lying": {
+    "torso": -86,
+    "head": 8,
+    "l_arm": -85,
+    "l_elbow": 15,
+    "r_arm": -75,
+    "r_elbow": 20,
+    "l_leg": -88,
+    "l_knee": 5,
+    "r_leg": -86,
+    "r_knee": 8
+  },
+  "sleeping": {
+    "torso": -88,
+    "head": 12,
+    "l_arm": -82,
+    "l_elbow": 28,
+    "r_arm": -70,
+    "r_elbow": 35,
+    "l_leg": -88,
+    "l_knee": 12,
+    "r_leg": -84,
+    "r_knee": 18
+  },
+  "eating": {
+    "torso": -2,
+    "head": 6,
+    "l_arm": -18,
+    "l_elbow": 25,
+    "r_arm": 65,
+    "r_elbow": 115,
+    "l_leg": 80,
+    "l_knee": -80,
+    "r_leg": 76,
+    "r_knee": -76
+  },
+  "drinking": {
+    "torso": -4,
+    "head": -8,
+    "l_arm": -16,
+    "l_elbow": 24,
+    "r_arm": 78,
+    "r_elbow": 122,
+    "l_leg": -5,
+    "l_knee": 0,
+    "r_leg": 5,
+    "r_knee": 0
+  },
+  "reading": {
+    "torso": 6,
+    "head": 14,
+    "l_arm": 42,
+    "l_elbow": 65,
+    "r_arm": 52,
+    "r_elbow": 68,
+    "l_leg": 78,
+    "l_knee": -78,
+    "r_leg": 74,
+    "r_knee": -74
+  },
+  "working": {
+    "torso": 8,
+    "head": 8,
+    "l_arm": 55,
+    "l_elbow": 42,
+    "r_arm": 62,
+    "r_elbow": 48,
+    "l_leg": 82,
+    "l_knee": -82,
+    "r_leg": 76,
+    "r_knee": -76
+  },
+  "rub_eyes": {
+    "torso": 2,
+    "head": 8,
+    "l_arm": -16,
+    "l_elbow": 18,
+    "r_arm": 110,
+    "r_elbow": 128,
+    "l_leg": -5,
+    "l_knee": 0,
+    "r_leg": 5,
+    "r_knee": 0
   }
 }
