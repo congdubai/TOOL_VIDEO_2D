@@ -9,10 +9,14 @@ FONTS_DIR: Path = ASSETS_DIR / "fonts"
 MODELS_DIR: Path = BASE_DIR / "models"
 CACHE_DIR: Path = BASE_DIR / "cache"
 CACHE_IMAGES_DIR: Path = CACHE_DIR / "images"
+CACHE_SPRITES_DIR: Path = CACHE_DIR / "sprites"
+CACHE_SCENES_DIR: Path = CACHE_DIR / "scenes"
 OUTPUT_DIR: Path = BASE_DIR / "output"
+GALLERY_DIR: Path = OUTPUT_DIR / "gallery"
+STYLE_FILE: Path = BASE_DIR / "style.json"
 
 # Tạo sẵn các thư mục cần thiết
-for _dir in (FONTS_DIR, MODELS_DIR, CACHE_IMAGES_DIR, OUTPUT_DIR):
+for _dir in (FONTS_DIR, MODELS_DIR, CACHE_IMAGES_DIR, CACHE_SPRITES_DIR, CACHE_SCENES_DIR, OUTPUT_DIR, GALLERY_DIR):
     _dir.mkdir(parents=True, exist_ok=True)
 
 # Tham số video mặc định
@@ -31,27 +35,28 @@ CAMERA_PAN_CROP_SCALE: float = 1.05  # Tỉ lệ khung crop khi pan so với đ�
 
 # Cấu hình sinh ảnh SDXL (sử dụng ở Mốc 2)
 SDXL_MODEL_PATH: Path = MODELS_DIR / "sdxl_base_1.0.safetensors"
+SDXL_LORA_PATH: Path | None = None
+SDXL_LORA_SCALE: float = 0.8
 SDXL_GEN_WIDTH: int = 1344
 SDXL_GEN_HEIGHT: int = 768
 SDXL_STEPS: int = 25
 SDXL_GUIDANCE_SCALE: float = 7.5
 
-# Cấu hình nhân vật (sử dụng ở Mốc 3)
+# Cấu hình sinh sprite nhân vật Hybrid (sprite_gen.py)
+CHARACTERS_FILE: Path = BASE_DIR / "characters.json"
+SPRITE_GEN_SIZE: int = 768
+SPRITE_GEN_STEPS: int = 25
+SPRITE_HEAD_HEIGHT_RATIO: float = 0.34
+SPRITE_TORSO_HEIGHT_RATIO: float = 0.28
+
+# Cấu hình nhân vật Hybrid (character.py + pycairo)
 POSES_FILE: Path = BASE_DIR / "poses.json"
 CHARACTER_LINE_COLOR: tuple[int, int, int, int] = (20, 22, 28, 255)
-CHARACTER_HEAD_FILL: tuple[int, int, int, int] = (252, 252, 255, 255)
-CHARACTER_HEAD_SHADOW: tuple[int, int, int, int] = (224, 228, 238, 255)
-CHARACTER_SHIRT_COLOR: tuple[int, int, int, int] = (242, 198, 72, 255)
-CHARACTER_SHIRT_SHADOW: tuple[int, int, int, int] = (212, 162, 48, 255)
-ENABLE_CHARACTER_PANTS: bool = True
-CHARACTER_PANTS_COLOR: tuple[int, int, int, int] = (54, 72, 104, 255)
-CHARACTER_PANTS_SHADOW: tuple[int, int, int, int] = (38, 52, 78, 255)
-CHARACTER_AMBIENT_TINT_STRENGTH: float = 0.16
+CHARACTER_LIMB_WIDTH: float = 8.0
 CHARACTER_SHADOW_COLOR: tuple[int, int, int, int] = (10, 14, 24, 110)
-CHARACTER_LINE_WIDTH: int = 9
-CHARACTER_OUTLINE_WIDTH: int = 6
-CHARACTER_SUPERSAMPLE: int = 4
-CHARACTER_BASE_HEIGHT: int = 350
+CHARACTER_AMBIENT_TINT_STRENGTH: float = 0.16
+CHARACTER_BASE_HEIGHT: int = 360
+CHARACTER_JUMP_HEIGHT: float = 95.0
 
 # Cấu hình hậu kỳ & parallax (sử dụng ở Mốc 4)
 ENABLE_PARALLAX: bool = True

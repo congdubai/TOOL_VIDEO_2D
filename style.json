@@ -1,0 +1,116 @@
+{
+  "version": "3.0",
+  "outline_main": 4.0,
+  "outline_detail": 2.2,
+  "outline_color": [20, 22, 28, 255],
+  "corner_radius": 10.0,
+  "shading": {
+    "mode": "flat_cel",
+    "shadow_darken": 0.16,
+    "highlight_lighten": 0.14
+  },
+  "wobble": {
+    "enabled": false,
+    "amplitude": 1.2,
+    "segment_len": 16.0
+  },
+  "paper_grain": {
+    "enabled": true,
+    "strength": 0.015
+  },
+  "default_palette": "modern_comic",
+  "palettes": {
+    "modern_comic": {
+      "wall": [232, 234, 238],
+      "wall_trim": [204, 208, 218],
+      "floor": [198, 174, 146],
+      "floor_accent": [174, 148, 120],
+      "wood_primary": [176, 126, 84],
+      "wood_dark": [128, 86, 54],
+      "fabric_primary": [128, 136, 150],
+      "fabric_secondary": [88, 122, 168],
+      "metal": [152, 160, 174],
+      "plant_leaf": [108, 164, 96],
+      "accent_warm": [232, 162, 78],
+      "accent_cool": [98, 154, 206]
+    },
+    "warm_home": {
+      "wall": [242, 232, 216],
+      "wall_trim": [216, 198, 176],
+      "floor": [204, 166, 126],
+      "floor_accent": [176, 138, 98],
+      "wood_primary": [182, 122, 76],
+      "wood_dark": [134, 84, 48],
+      "fabric_primary": [154, 158, 166],
+      "fabric_secondary": [204, 118, 92],
+      "metal": [158, 154, 150],
+      "plant_leaf": [104, 158, 88],
+      "accent_warm": [240, 182, 86],
+      "accent_cool": [114, 164, 194]
+    },
+    "cool_office": {
+      "wall": [224, 232, 240],
+      "wall_trim": [194, 206, 220],
+      "floor": [172, 178, 188],
+      "floor_accent": [146, 154, 166],
+      "wood_primary": [164, 124, 92],
+      "wood_dark": [118, 86, 62],
+      "fabric_primary": [92, 102, 118],
+      "fabric_secondary": [74, 114, 162],
+      "metal": [176, 184, 196],
+      "plant_leaf": [96, 156, 98],
+      "accent_warm": [222, 146, 76],
+      "accent_cool": [86, 148, 212]
+    },
+    "pastel": {
+      "wall": [244, 238, 242],
+      "wall_trim": [222, 214, 224],
+      "floor": [224, 198, 174],
+      "floor_accent": [202, 174, 150],
+      "wood_primary": [198, 154, 118],
+      "wood_dark": [156, 114, 82],
+      "fabric_primary": [162, 174, 194],
+      "fabric_secondary": [218, 158, 168],
+      "metal": [182, 190, 202],
+      "plant_leaf": [126, 182, 126],
+      "accent_warm": [244, 196, 118],
+      "accent_cool": [142, 188, 224]
+    }
+  },
+  "time_of_day": {
+    "day": {
+      "sky_top": [142, 198, 242],
+      "sky_bottom": [214, 236, 250],
+      "city_silhouette": [158, 182, 208],
+      "ambient_tint": [255, 252, 244],
+      "ambient_alpha": 0.0,
+      "lamp_glow_alpha": 0.08,
+      "window_beam_alpha": 0.18,
+      "vignette_strength": 0.16,
+      "light_dir": [0.6, -0.8]
+    },
+    "evening": {
+      "sky_top": [98, 76, 134],
+      "sky_bottom": [242, 154, 102],
+      "city_silhouette": [88, 68, 106],
+      "ambient_tint": [255, 168, 104],
+      "ambient_alpha": 0.16,
+      "lamp_glow_alpha": 0.34,
+      "window_beam_alpha": 0.24,
+      "vignette_strength": 0.26,
+      "light_dir": [0.7, -0.7]
+    },
+    "night": {
+      "sky_top": [22, 30, 58],
+      "sky_bottom": [48, 66, 112],
+      "city_silhouette": [20, 26, 48],
+      "ambient_tint": [32, 48, 92],
+      "ambient_alpha": 0.34,
+      "lamp_glow_alpha": 0.48,
+      "window_beam_alpha": 0.10,
+      "vignette_strength": 0.38,
+      "light_dir": [-0.4, -0.9]
+    }
+  }
+}
+

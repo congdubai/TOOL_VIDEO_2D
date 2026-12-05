@@ -1,0 +1,190 @@
+{
+  "hero": {
+    "id": "hero",
+    "name": "Nhân vật chính (Áo vàng)",
+    "tier": "main",
+    "head_source": "code",
+    "body_source": "code",
+    "head": {
+      "width_ratio": 0.25,
+      "height_ratio": 0.26,
+      "skin_color": [255, 255, 255]
+    },
+    "face_style": {
+      "eye_style": "heavy_lid",
+      "brow_style": "thick",
+      "mouth_style": "comic"
+    },
+    "hair": {
+      "style": "none",
+      "color": [48, 52, 60]
+    },
+    "hat": {
+      "style": "none",
+      "color": [54, 72, 104]
+    },
+    "costume": {
+      "preset": "tshirt",
+      "primary_color": [246, 206, 78],
+      "secondary_color": [255, 255, 255],
+      "tie_color": [176, 54, 48]
+    },
+    "limb_style": {
+      "width": 7.5,
+      "color": [20, 22, 28],
+      "gloves": true,
+      "shoes": true
+    },
+    "scale": 1.0,
+    "expressions": ["neutral", "happy", "sad", "angry", "surprised", "smug", "tired", "worried", "talking", "laughing"],
+    "joints": {
+      "head_neck_attach": [0.50, 0.90],
+      "neck": [0.50, 0.08],
+      "l_shoulder": [0.22, 0.22],
+      "r_shoulder": [0.78, 0.22],
+      "l_hip": [0.36, 0.90],
+      "r_hip": [0.64, 0.90]
+    }
+  },
+  "boss": {
+    "id": "boss",
+    "name": "Sếp (Vest xám cà vạt đỏ)",
+    "tier": "main",
+    "head_source": "code",
+    "body_source": "code",
+    "head": {
+      "width_ratio": 0.26,
+      "height_ratio": 0.26,
+      "skin_color": [255, 255, 255]
+    },
+    "face_style": {
+      "eye_style": "heavy_lid",
+      "brow_style": "thick",
+      "mouth_style": "comic"
+    },
+    "hair": {
+      "style": "slick_back",
+      "color": [86, 90, 98]
+    },
+    "hat": {
+      "style": "none",
+      "color": [54, 72, 104]
+    },
+    "costume": {
+      "preset": "suit_tie",
+      "primary_color": [78, 82, 92],
+      "secondary_color": [248, 248, 250],
+      "tie_color": [176, 54, 48]
+    },
+    "limb_style": {
+      "width": 8.0,
+      "color": [20, 22, 28],
+      "gloves": true,
+      "shoes": true
+    },
+    "scale": 1.04,
+    "expressions": ["neutral", "happy", "sad", "angry", "surprised", "smug", "tired", "worried", "talking", "laughing"],
+    "joints": {
+      "head_neck_attach": [0.50, 0.90],
+      "neck": [0.50, 0.08],
+      "l_shoulder": [0.20, 0.22],
+      "r_shoulder": [0.80, 0.22],
+      "l_hip": [0.36, 0.90],
+      "r_hip": [0.64, 0.90]
+    }
+  },
+  "friend": {
+    "id": "friend",
+    "name": "Bạn thân (Mũ lưỡi trai + Hoodie xanh)",
+    "tier": "main",
+    "head_source": "code",
+    "body_source": "code",
+    "head": {
+      "width_ratio": 0.25,
+      "height_ratio": 0.26,
+      "skin_color": [255, 255, 255]
+    },
+    "face_style": {
+      "eye_style": "heavy_lid",
+      "brow_style": "thick",
+      "mouth_style": "comic"
+    },
+    "hair": {
+      "style": "none",
+      "color": [48, 52, 60]
+    },
+    "hat": {
+      "style": "baseball_cap",
+      "color": [54, 72, 104]
+    },
+    "costume": {
+      "preset": "hoodie",
+      "primary_color": [76, 114, 158],
+      "secondary_color": [235, 240, 248],
+      "tie_color": [176, 54, 48]
+    },
+    "limb_style": {
+      "width": 7.5,
+      "color": [20, 22, 28],
+      "gloves": true,
+      "shoes": true
+    },
+    "scale": 1.0,
+    "expressions": ["neutral", "happy", "sad", "angry", "surprised", "smug", "tired", "worried", "talking", "laughing"],
+    "joints": {
+      "head_neck_attach": [0.50, 0.90],
+      "neck": [0.50, 0.08],
+      "l_shoulder": [0.21, 0.22],
+      "r_shoulder": [0.79, 0.22],
+      "l_hip": [0.36, 0.90],
+      "r_hip": [0.64, 0.90]
+    }
+  },
+  "assistant": {
+    "id": "assistant",
+    "name": "Nhân vật phụ (Extra)",
+    "tier": "extra",
+    "head_source": "code",
+    "body_source": "code",
+    "head": {
+      "width_ratio": 0.23,
+      "height_ratio": 0.24,
+      "skin_color": [248, 246, 242]
+    },
+    "face_style": {
+      "eye_style": "dot",
+      "brow_style": "thin",
+      "mouth_style": "simple"
+    },
+    "hair": {
+      "style": "short_messy",
+      "color": [64, 68, 76]
+    },
+    "hat": {
+      "style": "none",
+      "color": [54, 72, 104]
+    },
+    "costume": {
+      "preset": "tshirt",
+      "primary_color": [146, 174, 202],
+      "secondary_color": [240, 242, 246],
+      "tie_color": [120, 120, 120]
+    },
+    "limb_style": {
+      "width": 6.5,
+      "color": [20, 22, 28],
+      "gloves": true,
+      "shoes": true
+    },
+    "scale": 0.96,
+    "expressions": ["neutral", "happy", "sad", "surprised", "angry"],
+    "joints": {
+      "head_neck_attach": [0.50, 0.90],
+      "neck": [0.50, 0.08],
+      "l_shoulder": [0.22, 0.22],
+      "r_shoulder": [0.78, 0.22],
+      "l_hip": [0.36, 0.90],
+      "r_hip": [0.64, 0.90]
+    }
+  }
+}

@@ -73,8 +73,8 @@ def _resolve_model_path() -> Path:
     )
 
 
-def _load_sdxl_pipeline():
-    """Nạp StableDiffusionXLPipeline local với các tối ưu tiết kiệm VRAM (6GB)."""
+def load_sdxl_pipeline():
+    """Nạp StableDiffusionXLPipeline local (+ LoRA tùy chọn) với tối ưu VRAM 6GB."""
     try:
         import torch
         from diffusers import StableDiffusionXLPipeline
@@ -112,8 +112,26 @@ def _load_sdxl_pipeline():
             load_kwargs["variant"] = "fp16"
         pipe = StableDiffusionXLPipeline.from_pretrained(str(model_path), **load_kwargs)
 
-    # Bắt buộc tối ưu VRAM cho GPU 6GB
-    pipe.enable_model_cpu_offload()
+    # Nạp LoRA nếu được cấu hình trong config.py
+    if config.SDXL_LORA_PATH is not None:
+        lora_path = Path(config.SDXL_LORA_PATH)
+        if not lora_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy file LoRA tại: {lora_path}")
+        print(f"[SDXL] Đang nạp LoRA từ: {lora_path} (scale={config.SDXL_LORA_SCALE})")
+        pipe.load_lora_weights(str(lora_path), local_files_only=True)
+        if hasattr(pipe, "fuse_lora"):
+            pipe.fuse_lora(lora_scale=config.SDXL_LORA_SCALE)
+
+    # Tối ưu VRAM: nếu VRAM trống < 10.0GB dùng sequential_cpu_offload để tránh tràn sang RAM trên GPU 6-8GB
+    free_vram_gb = torch.cuda.mem_get_info()[0] / (1024**3)
+    if free_vram_gb < 10.0 and hasattr(pipe, "enable_sequential_cpu_offload"):
+        print(f"[SDXL] VRAM trống {free_vram_gb:.1f}GB < 10.0GB -> bật sequential_cpu_offload")
+        pipe.enable_sequential_cpu_offload()
+    else:
+        pipe.enable_model_cpu_offload()
+
+    if hasattr(pipe, "enable_attention_slicing"):
+        pipe.enable_attention_slicing("max")
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
     elif hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
@@ -126,8 +144,8 @@ def _load_sdxl_pipeline():
     return pipe, torch
 
 
-def _release_vram(pipe, torch_module) -> None:
-    """Giải phóng toàn bộ VRAM sau khi sinh xong ảnh nền."""
+def release_vram(pipe, torch_module) -> None:
+    """Giải phóng toàn bộ VRAM sau khi sinh xong ảnh/sprite."""
     del pipe
     gc.collect()
     if torch_module.cuda.is_available():
@@ -163,7 +181,7 @@ def generate_backgrounds(
             f"[SDXL] Cần sinh {len(scenes_to_generate)}/{len(timeline.scenes)} ảnh nền "
             f"({config.SDXL_GEN_WIDTH}x{config.SDXL_GEN_HEIGHT} -> {target_w}x{target_h})..."
         )
-        pipe, torch_module = _load_sdxl_pipeline()
+        pipe, torch_module = load_sdxl_pipeline()
         try:
             for idx in scenes_to_generate:
                 scene = timeline.scenes[idx]
@@ -188,7 +206,7 @@ def generate_backgrounds(
                 )
                 upscaled.save(cache_paths[idx], format="PNG")
         finally:
-            _release_vram(pipe, torch_module)
+            release_vram(pipe, torch_module)
             print("[SDXL] Đã giải phóng VRAM.")
 
     backgrounds: dict[int, Image.Image] = {}

@@ -9,8 +9,10 @@ from pathlib import Path
 from PIL import Image
 
 import animator
-import image_gen
+import character
+import config
 import renderer
+import scene_builder
 from timeline import TimelineConfig, load_timeline
 from voice_provider import get_voice_provider
 
@@ -22,6 +24,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "timeline",
         type=Path,
+        nargs="?",
+        default=None,
         help="Đường dẫn tới file timeline.json",
     )
     parser.add_argument(
@@ -48,7 +52,55 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="SECONDS",
         help="Chỉ render thử SECONDS giây đầu tiên.",
     )
+    parser.add_argument(
+        "--sprites-only",
+        action="store_true",
+        help="Chỉ sinh sprite đầu/thân/full_body của nhân vật vào cache/sprites/ để duyệt trước.",
+    )
+    parser.add_argument(
+        "--scene-gallery",
+        action="store_true",
+        help="Xuất ảnh mẫu các template nền ở day/evening/night vào output/scene_gallery.png.",
+    )
+    parser.add_argument(
+        "--storyboard",
+        action="store_true",
+        help="Xuất contact sheet storyboard.png gồm nền + nhân vật + phụ đề cho các cảnh.",
+    )
+    parser.add_argument(
+        "--character-sheet",
+        type=str,
+        default=None,
+        metavar="ID",
+        help="Xuất bảng biểu cảm + pose chính của nhân vật ID vào output/character_sheet_<ID>.png.",
+    )
     return parser
+
+
+def _prepare_v3_scenes(
+    timeline: TimelineConfig,
+    regen: bool = False,
+    only_scene: int | None = None,
+) -> dict[int, scene_builder.SceneBuildResult]:
+    """Dựng các lớp nền vector + anchor từ scene_builder cho toàn bộ cảnh."""
+    results: dict[int, scene_builder.SceneBuildResult] = {}
+    for idx, scene in enumerate(timeline.scenes):
+        bg_cfg = scene.background
+        assert bg_cfg is not None
+        force_regen = regen or (only_scene is not None and only_scene == idx + 1)
+        results[idx] = scene_builder.build_scene(
+            template=bg_cfg.template,
+            width=timeline.width,
+            height=timeline.height,
+            palette=bg_cfg.palette,
+            time_of_day=bg_cfg.time_of_day,
+            weather=bg_cfg.weather,
+            mood=bg_cfg.mood,
+            props=bg_cfg.props,
+            seed=bg_cfg.seed,
+            regen=force_regen,
+        )
+    return results
 
 
 def _prepare_draft_backgrounds(timeline: TimelineConfig) -> dict[int, Image.Image]:
@@ -64,6 +116,24 @@ def _prepare_draft_backgrounds(timeline: TimelineConfig) -> dict[int, Image.Imag
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.scene_gallery:
+        gallery_path = scene_builder.render_scene_gallery(regen=args.regen)
+        print(f"[HOÀN TẤT] Đã xuất gallery mẫu nền tại: {gallery_path}")
+        return 0
+
+    if args.character_sheet:
+        try:
+            sheet_path = character.render_character_sheet(args.character_sheet)
+        except ValueError as exc:
+            print(f"[LỖI NHÂN VẬT] {exc}", file=sys.stderr)
+            return 1
+        print(f"[HOÀN TẤT] Đã xuất character sheet tại: {sheet_path}")
+        return 0
+
+    if args.timeline is None:
+        print("[LỖI] Vui lòng truyền đường dẫn file timeline.json (hoặc dùng --scene-gallery).", file=sys.stderr)
+        return 1
 
     try:
         timeline = load_timeline(args.timeline)
@@ -83,20 +153,40 @@ def main(argv: list[str] | None = None) -> int:
         print("[LỖI] --preview phải lớn hơn 0 giây.", file=sys.stderr)
         return 1
 
-    # Bước 1: Chuẩn bị ảnh nền (--draft dùng placeholder, ngược lại dùng SDXL local + cache)
+    # Chế độ chỉ sinh sprite nhân vật (tùy chọn V3-5)
+    if args.sprites_only:
+        try:
+            import sprite_gen
+
+            sprite_gen.ensure_sprites(timeline=timeline, regen=args.regen)
+        except (FileNotFoundError, ValueError, RuntimeError) as exc:
+            print(f"[LỖI SPRITE] {exc}", file=sys.stderr)
+            return 1
+        print(f"[HOÀN TẤT] Đã lưu sprite nhân vật tại: {config.CACHE_SPRITES_DIR}")
+        return 0
+
+    # Bước 1: Dựng nền vector + anchor (--draft dùng placeholder, mặc định dùng scene_builder V3)
     if args.draft:
         print("[DRAFT] Tạo ảnh nền placeholder...")
-        backgrounds = _prepare_draft_backgrounds(timeline)
+        backgrounds: dict[int, scene_builder.SceneBuildResult | Image.Image] = _prepare_draft_backgrounds(timeline)
     else:
         try:
-            backgrounds = image_gen.generate_backgrounds(
-                timeline=timeline,
-                regen=args.regen,
-                only_scene=args.only_scene,
+            backgrounds = _prepare_v3_scenes(
+                timeline, regen=args.regen, only_scene=args.only_scene
             )
-        except (FileNotFoundError, RuntimeError) as exc:
-            print(f"[LỖI SDXL] {exc}", file=sys.stderr)
+        except (FileNotFoundError, ValueError, RuntimeError) as exc:
+            print(f"[LỖI NỀN] {exc}", file=sys.stderr)
             return 1
+
+    # Chế độ --storyboard: xuất contact sheet ảnh tĩnh để duyệt nhanh
+    if args.storyboard:
+        try:
+            sb_path = animator.render_storyboard(timeline, backgrounds)
+        except ValueError as exc:
+            print(f"[LỖI STORYBOARD] {exc}", file=sys.stderr)
+            return 1
+        print(f"[HOÀN TẤT] Đã xuất storyboard tại: {sb_path}")
+        return 0
 
     # Bước 2: Lấy nguồn audio (nếu có)
     try:
@@ -109,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     # Bước 3: Sinh frame & stream vào FFmpeg
     total_frames = animator.count_total_frames(timeline, preview_seconds=args.preview)
     frames_iter = animator.generate_frames(
-        timeline, backgrounds, preview_seconds=args.preview
+        timeline, backgrounds, preview_seconds=args.preview, draft=args.draft
     )
 
     try:

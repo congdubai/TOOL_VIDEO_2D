@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 from pathlib import Path
-from typing import Literal, Union
+from typing import Any, Literal, Union
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 import config
+import props as props_lib
+import scene_builder
 
 CameraType = Literal[
     "static",
@@ -31,16 +34,55 @@ TransitionType = Literal[
 PoseType = Literal[
     "idle",
     "walking",
+    "running",
+    "jumping",
     "sitting",
     "pointing",
     "waving",
     "talking",
 ]
 
-ExpressionType = Literal["neutral", "happy", "sad", "surprised"]
+CharacterModeType = Literal["rig", "full_body"]
 FacingType = Literal["left", "right"]
 NamedPositionType = Literal["left", "center", "right"]
 PositionValue = Union[NamedPositionType, list[float]]
+
+VALID_POSES: tuple[str, ...] = (
+    "idle",
+    "standing_talk",
+    "sitting",
+    "sitting_talk",
+    "phone_call",
+    "pointing",
+    "waving",
+    "shrug",
+    "facepalm",
+    "thinking",
+    "crossed_arms",
+    "walking",
+    "running",
+    "jumping",
+    "talking",
+)
+VALID_EXPRESSIONS: tuple[str, ...] = (
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "surprised",
+    "smug",
+    "tired",
+    "worried",
+    "talking",
+    "laughing",
+)
+
+
+def _suggest_name(value: str, candidates: list[str] | tuple[str, ...]) -> str:
+    matches = difflib.get_close_matches(value, list(candidates), n=3, cutoff=0.4)
+    if matches:
+        return f" (Gợi ý gần đúng: {', '.join(matches)})"
+    return f" (Hợp lệ: {', '.join(list(candidates)[:8])})"
 
 
 def _validate_position_value(value: PositionValue, field_name: str) -> PositionValue:
@@ -67,15 +109,72 @@ def _validate_position_value(value: PositionValue, field_name: str) -> PositionV
     )
 
 
-class CharacterConfig(BaseModel):
-    """Cấu hình nhân vật trong một cảnh."""
+class BackgroundConfig(BaseModel):
+    """Cấu hình nền vector V3 cho từng cảnh."""
 
-    pose: PoseType = "idle"
-    expression: ExpressionType = "neutral"
+    template: str = "office"
+    palette: str | None = None
+    time_of_day: Literal["day", "evening", "night"] = "day"
+    weather: Literal["clear", "rain", "snow"] = "clear"
+    mood: Literal["warm", "cool", "dim"] = "warm"
+    props: list[str] | None = None
+    seed: int = 0
+
+    @field_validator("template")
+    @classmethod
+    def check_template(cls, v: str) -> str:
+        valid = list(scene_builder.TEMPLATE_CATALOG.keys())
+        if v not in valid:
+            raise ValueError(
+                f"Template nền '{v}' không tồn tại.{_suggest_name(v, valid)}"
+            )
+        return v
+
+    @field_validator("props")
+    @classmethod
+    def check_props(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return None
+        valid = props_lib.list_props()
+        for item in v:
+            if item not in valid:
+                raise ValueError(
+                    f"Prop '{item}' không tồn tại trong thư viện props/.{_suggest_name(item, valid)}"
+                )
+        return v
+
+
+class CharacterConfig(BaseModel):
+    """Cấu hình một nhân vật trong cảnh (hỗ trợ anchor sit_at/stand_at và move_to)."""
+
+    id: str = Field(default="hero", min_length=1)
+    mode: CharacterModeType = "rig"
+    pose: str = "idle"
+    expression: str = "neutral"
     facing: FacingType = "right"
     position: PositionValue = "center"
     move_to: PositionValue | None = None
+    sit_at: str | None = None
+    stand_at: str | None = None
+    speaking: bool = False
     scale: float = Field(default=1.0, gt=0.0, le=5.0)
+    ground_y: float | None = Field(default=None, ge=0.0, le=1.0)
+
+    @field_validator("pose")
+    @classmethod
+    def check_pose(cls, v: str) -> str:
+        if v not in VALID_POSES:
+            raise ValueError(f"Pose '{v}' không tồn tại.{_suggest_name(v, VALID_POSES)}")
+        return v
+
+    @field_validator("expression")
+    @classmethod
+    def check_expression(cls, v: str) -> str:
+        if v not in VALID_EXPRESSIONS:
+            raise ValueError(
+                f"Biểu cảm '{v}' không tồn tại.{_suggest_name(v, VALID_EXPRESSIONS)}"
+            )
+        return v
 
     @field_validator("position")
     @classmethod
@@ -91,32 +190,60 @@ class CharacterConfig(BaseModel):
 
 
 class SceneConfig(BaseModel):
-    """Cấu hình cho một cảnh trong timeline."""
+    """Cấu hình cho một cảnh trong timeline V3 (tương thích ngược v2)."""
 
     start: float = Field(ge=0.0)
     end: float = Field(gt=0.0)
-    background_prompt: str = Field(min_length=1)
-    character: CharacterConfig | None = None
+    background: BackgroundConfig | None = None
+    background_prompt: str | None = None
+    character: list[CharacterConfig] = Field(default_factory=list)
     camera: CameraType = "static"
     transition: TransitionType = "cut"
     transition_duration: float = Field(default=config.DEFAULT_TRANSITION_DURATION, ge=0.0)
     subtitle: str | None = None
 
-    @field_validator("background_prompt")
+    @model_validator(mode="before")
     @classmethod
-    def check_prompt(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("Trường 'background_prompt' không được để trống.")
-        return stripped
+    def normalize_v2_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            patched = dict(data)
+            if "characters" in patched and "character" not in patched:
+                patched["character"] = patched.pop("characters")
+            return patched
+        return data
+
+    @field_validator("character", mode="before")
+    @classmethod
+    def normalize_character_list(cls, v: object) -> list[object]:
+        if v is None:
+            return []
+        if isinstance(v, dict):
+            return [v]
+        if isinstance(v, list):
+            return v
+        raise ValueError("Trường 'characters' phải là danh sách nhân vật (hoặc null).")
 
     @model_validator(mode="after")
-    def check_time_range(self) -> SceneConfig:
+    def check_scene_integrity(self) -> SceneConfig:
         if self.end <= self.start:
             raise ValueError(
                 f"Thời gian kết thúc (end={self.end}) phải lớn hơn thời gian bắt đầu (start={self.start})."
             )
+        if self.background is None:
+            if self.background_prompt:
+                low = self.background_prompt.lower()
+                tmpl = "living_room" if any(k in low for k in ("living", "sofa", "couch", "home")) else "office"
+                print(
+                    f"[TƯƠNG THÍCH V2] Tự map background_prompt='{self.background_prompt[:40]}...' -> template='{tmpl}'."
+                )
+                self.background = BackgroundConfig(template=tmpl)
+            else:
+                raise ValueError("Cảnh phải khai báo trường 'background' (ví dụ: {\"template\": \"office\"}).")
         return self
+
+    @property
+    def characters(self) -> list[CharacterConfig]:
+        return self.character
 
     @property
     def duration(self) -> float:
@@ -175,11 +302,10 @@ class TimelineConfig(BaseModel):
         return self.scenes[-1].end
 
     def get_full_prompt(self, scene: SceneConfig) -> str:
-        """Nối style chung vào background_prompt của từng cảnh."""
+        """Nối style chung vào background_prompt (nếu dùng v2) hoặc tên template V3."""
+        base = scene.background_prompt or (scene.background.template if scene.background else "office")
         style = self.style.strip()
-        if style:
-            return f"{scene.background_prompt}, {style}"
-        return scene.background_prompt
+        return f"{base}, {style}" if style else base
 
 
 def _format_pydantic_error(err: ValidationError) -> str:

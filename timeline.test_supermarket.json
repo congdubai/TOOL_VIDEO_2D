@@ -1,0 +1,61 @@
+{
+  "title": "Test Nghe Dien Thoai Va Sieu Thi",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "style": "2D cartoon comic illustration, bold clean black outlines, flat cel shading, warm lighting, empty background, no people",
+  "negative_prompt": "text, watermark, blurry, deformed, people, person, character",
+  "seed": 54321,
+  "audio": null,
+  "scenes": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "background_prompt": "cozy living room interior with grey sofa, warm floor lamp, framed pictures on wall",
+      "character": {
+        "pose": "sitting",
+        "expression": "neutral",
+        "facing": "right",
+        "position": [0.40, 0.80],
+        "scale": 1.05
+      },
+      "camera": "slow_zoom_in",
+      "transition": "fade",
+      "transition_duration": 0.5,
+      "subtitle": "Alo? Cuối tuần rồi mà sếp vẫn gọi có việc gì thế ạ?"
+    },
+    {
+      "start": 4.0,
+      "end": 8.0,
+      "background_prompt": "bright modern home office desk with laptop and coffee mug near window",
+      "character": {
+        "pose": "talking",
+        "expression": "surprised",
+        "facing": "left",
+        "position": [0.60, 0.85],
+        "scale": 1.05
+      },
+      "camera": "pan_left",
+      "transition": "crossfade",
+      "transition_duration": 0.5,
+      "subtitle": "Gì cơ? Gửi báo cáo ngay trong tối nay luôn hả?!"
+    },
+    {
+      "start": 8.0,
+      "end": 12.5,
+      "background_prompt": "bright modern supermarket aisle with colorful shelves, grocery products, wide floor",
+      "character": {
+        "pose": "walking",
+        "expression": "happy",
+        "facing": "right",
+        "position": "left",
+        "move_to": "right",
+        "scale": 1.0
+      },
+      "camera": "pan_right",
+      "transition": "slide_left",
+      "transition_duration": 0.5,
+      "subtitle": "Thôi tranh thủ ghé siêu thị mua ít đồ ăn trước đã!"
+    }
+  ]
+}
+

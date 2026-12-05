@@ -1,93 +1,113 @@
 {
-  "title": "Demo Video 2D",
+  "title": "Demo Video 2D V3",
   "resolution": "1920x1080",
   "fps": 30,
-  "style": "2D cartoon comic illustration, bold clean black outlines, flat cel shading, warm lighting, empty background, no people",
-  "negative_prompt": "text, watermark, blurry, deformed, people, person, character",
-  "seed": 12345,
-  "audio": null,
+  "seed": 42,
   "scenes": [
     {
       "start": 0.0,
-      "end": 3.5,
-      "background_prompt": "quiet city street at night, rain, neon lights, cozy streetlights",
-      "character": {
-        "pose": "walking",
-        "expression": "neutral",
-        "facing": "right",
-        "position": "left",
-        "move_to": "center",
-        "scale": 1.0
+      "end": 4.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day",
+        "mood": "warm",
+        "seed": 1
       },
+      "characters": [
+        {
+          "id": "boss",
+          "pose": "sitting",
+          "expression": "neutral",
+          "sit_at": "office_chair_1",
+          "facing": "right",
+          "speaking": true
+        },
+        {
+          "id": "hero",
+          "pose": "talking",
+          "expression": "surprised",
+          "stand_at": "desk_front",
+          "facing": "left"
+        }
+      ],
       "camera": "slow_zoom_in",
-      "transition": "fade",
-      "transition_duration": 0.5,
-      "subtitle": "Đêm mưa trên con phố vắng ánh đèn neon."
+      "transition": "cut",
+      "subtitle": "Sếp đang ngồi làm việc ở văn phòng và trao đổi với nhân viên."
     },
     {
-      "start": 3.5,
-      "end": 6.5,
-      "background_prompt": "cozy coffee shop interior, warm hanging lamps, wooden tables, rain outside window",
-      "character": {
-        "pose": "waving",
-        "expression": "happy",
-        "facing": "right",
-        "position": "center",
-        "scale": 1.0
+      "start": 4.0,
+      "end": 8.0,
+      "background": {
+        "template": "living_room",
+        "palette": "warm_home",
+        "time_of_day": "evening",
+        "mood": "warm",
+        "seed": 2
       },
+      "characters": [
+        {
+          "id": "hero",
+          "pose": "sitting",
+          "expression": "happy",
+          "sit_at": "sofa_1",
+          "facing": "right"
+        },
+        {
+          "id": "boss",
+          "pose": "sitting",
+          "expression": "neutral",
+          "sit_at": "sofa_2",
+          "facing": "left"
+        }
+      ],
+      "camera": "static",
+      "transition": "crossfade",
+      "subtitle": "Buổi tối hai người ngồi trên sofa phòng khách trò chuyện."
+    },
+    {
+      "start": 8.0,
+      "end": 12.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "night",
+        "mood": "dim",
+        "seed": 3
+      },
+      "characters": [
+        {
+          "id": "hero",
+          "pose": "walking",
+          "expression": "neutral",
+          "position": "left",
+          "move_to": "right",
+          "facing": "right"
+        }
+      ],
       "camera": "pan_right",
       "transition": "crossfade",
-      "transition_duration": 0.5,
-      "subtitle": "Một quán cà phê nhỏ ấm áp bên góc đường."
+      "subtitle": "Đêm muộn nhân vật đi bộ ngang qua văn phòng."
     },
     {
-      "start": 6.5,
-      "end": 9.5,
-      "background_prompt": "modern office desk with laptop and coffee mug, large window overlooking city",
-      "character": {
-        "pose": "talking",
-        "expression": "sad",
-        "facing": "left",
-        "position": "right",
-        "scale": 1.0
+      "start": 12.0,
+      "end": 15.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day",
+        "mood": "warm",
+        "seed": 4
       },
+      "characters": [
+        {
+          "id": "hero",
+          "pose": "jumping",
+          "expression": "happy",
+          "stand_at": "center",
+          "facing": "right"
+        }
+      ],
       "camera": "static",
-      "transition": "slide_left",
-      "transition_duration": 0.5,
-      "subtitle": "Sếp lại gọi đúng vào ngày nghỉ cuối tuần."
-    },
-    {
-      "start": 9.5,
-      "end": 12.5,
-      "background_prompt": "rooftop overlooking city skyline at dawn, soft clouds, golden morning sky",
-      "character": {
-        "pose": "pointing",
-        "expression": "surprised",
-        "facing": "left",
-        "position": "right",
-        "move_to": [0.38, 0.86],
-        "scale": 1.0
-      },
-      "camera": "pan_left",
-      "transition": "slide_right",
-      "transition_duration": 0.5,
-      "subtitle": "Bình minh bắt đầu ló dạng phía chân trời."
-    },
-    {
-      "start": 12.5,
-      "end": 15.5,
-      "background_prompt": "sunny park pathway with green trees, wooden bench, peaceful morning",
-      "character": {
-        "pose": "idle",
-        "expression": "happy",
-        "facing": "right",
-        "position": "center",
-        "scale": 1.05
-      },
-      "camera": "slow_zoom_out",
-      "transition": "crossfade",
-      "transition_duration": 0.5,
-      "subtitle": "Một ngày mới tràn đầy năng lượng đã sẵn sàng!"
+      "transition": "fade",
+      "subtitle": "Nhảy lên vui mừng khi hoàn thành công việc!"
     }
   ]
 }

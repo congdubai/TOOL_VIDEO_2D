@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import math
 from typing import Iterator
 
@@ -11,7 +12,8 @@ from PIL import Image, ImageDraw, ImageFont
 import character
 import config
 import subtitles
-from timeline import SceneConfig, TimelineConfig
+from scene_builder import SceneBuildResult
+from timeline import CharacterConfig, SceneConfig, TimelineConfig
 
 _VIGNETTE_CACHE: dict[tuple[int, int, float], np.ndarray] = {}
 
@@ -273,49 +275,142 @@ def _apply_ambient_tint(
     return Image.fromarray(np.clip(arr, 0.0, 255.0).astype(np.uint8), mode="RGBA")
 
 
+def _compose_mid_base(scene_res: SceneBuildResult) -> Image.Image:
+    """Ghép sẵn 4 lớp nền (backdrop -> floor -> windows_decor -> mid) ở dạng RGB để crop nhanh mỗi frame."""
+    canvas = Image.new("RGBA", (scene_res.width, scene_res.height), (255, 255, 255, 255))
+    for lname in ("backdrop", "floor", "windows_decor", "mid"):
+        canvas = Image.alpha_composite(canvas, scene_res.layers[lname])
+    return canvas.convert("RGB")
+
+
+def _resolve_character_overscan_xy(
+    scene_res: SceneBuildResult,
+    ch: CharacterConfig,
+    scene_idx: int,
+    u: float,
+) -> tuple[tuple[float, float], float]:
+    """Tính tọa độ (x, y) của nhân vật trong không gian overscan từ sit_at / stand_at / position."""
+    bg_w, bg_h = scene_res.width, scene_res.height
+
+    if ch.sit_at:
+        for seat in scene_res.seat_anchors:
+            if seat.id == ch.sit_at:
+                foot_y = seat.y + 0.26 * config.CHARACTER_BASE_HEIGHT * ch.scale
+                return (seat.x, foot_y), 0.0
+        valid_ids = [s.id for s in scene_res.seat_anchors]
+        matches = difflib.get_close_matches(ch.sit_at, valid_ids, n=3, cutoff=0.35)
+        hint = f" (Gợi ý: {', '.join(matches)})" if matches else f" (Hợp lệ: {', '.join(valid_ids) or 'không có'})"
+        raise ValueError(f"Cảnh {scene_idx + 1}: sit_at='{ch.sit_at}' không tồn tại.{hint}")
+
+    if ch.stand_at:
+        for st in scene_res.stand_anchors:
+            if st.id == ch.stand_at:
+                return (st.x, st.y), 0.0
+        valid_ids = [s.id for s in scene_res.stand_anchors]
+        matches = difflib.get_close_matches(ch.stand_at, valid_ids, n=3, cutoff=0.35)
+        hint = f" (Gợi ý: {', '.join(matches)})" if matches else f" (Hợp lệ: {', '.join(valid_ids) or 'không có'})"
+        raise ValueError(f"Cảnh {scene_idx + 1}: stand_at='{ch.stand_at}' không tồn tại.{hint}")
+
+    gy = ch.ground_y if ch.ground_y is not None else scene_res.ground_y_norm
+    start_xy = character.resolve_position_px(ch.position, bg_w, bg_h, ground_y=gy)
+    if ch.move_to is not None:
+        end_xy = character.resolve_position_px(ch.move_to, bg_w, bg_h, ground_y=gy)
+        curr_xy = (
+            start_xy[0] + (end_xy[0] - start_xy[0]) * u,
+            start_xy[1] + (end_xy[1] - start_xy[1]) * u,
+        )
+        return curr_xy, math.hypot(curr_xy[0] - start_xy[0], curr_xy[1] - start_xy[1])
+    return start_xy, 0.0
+
+
 def _render_scene_frame(
-    bg: Image.Image,
+    bg_source: SceneBuildResult | Image.Image,
+    mid_base: Image.Image,
     bg_avg_rgb: tuple[float, float, float],
     scene: SceneConfig,
+    scene_idx: int,
     local_t: float,
     u: float,
     out_w: int,
     out_h: int,
     rng: np.random.Generator,
+    draft: bool = False,
 ) -> np.ndarray:
-    """Kết hợp nền (camera + parallax), nhân vật, hậu kỳ và phụ đề thành frame RGB."""
-    frame_img = _render_parallax_background(bg, scene.camera, u, out_w, out_h)
+    """Kết hợp nền (camera + parallax), nhân vật theo anchor, foreground occluder, lighting, hậu kỳ và phụ đề."""
+    if isinstance(bg_source, SceneBuildResult):
+        box = _compute_camera_box(bg_source.width, bg_source.height, out_w, out_h, scene.camera, u)
+        frame_img = mid_base.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box).convert("RGBA")
+        crop_w = max(1e-4, box[2] - box[0])
+        crop_h = max(1e-4, box[3] - box[1])
+        base_scale = min(bg_source.width / out_w, bg_source.height / out_h)
+        cam_zoom_mul = base_scale / (crop_w / out_w)
 
-    if scene.character is not None:
-        ch = scene.character
-        start_xy = character.resolve_position_px(ch.position, out_w, out_h)
-        if ch.move_to is not None:
-            end_xy = character.resolve_position_px(ch.move_to, out_w, out_h)
-            curr_xy = (
-                start_xy[0] + (end_xy[0] - start_xy[0]) * u,
-                start_xy[1] + (end_xy[1] - start_xy[1]) * u,
+        for ch in scene.character:
+            overscan_xy, distance_px = _resolve_character_overscan_xy(bg_source, ch, scene_idx, u)
+            render_xy = (
+                (overscan_xy[0] - box[0]) * out_w / crop_w,
+                (overscan_xy[1] - box[1]) * out_h / crop_h,
             )
-            distance_px = math.hypot(curr_xy[0] - start_xy[0], curr_xy[1] - start_xy[1])
-        else:
-            curr_xy = start_xy
-            distance_px = 0.0
+            char_rgba = character.draw_character(
+                char_id=ch.id,
+                mode=ch.mode,
+                pose=ch.pose,
+                t=local_t,
+                position=render_xy,
+                scale=ch.scale * cam_zoom_mul,
+                facing=ch.facing,
+                expression=ch.expression,
+                distance_px=distance_px,
+                scene_u=u,
+                allow_draft_placeholder=True,
+            )
+            char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
+            frame_img = character.paste_character(frame_img.convert("RGB"), char_rgba, render_xy).convert("RGBA")
 
-        px_off, py_off = _compute_character_parallax_offset(scene.camera, u, out_w, out_h)
-        render_xy = (curr_xy[0] + px_off, curr_xy[1] + py_off)
-        cam_zoom_mul = _compute_camera_character_scale(bg, scene.camera, u, out_w, out_h)
+        # Ghép lớp foreground (mặt bàn, tay vịn sofa...) ĐÈ lên nhân vật
+        fg_crop = bg_source.layers["foreground"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+        frame_img = Image.alpha_composite(frame_img, fg_crop)
 
-        char_rgba = character.draw_character(
-            pose=ch.pose,
-            t=local_t,
-            position=render_xy,
-            scale=ch.scale * cam_zoom_mul,
-            facing=ch.facing,
-            expression=ch.expression,
-            distance_px=distance_px,
-        )
-        char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
-        frame_img = character.paste_character(frame_img, char_rgba, render_xy)
+        # Ghép lớp ánh sáng (đèn, cửa sổ, ngày/đêm)
+        light_crop = bg_source.layers["lighting"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+        frame_img = Image.alpha_composite(frame_img, light_crop).convert("RGB")
+    else:
+        frame_img = _render_parallax_background(mid_base, scene.camera, u, out_w, out_h)
 
+        for ch in scene.character:
+            start_xy = character.resolve_position_px(ch.position, out_w, out_h, ground_y=ch.ground_y)
+            if ch.move_to is not None:
+                end_xy = character.resolve_position_px(ch.move_to, out_w, out_h, ground_y=ch.ground_y)
+                curr_xy = (
+                    start_xy[0] + (end_xy[0] - start_xy[0]) * u,
+                    start_xy[1] + (end_xy[1] - start_xy[1]) * u,
+                )
+                distance_px = math.hypot(curr_xy[0] - start_xy[0], curr_xy[1] - start_xy[1])
+            else:
+                curr_xy = start_xy
+                distance_px = 0.0
+
+            px_off, py_off = _compute_character_parallax_offset(scene.camera, u, out_w, out_h)
+            render_xy = (curr_xy[0] + px_off, curr_xy[1] + py_off)
+            cam_zoom_mul = _compute_camera_character_scale(mid_base, scene.camera, u, out_w, out_h)
+
+            char_rgba = character.draw_character(
+                char_id=ch.id,
+                mode=ch.mode,
+                pose=ch.pose,
+                t=local_t,
+                position=render_xy,
+                scale=ch.scale * cam_zoom_mul,
+                facing=ch.facing,
+                expression=ch.expression,
+                distance_px=distance_px,
+                scene_u=u,
+                allow_draft_placeholder=draft,
+            )
+            char_rgba = _apply_ambient_tint(char_rgba, bg_avg_rgb)
+            frame_img = character.paste_character(frame_img, char_rgba, render_xy)
+
+    # Áp color grade, vignette, grain SAU khi ghép toàn bộ nhân vật & foreground
     frame_arr = _apply_post_processing(np.asarray(frame_img, dtype=np.uint8), rng)
 
     if scene.subtitle and scene.subtitle.strip():
@@ -382,8 +477,9 @@ def count_total_frames(timeline: TimelineConfig, preview_seconds: float | None =
 
 def generate_frames(
     timeline: TimelineConfig,
-    backgrounds: dict[int, Image.Image],
+    backgrounds: dict[int, SceneBuildResult | Image.Image],
     preview_seconds: float | None = None,
+    draft: bool = False,
 ) -> Iterator[tuple[int, np.ndarray]]:
     """Sinh tuần tự từng frame RGB (scene_index, ndarray HxWx3) để stream vào FFmpeg."""
     out_w, out_h = timeline.width, timeline.height
@@ -398,9 +494,10 @@ def generate_frames(
         if rendered_frames >= total_frames:
             break
 
-        bg = backgrounds[scene_idx]
+        bg_source = backgrounds[scene_idx]
+        mid_base = _compose_mid_base(bg_source) if isinstance(bg_source, SceneBuildResult) else bg_source
         # Tính màu ánh sáng trung bình của ảnh nền (1 lần/cảnh) để nhuộm nhẹ nhân vật
-        small_bg = np.asarray(bg.resize((64, 36)), dtype=np.float32)
+        small_bg = np.asarray(mid_base.resize((64, 36)), dtype=np.float32)
         bg_avg_rgb = (
             float(small_bg[:, :, 0].mean()),
             float(small_bg[:, :, 1].mean()),
@@ -422,7 +519,9 @@ def generate_frames(
 
             u = local_idx / max(1, scene_frames - 1)
             local_t = local_idx / fps
-            frame = _render_scene_frame(bg, bg_avg_rgb, scene, local_t, u, out_w, out_h, rng)
+            frame = _render_scene_frame(
+                bg_source, mid_base, bg_avg_rgb, scene, scene_idx, local_t, u, out_w, out_h, rng, draft=draft
+            )
 
             if trans_frames > 0 and local_idx < trans_frames:
                 alpha = (local_idx + 1) / trans_frames
@@ -438,4 +537,55 @@ def generate_frames(
             yield scene_idx, frame
 
         prev_scene_last_frame = last_frame_of_scene
+
+
+def render_storyboard(
+    timeline: TimelineConfig,
+    backgrounds: dict[int, SceneBuildResult | Image.Image],
+    out_path: Path | None = None,
+) -> Path:
+    """Xuất contact sheet storyboard.png gồm 1 frame đại diện cho mỗi cảnh (không render video)."""
+    target = out_path or (config.OUTPUT_DIR / "storyboard.png")
+    out_w, out_h = timeline.width, timeline.height
+    rng = np.random.default_rng(timeline.seed)
+
+    cols = 2 if len(timeline.scenes) > 1 else 1
+    rows = (len(timeline.scenes) + cols - 1) // cols
+    cell_w, cell_h = 640, 360
+    pad = 16
+    sheet = Image.new(
+        "RGB",
+        (cols * cell_w + (cols + 1) * pad, rows * cell_h + (rows + 1) * pad),
+        (22, 24, 30),
+    )
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default()
+
+    for idx, scene in enumerate(timeline.scenes):
+        bg_source = backgrounds[idx]
+        mid_base = _compose_mid_base(bg_source) if isinstance(bg_source, SceneBuildResult) else bg_source
+        small_bg = np.asarray(mid_base.resize((64, 36)), dtype=np.float32)
+        bg_avg_rgb = (
+            float(small_bg[:, :, 0].mean()),
+            float(small_bg[:, :, 1].mean()),
+            float(small_bg[:, :, 2].mean()),
+        )
+        frame_arr = _render_scene_frame(
+            bg_source, mid_base, bg_avg_rgb, scene, idx, scene.duration * 0.5, 0.5, out_w, out_h, rng, draft=True
+        )
+        thumb = Image.fromarray(frame_arr, mode="RGB").resize((cell_w, cell_h), Image.Resampling.LANCZOS)
+        r = idx // cols
+        c = idx % cols
+        x = pad + c * (cell_w + pad)
+        y = pad + r * (cell_h + pad)
+        sheet.paste(thumb, (x, y))
+
+        tmpl = scene.background.template if scene.background else "draft"
+        label = f"Canh {idx + 1} ({scene.start:.1f}s-{scene.end:.1f}s) | {tmpl}"
+        draw.rectangle([(x + 8, y + 8), (x + 340, y + 32)], fill=(15, 18, 24))
+        draw.text((x + 14, y + 14), label, fill=(255, 255, 255), font=font)
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(target, format="PNG")
+    return target
 

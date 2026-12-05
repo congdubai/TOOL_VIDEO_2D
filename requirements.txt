@@ -10,4 +10,7 @@ Pillow>=10.0.0
 numpy>=1.26.0
 pydantic>=2.0.0
 tqdm>=4.66.0
+pycairo>=1.26.0
+rembg>=2.0.60
+onnxruntime>=1.18.0
 
