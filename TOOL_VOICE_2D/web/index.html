@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOOL_VOICE_2D V1 — Studio Giọng Đọc AI Local</title>
+  <link rel="stylesheet" href="/web/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🎙️ TOOL_VOICE_2D</span>
+      <span class="badge">V1 • Local Studio</span>
+    </div>
+    <div class="system-pills" id="systemPills">
+      <span class="pill" id="pillGpu">GPU: Đang kiểm tra...</span>
+      <span class="pill" id="pillVram">VRAM: --</span>
+      <span class="pill" id="pillRam">RAM: --</span>
+      <span class="pill" id="pillEngine">Model: Chưa tải</span>
+      <button class="btn btn-warn btn-sm" id="btnReleaseVram">Giải phóng VRAM</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Cột trái: Project + Voice Library -->
+    <aside class="sidebar">
+      <section class="card">
+        <h2>1. Dự án (Project)</h2>
+        <div class="form-row">
+          <select id="projectSelect"></select>
+          <button class="btn btn-sm" id="btnRefreshProjects">Tải lại</button>
+        </div>
+        <div class="form-col">
+          <input type="text" id="newProjectName" placeholder="Tên dự án mới (VD: Caffeine Explainer)" />
+          <div class="form-row">
+            <select id="newProjectEngine">
+              <option value="vieneu_v3turbo">VieNeu-TTS v3 Turbo (48kHz GPU/CPU)</option>
+              <option value="vieneu_v3nano">VieNeu-TTS v3 Nano (24kHz CPU)</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btnCreateProject">Tạo mới</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Thư viện Giọng (Voice Library)</h2>
+        <div class="form-row">
+          <label for="activeVoiceSelect">Giọng mặc định:</label>
+          <select id="activeVoiceSelect"></select>
+        </div>
+        <div id="voiceList" class="voice-list"></div>
+
+        <details class="clone-box">
+          <summary>+ Clone giọng mới (Zero-Shot)</summary>
+          <div class="form-col">
+            <input type="text" id="cloneVoiceName" placeholder="Tên hồ sơ giọng (VD: Giọng Kể Chuyện)" />
+            <input type="file" id="cloneVoiceFile" accept=".wav,.mp3,.flac,.m4a,.ogg" />
+            <input type="text" id="cloneTranscript" placeholder="Transcript mẫu (tùy chọn)" />
+            <label class="checkbox-label">
+              <input type="checkbox" id="cloneConsent" />
+              Tôi xác nhận đây là giọng của tôi hoặc tôi có quyền sử dụng hợp pháp.
+            </label>
+            <button class="btn btn-primary btn-sm" id="btnCloneVoice">Tạo hồ sơ giọng</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>8. Giám sát Hệ thống & Logs</h2>
+        <div class="progress-box">
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="queueProgressBar" style="width: 0%"></div>
+          </div>
+          <div id="queueStatsText" class="muted">Sẵn sàng.</div>
+        </div>
+        <div id="systemLogs" class="log-box"></div>
+      </section>
+    </aside>
+
+    <!-- Cột phải: Script Editor + Sentence Editor + Timeline + Controls + Export -->
+    <section class="workspace">
+      <section class="card">
+        <div class="card-header">
+          <h2>3. Trình soạn thảo Kịch bản (Script Editor)</h2>
+          <div class="muted" id="scriptStats">0 câu • 0 ký tự • Thời lượng: ~0.0s (ước lượng)</div>
+        </div>
+        <div class="tag-toolbar" id="tagToolbar"></div>
+        <textarea id="scriptInput" rows="7" placeholder="Nhập kịch bản có thẻ cảm xúc... Ví dụ:
+[curious] Bạn có bao giờ tự hỏi điều gì xảy ra khi bạn uống cà phê?
+[pause:0.5]
+[serious] Caffeine tác động đến các thụ thể adenosine trong não bộ."></textarea>
+        <div class="form-row between">
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="lineModeCheck" checked />
+              Mỗi dòng là một câu (khuyên dùng cho AI)
+            </label>
+            <span id="invalidTagsBadge" class="warn-text"></span>
+          </div>
+          <div class="form-row">
+            <input type="file" id="importScriptFile" accept=".txt,.json" style="display:none" />
+            <button class="btn btn-sm" id="btnImportScript">Nhập TXT/JSON</button>
+            <button class="btn btn-primary btn-sm" id="btnApplyScript">Phân tích & Cập nhật câu</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>6. Điều khiển Tạo giọng & 7. Xuất File</h2>
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkReleaseAfter" /> Giải phóng VRAM khi xong
+            </label>
+            <button class="btn btn-primary" id="btnGenAll">▶ Tạo tất cả</button>
+            <button class="btn" id="btnRetryFailed">↻ Tạo lại câu lỗi/chưa xong</button>
+            <button class="btn" id="btnPauseQueue">⏸ Tạm dừng</button>
+            <button class="btn" id="btnResumeQueue">▶ Tiếp tục</button>
+            <button class="btn btn-danger" id="btnCancelQueue">⏹ Hủy</button>
+          </div>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-accent" id="btnExportAll">📦 Ghép Audio & Xuất Tất cả (WAV, MP3, Timeline JSON, SRT, VTT)</button>
+          <div id="exportLinks" class="export-links"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>5. Audio Timeline & Waveform thực tế</h2>
+          <div class="form-row">
+            <label>Zoom:</label>
+            <input type="range" id="timelineZoom" min="1" max="6" step="0.5" value="1" />
+            <audio id="mainAudioPlayer" controls></audio>
+          </div>
+        </div>
+        <div class="timeline-scroll">
+          <canvas id="waveformCanvas" width="1200" height="110"></canvas>
+          <div id="timelineBlocks" class="timeline-blocks"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>4. Bảng chỉnh sửa từng câu (Sentence Editor)</h2>
+          <button class="btn btn-sm" id="btnGenSelected">Tạo các câu đã chọn</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="chkSelectAll" /></th>
+                <th>STT</th>
+                <th>Nội dung gốc</th>
+                <th>Cảm xúc</th>
+                <th>Tốc độ</th>
+                <th>Nghỉ (s)</th>
+                <th>Start–End</th>
+                <th>Thời lượng</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="sentenceTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/web/app.js"></script>
+</body>
+</html>
+

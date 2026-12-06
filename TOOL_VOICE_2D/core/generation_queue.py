@@ -1,0 +1,341 @@
+"""Hàng đợi xử lý TTS nền (batch_size=1, hỗ trợ pause/resume/cancel/retry/cache)."""
+from __future__ import annotations
+
+import logging
+import shutil
+import threading
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+from config import DEFAULT_SAMPLE_RATE
+from core.audio_processor import postprocess_segment_audio, write_wav
+from core.cache_manager import CacheManager
+from core.emotion_adapter import adapt_emotion_for_engine
+from core.project_manager import ProjectManager
+from core.voice_registry import VoiceRegistry
+from engines.engine_manager import EngineManager
+
+logger = logging.getLogger("TOOL_VOICE_2D.GenerationQueue")
+
+
+@dataclass
+class QueueState:
+    job_id: Optional[str] = None
+    project_id: Optional[str] = None
+    running: bool = False
+    paused: bool = False
+    cancelled: bool = False
+    total: int = 0
+    completed: int = 0
+    failed: int = 0
+    current_sentence_id: Optional[str] = None
+    started_at: float = 0.0
+    elapsed_sec: float = 0.0
+    eta_sec: float = 0.0
+    last_error: str = ""
+    logs: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        remaining = max(0, self.total - self.completed - self.failed)
+        return {
+            "job_id": self.job_id,
+            "project_id": self.project_id,
+            "running": self.running,
+            "paused": self.paused,
+            "cancelled": self.cancelled,
+            "total": self.total,
+            "completed": self.completed,
+            "failed": self.failed,
+            "remaining": remaining,
+            "current_sentence_id": self.current_sentence_id,
+            "elapsed_sec": round(self.elapsed_sec, 1),
+            "eta_sec": round(self.eta_sec, 1),
+            "last_error": self.last_error,
+            "logs": list(self.logs[-30:]),
+        }
+
+
+class GenerationQueue:
+    """Điều phối worker tạo giọng đọc từng câu an toàn cho GPU 6 GB VRAM."""
+
+    def __init__(
+        self,
+        *,
+        engine_manager: EngineManager,
+        project_manager: ProjectManager,
+        voice_registry: VoiceRegistry,
+        cache_manager: CacheManager,
+        on_update: Optional[Callable[[Dict[str, Any]], None]] = None,
+    ) -> None:
+        self.engine_manager = engine_manager
+        self.project_manager = project_manager
+        self.voice_registry = voice_registry
+        self.cache_manager = cache_manager
+        self.on_update = on_update
+        self.state = QueueState()
+        self._lock = threading.Lock()
+        self._pause_event = threading.Event()
+        self._pause_event.set()
+        self._worker: Optional[threading.Thread] = None
+
+    def _emit(self) -> None:
+        if self.on_update:
+            try:
+                self.on_update(self.state.to_dict())
+            except Exception:
+                pass
+
+    def _log(self, msg: str) -> None:
+        self.state.logs.append(msg)
+        if len(self.state.logs) > 200:
+            self.state.logs = self.state.logs[-200:]
+        logger.info(msg)
+
+    def start_job(
+        self,
+        *,
+        project_id: str,
+        sentence_ids: Optional[List[str]] = None,
+        force_regenerate: bool = False,
+        only_failed_or_pending: bool = False,
+        device: str = "auto",
+        allow_cpu_fallback: bool = False,
+        release_vram_on_done: bool = False,
+    ) -> str:
+        with self._lock:
+            if self.state.running:
+                raise RuntimeError("Đang có một tác vụ render giọng nói khác đang chạy.")
+            proj = self.project_manager.load_project(project_id)
+            targets: List[str] = []
+            for s in proj.get("sentences", []):
+                if s.get("locked"):
+                    continue
+                if sentence_ids is not None and s["id"] not in sentence_ids:
+                    continue
+                if only_failed_or_pending and s.get("status") == "completed":
+                    continue
+                targets.append(s["id"])
+
+            job_id = uuid.uuid4().hex[:10]
+            self.state = QueueState(
+                job_id=job_id,
+                project_id=project_id,
+                running=True,
+                paused=False,
+                cancelled=False,
+                total=len(targets),
+                started_at=time.perf_counter(),
+            )
+            self._pause_event.set()
+            self._log(f"Bắt đầu job {job_id} cho project '{project_id}' ({len(targets)} câu).")
+            self._emit()
+
+            self._worker = threading.Thread(
+                target=self._run_worker,
+                args=(
+                    project_id,
+                    targets,
+                    force_regenerate,
+                    device,
+                    allow_cpu_fallback,
+                    release_vram_on_done,
+                ),
+                daemon=True,
+            )
+            self._worker.start()
+            return job_id
+
+    def pause(self) -> Dict[str, Any]:
+        self.state.paused = True
+        self._pause_event.clear()
+        self._log("Đã tạm dừng hàng đợi.")
+        self._emit()
+        return self.state.to_dict()
+
+    def resume(self) -> Dict[str, Any]:
+        self.state.paused = False
+        self._pause_event.set()
+        self._log("Đã tiếp tục hàng đợi.")
+        self._emit()
+        return self.state.to_dict()
+
+    def cancel(self) -> Dict[str, Any]:
+        self.state.cancelled = True
+        self.state.paused = False
+        self._pause_event.set()
+        self._log("Đã yêu cầu hủy hàng đợi (các câu đã hoàn thành vẫn được giữ lại).")
+        self._emit()
+        return self.state.to_dict()
+
+    def _synthesize_one_sentence(
+        self,
+        *,
+        proj: Dict[str, Any],
+        sentence: Dict[str, Any],
+        force_regenerate: bool,
+        device: str,
+        allow_cpu_fallback: bool,
+    ) -> None:
+        pid = proj["project_id"]
+        p_dir = self.project_manager.project_dir(pid)
+        sr = int(proj.get("audio_settings", {}).get("sample_rate", DEFAULT_SAMPLE_RATE))
+        engine_id = sentence.get("engine") or proj.get("engine", "vieneu_v3turbo")
+
+        eng = self.engine_manager.get_engine(engine_id)
+        caps = eng.get_capabilities()
+
+        voice_id = sentence.get("voice_id") or proj.get("voice_id")
+        ref_audio: Optional[Path] = None
+        ref_hash = ""
+        ref_transcript = ""
+        emotion_refs: Dict[str, str] = {}
+        preset_voice: Optional[str] = voice_id
+
+        try:
+            prof = self.voice_registry.get_profile(voice_id)
+            if prof.reference_audio:
+                ref_audio = Path(prof.reference_audio)
+            ref_hash = prof.reference_audio_hash or ""
+            ref_transcript = prof.reference_transcript
+            emotion_refs = prof.emotion_references
+            preset_voice = prof.preset_voice_id if prof.is_preset else None
+        except (FileNotFoundError, ValueError):
+            # Dùng trực tiếp preset voice của engine (ví dụ: "Bình (nam miền Bắc)")
+            pass
+
+        plan = adapt_emotion_for_engine(
+            spoken_text=sentence.get("spoken_text") or sentence["original_text"],
+            emotion=sentence.get("emotion", "neutral"),
+            style=sentence.get("style", "narrator"),
+            nonverbal_tags=list(sentence.get("nonverbal_tags") or []),
+            speed=float(sentence.get("speed", 1.0)),
+            volume=float(sentence.get("volume", 1.0)),
+            pitch=float(sentence.get("pitch", 1.0)),
+            capabilities=caps,
+            default_ref_audio=ref_audio,
+            emotion_references=emotion_refs,
+        )
+
+        seg_rel = f"segments/{sentence['id']}.wav"
+        seg_abs = p_dir / seg_rel
+
+        cache_params = {
+            "engine": engine_id,
+            "model_version": caps.model_version,
+            "voice_id": voice_id,
+            "ref_audio": str(plan.selected_ref_audio) if plan.selected_ref_audio else "",
+            "ref_hash": ref_hash,
+            "ref_transcript": ref_transcript,
+            "text": plan.text_for_engine,
+            "speed": plan.effective_speed,
+            "volume": plan.effective_volume,
+            "pitch": plan.effective_pitch,
+            "sample_rate": sr,
+            "seed": sentence.get("seed"),
+        }
+        cache_key = self.cache_manager.compute_key(cache_params)
+
+        if not force_regenerate:
+            cached = self.cache_manager.get(cache_key)
+            if cached is not None:
+                seg_abs.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(cached, seg_abs)
+                sentence["audio_file"] = seg_rel
+                sentence["status"] = "completed"
+                sentence["error_message"] = ""
+                sentence["warnings"] = plan.warnings
+                return
+
+        res = self.engine_manager.synthesize(
+            engine_id=engine_id,
+            device=device,
+            allow_cpu_fallback=allow_cpu_fallback,
+            text=plan.text_for_engine,
+            voice_id=preset_voice if plan.selected_ref_audio is None else None,
+            ref_audio=plan.selected_ref_audio,
+        )
+
+        proc_audio, proc_sr = postprocess_segment_audio(
+            res.audio,
+            res.sample_rate,
+            target_sr=sr,
+            speed=plan.effective_speed,
+            volume=plan.effective_volume,
+            trim_silence=True,
+        )
+        n_samples = write_wav(seg_abs, proc_audio, proc_sr)
+        if n_samples <= 0:
+            raise RuntimeError("Audio đầu ra rỗng (0 samples).")
+
+        self.cache_manager.put(cache_key, seg_abs, metadata=cache_params)
+        sentence["audio_file"] = seg_rel
+        sentence["samples"] = n_samples
+        sentence["duration"] = round(n_samples / proc_sr, 6)
+        sentence["status"] = "completed"
+        sentence["error_message"] = ""
+        sentence["warnings"] = plan.warnings + res.warnings
+
+    def _run_worker(
+        self,
+        project_id: str,
+        target_ids: List[str],
+        force_regenerate: bool,
+        device: str,
+        allow_cpu_fallback: bool,
+        release_vram_on_done: bool,
+    ) -> None:
+        try:
+            for idx, sid in enumerate(target_ids):
+                self._pause_event.wait()
+                if self.state.cancelled:
+                    break
+
+                self.state.current_sentence_id = sid
+                proj = self.project_manager.load_project(project_id)
+                sentence = next((s for s in proj.get("sentences", []) if s["id"] == sid), None)
+                if sentence is None or sentence.get("locked"):
+                    continue
+
+                sentence["status"] = "generating"
+                self.project_manager.save_project(proj)
+                self._emit()
+
+                try:
+                    self._synthesize_one_sentence(
+                        proj=proj,
+                        sentence=sentence,
+                        force_regenerate=force_regenerate,
+                        device=device,
+                        allow_cpu_fallback=allow_cpu_fallback,
+                    )
+                    self.state.completed += 1
+                    self._log(f"Hoàn thành {sid} ({sentence.get('duration', 0):.2f}s).")
+                except Exception as exc:
+                    sentence["status"] = "failed"
+                    sentence["error_message"] = str(exc)
+                    self.state.failed += 1
+                    self.state.last_error = f"{sid}: {exc}"
+                    self._log(f"Lỗi tại {sid}: {exc}")
+
+                self.project_manager.save_project(proj)
+                self.project_manager.recompute_timeline_only(project_id)
+
+                done_cnt = self.state.completed + self.state.failed
+                elapsed = time.perf_counter() - self.state.started_at
+                self.state.elapsed_sec = elapsed
+                if done_cnt > 0:
+                    avg = elapsed / done_cnt
+                    self.state.eta_sec = avg * max(0, self.state.total - done_cnt)
+                self._emit()
+
+            if release_vram_on_done:
+                self.engine_manager.unload_all()
+                self._log("Đã tự động giải phóng VRAM sau khi hoàn tất hàng đợi.")
+        finally:
+            self.state.running = False
+            self.state.current_sentence_id = None
+            self.state.elapsed_sec = time.perf_counter() - self.state.started_at
+            self._emit()

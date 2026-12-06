@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TOOL_VOICE_2D Timeline Schema v1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "project_name",
+    "language",
+    "voice_id",
+    "engine",
+    "audio_file",
+    "sample_rate",
+    "channels",
+    "total_samples",
+    "duration",
+    "time_unit",
+    "segments"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "project_id": { "type": "string", "minLength": 1 },
+    "project_name": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "minLength": 2 },
+    "voice_id": { "type": "string", "minLength": 1 },
+    "engine": { "type": "string", "minLength": 1 },
+    "audio_file": { "type": "string", "minLength": 1 },
+    "sample_rate": { "type": "integer", "enum": [22050, 24000, 44100, 48000] },
+    "channels": { "type": "integer", "minimum": 1, "maximum": 2 },
+    "total_samples": { "type": "integer", "minimum": 0 },
+    "duration": { "type": "number", "minimum": 0 },
+    "time_unit": { "type": "string", "const": "seconds" },
+    "timestamp_precision": { "type": "string" },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "start_sample", "end_sample", "start", "end", "duration"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "index": { "type": "integer", "minimum": 1 },
+          "type": { "type": "string", "enum": ["speech", "silence"] },
+          "text": { "type": "string" },
+          "spoken_text": { "type": "string" },
+          "emotion": { "type": "string" },
+          "style": { "type": "string" },
+          "speed": { "type": "number", "minimum": 0.25, "maximum": 4.0 },
+          "start_sample": { "type": "integer", "minimum": 0 },
+          "end_sample": { "type": "integer", "minimum": 0 },
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "minimum": 0 },
+          "duration": { "type": "number", "minimum": 0 },
+          "audio_file": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+

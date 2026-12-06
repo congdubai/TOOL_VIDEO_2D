@@ -1,0 +1,9 @@
+[curious] Bạn có bao giờ tự hỏi điều gì xảy ra sau khi bạn uống một cốc cà phê?
+[pause:0.5]
+[serious] Caffeine được hấp thụ vào máu và có thể tác động đến não bộ.
+[emphasis] Một trong những tác động quan trọng của nó là làm giảm cảm giác buồn ngủ thông qua việc cản trở hoạt động của adenosine tại các thụ thể.
+[pause:0.3]
+[surprised] Tuy nhiên, cảm giác tỉnh táo không có nghĩa là cơ thể bạn đã được nghỉ ngơi đầy đủ.
+[dramatic] Nếu uống cà phê quá muộn, bạn có thể gặp khó khăn khi đi vào giấc ngủ.
+[calm] Vì vậy, hãy chú ý đến lượng caffeine và thời điểm sử dụng.
+

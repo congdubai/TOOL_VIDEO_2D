@@ -1,0 +1,34 @@
+{
+  "engine_id": "vieneu_v3turbo",
+  "native_inline_tags": [
+    "[cười]",
+    "[thở dài]",
+    "[hắng giọng]",
+    "[chuckle]",
+    "[sigh]",
+    "[clear throat]"
+  ],
+  "mapped_to_native": {
+    "[laugh]": "[cười]",
+    "[chuckle]": "[cười]",
+    "[sigh]": "[thở dài]",
+    "[clear_throat]": "[hắng giọng]"
+  },
+  "reference_audio_supported": [
+    "neutral", "curious", "happy", "serious", "excited",
+    "dramatic", "sad", "calm", "whisper", "warm", "confident"
+  ],
+  "prosody_simulated_fallback": [
+    "curious", "surprised", "serious", "dramatic", "calm",
+    "excited", "happy", "sad", "worried", "confident",
+    "warm", "whisper", "soft", "strong", "emphasis"
+  ],
+  "technical_controls": [
+    "[slow]", "[fast]", "[speed:0.9]", "[speed:1.1]",
+    "[pause:0.3]", "[pause:0.5]", "[pause:1.0]", "[volume:0.8]", "[reset]"
+  ],
+  "unsupported_nonverbal_dropped": [
+    "[breath]", "[gasp]", "[cough]"
+  ]
+}
+

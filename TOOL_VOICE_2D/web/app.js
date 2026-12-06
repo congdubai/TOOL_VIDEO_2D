@@ -1,0 +1,466 @@
+const state = {
+  projectId: null,
+  project: null,
+  voices: [],
+  presets: [],
+  selectedSentences: new Set(),
+  ws: null,
+};
+
+const QUICK_TAGS = [
+  "[curious]", "[serious]", "[surprised]", "[dramatic]", "[calm]",
+  "[excited]", "[emphasis]", "[narrator]", "[laugh]", "[sigh]",
+  "[clear_throat]", "[slow]", "[fast]", "[pause:0.5]", "[pause:1.0]", "[reset]",
+];
+
+const EMOTION_OPTIONS = [
+  "neutral", "curious", "serious", "surprised", "dramatic", "calm",
+  "excited", "happy", "sad", "worried", "confident", "warm", "whisper", "emphasis",
+];
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+function logMsg(msg) {
+  const box = document.getElementById("systemLogs");
+  const line = document.createElement("div");
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderTagToolbar() {
+  const bar = document.getElementById("tagToolbar");
+  bar.innerHTML = "";
+  for (const tag of QUICK_TAGS) {
+    const btn = document.createElement("button");
+    btn.className = "tag-btn";
+    btn.textContent = tag;
+    btn.onclick = () => {
+      const ta = document.getElementById("scriptInput");
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + tag + " " + ta.value.slice(end);
+      ta.focus();
+      previewScriptParse();
+    };
+    bar.appendChild(btn);
+  }
+}
+
+async function refreshSystemStatus() {
+  try {
+    const s = await api("/api/system/status");
+    const sys = s.system || {};
+    const eng = s.engine_status || {};
+    document.getElementById("pillGpu").textContent = sys.cuda_available
+      ? `GPU: ${sys.gpu_name || "CUDA"}`
+      : "GPU: CPU Mode";
+    document.getElementById("pillVram").textContent = sys.cuda_available
+      ? `VRAM: ${sys.vram_used_mb} / ${sys.vram_total_mb} MB`
+      : "VRAM: N/A";
+    document.getElementById("pillRam").textContent = `RAM: ${sys.ram_used_mb || 0} / ${sys.ram_total_mb || 0} MB`;
+    document.getElementById("pillEngine").textContent = eng.active_engine
+      ? `Model: ${eng.active_engine} (${eng.active_health?.backend || ""})`
+      : "Model: Chưa tải";
+    updateQueueUI(s.queue);
+  } catch (e) {
+    // ignore polling hiccup
+  }
+}
+
+function updateQueueUI(q) {
+  if (!q) return;
+  const pct = q.total > 0 ? Math.round(((q.completed + q.failed) / q.total) * 100) : 0;
+  document.getElementById("queueProgressBar").style.width = `${pct}%`;
+  if (q.running) {
+    document.getElementById("queueStatsText").textContent =
+      `Đang chạy (${q.completed}/${q.total}, lỗi ${q.failed}) • Câu: ${q.current_sentence_id || "..."} • Còn ~${q.eta_sec}s`;
+  } else if (q.total > 0) {
+    document.getElementById("queueStatsText").textContent =
+      `Hoàn tất: ${q.completed}/${q.total}, lỗi: ${q.failed} (${q.elapsed_sec}s)`;
+  }
+}
+
+async function loadVoices() {
+  const [cloned, presets] = await Promise.all([
+    api("/api/voices"),
+    api("/api/engines/vieneu_v3turbo/presets"),
+  ]);
+  state.voices = cloned;
+  state.presets = presets;
+
+  const sel = document.getElementById("activeVoiceSelect");
+  sel.innerHTML = "";
+  for (const v of cloned) {
+    const opt = document.createElement("option");
+    opt.value = v.voice_id;
+    opt.textContent = `🎙️ [Clone] ${v.voice_name}`;
+    sel.appendChild(opt);
+  }
+  for (const p of presets) {
+    const opt = document.createElement("option");
+    opt.value = p.voice_id;
+    opt.textContent = `⭐ ${p.label || p.voice_id}`;
+    sel.appendChild(opt);
+  }
+
+  const list = document.getElementById("voiceList");
+  list.innerHTML = "";
+  if (cloned.length === 0) {
+    list.innerHTML = `<div class="muted">Chưa có giọng clone tùy chỉnh. Có thể dùng giọng Preset hoặc tải file mẫu bên dưới.</div>`;
+  }
+  for (const v of cloned) {
+    const row = document.createElement("div");
+    row.className = "voice-item";
+    row.innerHTML = `
+      <span><b>${v.voice_name}</b> (${v.language})</span>
+      <span class="form-row">
+        <button class="btn btn-sm" onclick="previewVoice('${v.voice_id}')">Nghe</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteVoice('${v.voice_id}')">Xóa</button>
+      </span>`;
+    list.appendChild(row);
+  }
+}
+
+window.previewVoice = (vid) => {
+  const player = document.getElementById("mainAudioPlayer");
+  player.src = `/api/voices/${encodeURIComponent(vid)}/preview?t=${Date.now()}`;
+  player.play();
+};
+
+window.deleteVoice = async (vid) => {
+  await api(`/api/voices/${encodeURIComponent(vid)}`, { method: "DELETE" });
+  logMsg(`Đã xóa hồ sơ giọng: ${vid}`);
+  await loadVoices();
+};
+
+async function loadProjects() {
+  const list = await api("/api/projects");
+  const sel = document.getElementById("projectSelect");
+  sel.innerHTML = "";
+  for (const p of list) {
+    const opt = document.createElement("option");
+    opt.value = p.project_id;
+    opt.textContent = `${p.project_name} (${p.sentences?.length || 0} câu)`;
+    sel.appendChild(opt);
+  }
+  if (list.length > 0) {
+    const target = state.projectId && list.some((p) => p.project_id === state.projectId)
+      ? state.projectId
+      : list[0].project_id;
+    sel.value = target;
+    await openProject(target);
+  }
+}
+
+async function openProject(pid) {
+  state.projectId = pid;
+  state.project = await api(`/api/projects/${encodeURIComponent(pid)}`);
+  document.getElementById("scriptInput").value = state.project.script_with_emotions || "";
+  if (state.project.voice_id) {
+    document.getElementById("activeVoiceSelect").value = state.project.voice_id;
+  }
+  renderSentenceTable();
+  await previewScriptParse();
+  await refreshWaveform();
+}
+
+async function previewScriptParse() {
+  const text = document.getElementById("scriptInput").value;
+  const lineMode = document.getElementById("lineModeCheck").checked;
+  const res = await api("/api/script/preview-parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ script_with_emotions: text, line_mode: lineMode }),
+  });
+  document.getElementById("scriptStats").textContent =
+    `${res.total_sentences} câu • ${res.total_chars} ký tự • Thời lượng: ~${res.estimated_duration_sec}s (ước lượng)`;
+  document.getElementById("invalidTagsBadge").textContent =
+    res.invalid_tags?.length ? `Thẻ chưa hỗ trợ: ${res.invalid_tags.join(", ")}` : "";
+}
+
+function renderSentenceTable() {
+  const tbody = document.getElementById("sentenceTableBody");
+  tbody.innerHTML = "";
+  const sentences = state.project?.sentences || [];
+  for (const s of sentences) {
+    const tr = document.createElement("tr");
+    const stClass = `st-${s.status || "pending"}`;
+    const emoOpts = EMOTION_OPTIONS.map(
+      (e) => `<option value="${e}" ${s.emotion === e ? "selected" : ""}>${e}</option>`
+    ).join("");
+    tr.innerHTML = `
+      <td><input type="checkbox" class="sent-chk" data-id="${s.id}" ${state.selectedSentences.has(s.id) ? "checked" : ""} /></td>
+      <td>${s.index}</td>
+      <td><input type="text" value="${(s.original_text || "").replace(/"/g, "&quot;")}" onchange="updateSentence('${s.id}', {original_text: this.value})" style="min-width:260px;width:100%" /></td>
+      <td><select onchange="updateSentence('${s.id}', {emotion: this.value})">${emoOpts}</select></td>
+      <td><input type="number" step="0.05" min="0.5" max="2.0" value="${s.speed}" style="width:64px" onchange="updateSentence('${s.id}', {speed: parseFloat(this.value)})" /></td>
+      <td><input type="number" step="0.1" min="0" max="10" value="${s.pause_after}" style="width:64px" onchange="updateSentence('${s.id}', {pause_after: parseFloat(this.value)})" /></td>
+      <td class="muted">${(s.start || 0).toFixed(2)}–${(s.end || 0).toFixed(2)}s</td>
+      <td>${(s.duration || 0).toFixed(2)}s</td>
+      <td><span class="status-badge ${stClass}">${s.status}</span></td>
+      <td class="form-row">
+        <button class="btn btn-sm" onclick="playSentence('${s.id}')" ${s.audio_file ? "" : "disabled"}>▶</button>
+        <button class="btn btn-sm" onclick="regenSentence('${s.id}')">↻</button>
+        <button class="btn btn-sm" onclick="toggleLock('${s.id}', ${!s.locked})">${s.locked ? "🔒" : "🔓"}</button>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+  document.querySelectorAll(".sent-chk").forEach((el) => {
+    el.onchange = () => {
+      if (el.checked) state.selectedSentences.add(el.dataset.id);
+      else state.selectedSentences.delete(el.dataset.id);
+    };
+  });
+}
+
+window.updateSentence = async (sid, payload) => {
+  if (!state.projectId) return;
+  state.project = await api(`/api/projects/${encodeURIComponent(state.projectId)}/sentences/${encodeURIComponent(sid)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  renderSentenceTable();
+};
+
+window.playSentence = (sid) => {
+  const player = document.getElementById("mainAudioPlayer");
+  player.src = `/api/projects/${encodeURIComponent(state.projectId)}/segments/${encodeURIComponent(sid)}/audio?t=${Date.now()}`;
+  player.play();
+};
+
+window.regenSentence = async (sid) => {
+  await api("/api/queue/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      project_id: state.projectId,
+      sentence_ids: [sid],
+      force_regenerate: true,
+      release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
+    }),
+  });
+};
+
+window.toggleLock = async (sid, lockVal) => {
+  await window.updateSentence(sid, { locked: lockVal });
+};
+
+async function refreshWaveform() {
+  if (!state.projectId) return;
+  const wf = await api(`/api/projects/${encodeURIComponent(state.projectId)}/waveform?bins=280`);
+  const canvas = document.getElementById("waveformCanvas");
+  const zoom = parseFloat(document.getElementById("timelineZoom").value || "1");
+  canvas.width = Math.round(1100 * zoom);
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const peaks = wf.peaks || [];
+  if (peaks.length > 0) {
+    const mid = canvas.height / 2;
+    const barW = canvas.width / peaks.length;
+    ctx.fillStyle = "#34d399";
+    for (let i = 0; i < peaks.length; i++) {
+      const h = Math.max(2, peaks[i] * (canvas.height - 12));
+      ctx.fillRect(i * barW, mid - h / 2, Math.max(1, barW - 1), h);
+    }
+  } else {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("Chưa có narration.wav — hãy tạo các câu và bấm 'Ghép Audio & Xuất Tất cả'.", 16, 58);
+  }
+
+  const blocks = document.getElementById("timelineBlocks");
+  blocks.innerHTML = "";
+  const sentences = state.project?.sentences || [];
+  const totalDur = Math.max(0.1, sentences.reduce((acc, s) => acc + (s.duration || 0) + (s.pause_after || 0), 0));
+  for (const s of sentences) {
+    const wPct = Math.max(4, (((s.duration || 0.5) / totalDur) * 100));
+    const div = document.createElement("div");
+    div.className = "tl-seg";
+    div.style.flex = `0 0 ${wPct * zoom}%`;
+    div.title = `#${s.index} [${s.emotion}] (${(s.start || 0).toFixed(2)}s - ${(s.end || 0).toFixed(2)}s): ${s.original_text}`;
+    div.textContent = `#${s.index} ${s.original_text}`;
+    div.onclick = () => window.playSentence(s.id);
+    blocks.appendChild(div);
+  }
+}
+
+function connectWS() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws/progress`);
+  ws.onmessage = async (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "queue_progress") {
+      updateQueueUI(msg.data);
+      if (state.projectId) {
+        state.project = await api(`/api/projects/${encodeURIComponent(state.projectId)}`);
+        renderSentenceTable();
+      }
+      if (!msg.data.running && msg.data.completed > 0) {
+        await refreshSystemStatus();
+      }
+    }
+  };
+  ws.onclose = () => setTimeout(connectWS, 3000);
+  state.ws = ws;
+}
+
+function bindEvents() {
+  document.getElementById("btnRefreshProjects").onclick = loadProjects;
+  document.getElementById("projectSelect").onchange = (e) => openProject(e.target.value);
+
+  document.getElementById("btnCreateProject").onclick = async () => {
+    const name = document.getElementById("newProjectName").value.trim() || `Project ${Date.now()}`;
+    const engine = document.getElementById("newProjectEngine").value;
+    const voice = document.getElementById("activeVoiceSelect").value || "Xuân Vĩnh";
+    const proj = await api("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project_name: name, engine, voice_id: voice }),
+    });
+    state.projectId = proj.project_id;
+    logMsg(`Đã tạo project: ${proj.project_name}`);
+    await loadProjects();
+  };
+
+  document.getElementById("btnCloneVoice").onclick = async () => {
+    const name = document.getElementById("cloneVoiceName").value.trim();
+    const file = document.getElementById("cloneVoiceFile").files[0];
+    const consent = document.getElementById("cloneConsent").checked;
+    const transcript = document.getElementById("cloneTranscript").value.trim();
+    if (!name || !file) return alert("Vui lòng nhập tên và chọn file giọng mẫu.");
+    if (!consent) return alert("Bạn phải xác nhận quyền sử dụng giọng nói hợp pháp.");
+
+    const fd = new FormData();
+    fd.append("voice_name", name);
+    fd.append("consent_confirmed", "true");
+    fd.append("transcript", transcript);
+    fd.append("file", file);
+    const prof = await api("/api/voices/clone", { method: "POST", body: fd });
+    logMsg(`Đã tạo hồ sơ giọng clone: ${prof.voice_name}`);
+    await loadVoices();
+  };
+
+  document.getElementById("scriptInput").oninput = previewScriptParse;
+  document.getElementById("lineModeCheck").onchange = previewScriptParse;
+
+  document.getElementById("btnImportScript").onclick = () => document.getElementById("importScriptFile").click();
+  document.getElementById("importScriptFile").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    document.getElementById("scriptInput").value = await f.text();
+    await previewScriptParse();
+  };
+
+  document.getElementById("btnApplyScript").onclick = async () => {
+    if (!state.projectId) return alert("Hãy tạo hoặc chọn một project trước.");
+    const text = document.getElementById("scriptInput").value;
+    const lineMode = document.getElementById("lineModeCheck").checked;
+    state.project = await api(`/api/projects/${encodeURIComponent(state.projectId)}/script`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ script_with_emotions: text, line_mode: lineMode }),
+    });
+    logMsg(`Đã phân tích ${state.project.sentences.length} câu.`);
+    renderSentenceTable();
+    await refreshWaveform();
+  };
+
+  document.getElementById("btnGenAll").onclick = async () => {
+    if (!state.projectId) return;
+    await api("/api/queue/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: state.projectId,
+        release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
+      }),
+    });
+  };
+
+  document.getElementById("btnGenSelected").onclick = async () => {
+    if (!state.projectId || state.selectedSentences.size === 0) return alert("Chưa chọn câu nào.");
+    await api("/api/queue/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: state.projectId,
+        sentence_ids: Array.from(state.selectedSentences),
+        force_regenerate: true,
+        release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
+      }),
+    });
+  };
+
+  document.getElementById("btnRetryFailed").onclick = async () => {
+    if (!state.projectId) return;
+    await api("/api/queue/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: state.projectId,
+        only_failed_or_pending: true,
+        release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
+      }),
+    });
+  };
+
+  document.getElementById("btnPauseQueue").onclick = () => api("/api/queue/pause", { method: "POST" });
+  document.getElementById("btnResumeQueue").onclick = () => api("/api/queue/resume", { method: "POST" });
+  document.getElementById("btnCancelQueue").onclick = () => api("/api/queue/cancel", { method: "POST" });
+  document.getElementById("btnReleaseVram").onclick = async () => {
+    await api("/api/system/release-vram", { method: "POST" });
+    logMsg("Đã giải phóng model và VRAM.");
+    await refreshSystemStatus();
+  };
+
+  document.getElementById("btnExportAll").onclick = async () => {
+    if (!state.projectId) return;
+    try {
+      const res = await api(`/api/projects/${encodeURIComponent(state.projectId)}/export`, { method: "POST" });
+      logMsg(`Xuất thành công! Thời lượng: ${res.duration}s (${res.total_samples} samples).`);
+      const links = document.getElementById("exportLinks");
+      const files = [
+        "narration.wav", "narration.mp3", "timeline.json",
+        "timeline_simple.json", "subtitles.srt", "subtitles.vtt",
+      ];
+      links.innerHTML = files
+        .map((f) => `<a href="/api/projects/${encodeURIComponent(state.projectId)}/download/${f}" download>${f}</a>`)
+        .join("");
+      const player = document.getElementById("mainAudioPlayer");
+      player.src = `/api/projects/${encodeURIComponent(state.projectId)}/narration.wav?t=${Date.now()}`;
+      await refreshWaveform();
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  document.getElementById("timelineZoom").oninput = refreshWaveform;
+  document.getElementById("chkSelectAll").onchange = (e) => {
+    const checked = e.target.checked;
+    state.selectedSentences.clear();
+    if (checked && state.project?.sentences) {
+      state.project.sentences.forEach((s) => state.selectedSentences.add(s.id));
+    }
+    renderSentenceTable();
+  };
+}
+
+(async function init() {
+  renderTagToolbar();
+  bindEvents();
+  await loadVoices();
+  await loadProjects();
+  await refreshSystemStatus();
+  connectWS();
+  setInterval(refreshSystemStatus, 4000);
+})();
