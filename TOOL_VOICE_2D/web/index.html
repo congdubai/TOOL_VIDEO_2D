@@ -33,9 +33,15 @@
         <div class="form-col">
           <input type="text" id="newProjectName" placeholder="Tên dự án mới (VD: Caffeine Explainer)" />
           <div class="form-row">
+            <select id="newProjectLanguage">
+              <option value="vi">Tiếng Việt (vi)</option>
+              <option value="en-US">English US (en-US)</option>
+              <option value="en-GB">English UK (en-GB)</option>
+            </select>
             <select id="newProjectEngine">
-              <option value="vieneu_v3turbo">VieNeu-TTS v3 Turbo (48kHz GPU/CPU)</option>
-              <option value="vieneu_v3nano">VieNeu-TTS v3 Nano (24kHz CPU)</option>
+              <option value="vieneu_v3turbo">VieNeu-TTS v3 Turbo (Tiếng Việt / Clone)</option>
+              <option value="kokoro_en">Kokoro-82M (English US & UK bản xứ)</option>
+              <option value="vieneu_v3nano">VieNeu-TTS v3 Nano (CPU nhẹ)</option>
             </select>
             <button class="btn btn-primary btn-sm" id="btnCreateProject">Tạo mới</button>
           </div>
@@ -109,6 +115,9 @@
         <div class="card-header">
           <h2>6. Điều khiển Tạo giọng & 7. Xuất File</h2>
           <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkContextMode" /> Context Mode (cụm câu + forced alignment)
+            </label>
             <label class="checkbox-label">
               <input type="checkbox" id="chkReleaseAfter" /> Giải phóng VRAM khi xong
             </label>

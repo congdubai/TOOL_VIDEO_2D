@@ -109,6 +109,8 @@ class QueueStartReq(BaseModel):
     device: str = "auto"
     allow_cpu_fallback: bool = False
     release_vram_on_done: bool = False
+    context_mode: bool = False
+    context_group_size: int = 3
 
 
 class PronunciationReq(BaseModel):
@@ -160,7 +162,10 @@ def api_load_engine(engine_id: str = "vieneu_v3turbo", device: str = "auto") -> 
 @app.get("/api/engines/{engine_id}/presets")
 def api_engine_presets(engine_id: str) -> List[Dict[str, Any]]:
     eng = engine_manager.get_engine(engine_id)
-    if not eng.is_loaded():
+    if engine_id == "kokoro_en" or not eng.is_loaded():
+        presets = eng.list_preset_voices()
+        if presets:
+            return presets
         return [
             {"voice_id": "Xuân Vĩnh", "label": "Xuân Vĩnh [Preset]", "engine": engine_id},
             {"voice_id": "Hải Đăng", "label": "Hải Đăng [Preset]", "engine": engine_id},
@@ -392,6 +397,8 @@ def api_queue_start(req: QueueStartReq) -> Dict[str, Any]:
             device=req.device,
             allow_cpu_fallback=req.allow_cpu_fallback,
             release_vram_on_done=req.release_vram_on_done,
+            context_mode=req.context_mode,
+            context_group_size=req.context_group_size,
         )
         return {"job_id": job_id, "state": generation_queue.state.to_dict()}
     except Exception as exc:

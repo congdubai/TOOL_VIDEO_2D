@@ -1,4 +1,4 @@
-"""Sample-Based Timeline Engine: tính timeline bằng số audio samples thực tế."""
+"""Sample-Based Timeline Engine: tính timeline bằng số audio samples thực tế với metadata trung thực."""
 from __future__ import annotations
 
 import json
@@ -13,16 +13,13 @@ def build_sample_timeline(
     language: str,
     voice_id: str,
     engine: str,
+    model_name: str = "",
+    model_version: str = "",
     audio_file: str,
     sample_rate: int,
     sentence_entries: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Xây dựng timeline JSON hoàn toàn từ số samples thực tế của từng segment WAV.
-
-    `sentence_entries` cần có:
-      - `id`, `index`, `original_text`, `spoken_text`, `emotion`, `style`, `speed`,
-        `audio_file` (đường dẫn tương đối), `start_sample`, `end_sample`, `pause_samples`.
-    """
+    """Xây dựng timeline JSON hoàn toàn từ số samples thực tế của từng segment WAV."""
     segments: List[Dict[str, Any]] = []
     total_samples = 0
     pause_counter = 0
@@ -39,6 +36,13 @@ def build_sample_timeline(
         start_sec = round(start_sample / sample_rate, 6)
         end_sec = round(end_sample / sample_rate, 6)
 
+        req_emo = item.get("requested_emotion", item.get("emotion", "neutral"))
+        app_emo = item.get("applied_emotion", "neutral")
+        emo_method = item.get("emotion_method", "none")
+        req_spd = float(item.get("requested_speed", item.get("speed", 1.0)))
+        app_spd = float(item.get("applied_speed", req_spd))
+        spd_method = item.get("speed_method", "none")
+
         segments.append(
             {
                 "id": item["id"],
@@ -46,9 +50,19 @@ def build_sample_timeline(
                 "type": "speech",
                 "text": item["original_text"],
                 "spoken_text": item["spoken_text"],
-                "emotion": item.get("emotion", "neutral"),
+                "model_name": item.get("model_name") or model_name or engine,
+                "model_version": item.get("model_version") or model_version,
+                "language": item.get("language") or language,
+                "emotion": req_emo,
+                "requested_emotion": req_emo,
+                "applied_emotion": app_emo,
+                "emotion_method": emo_method,
                 "style": item.get("style", "narrator"),
-                "speed": float(item.get("speed", 1.0)),
+                "speed": app_spd,
+                "requested_speed": req_spd,
+                "applied_speed": app_spd,
+                "speed_method": spd_method,
+                "warnings": list(item.get("warnings") or []),
                 "start_sample": start_sample,
                 "end_sample": end_sample,
                 "start": start_sec,
@@ -84,6 +98,8 @@ def build_sample_timeline(
         "language": language,
         "voice_id": voice_id,
         "engine": engine,
+        "model_name": model_name or engine,
+        "model_version": model_version,
         "audio_file": audio_file,
         "sample_rate": int(sample_rate),
         "channels": 1,
@@ -96,7 +112,7 @@ def build_sample_timeline(
 
 
 def build_simple_timeline(full_timeline: Dict[str, Any]) -> Dict[str, Any]:
-    """Tạo phiên bản timeline_simple.json gọn nhẹ cho AI đạo diễn hình ảnh TOOL_VIDEO_2D."""
+    """Tạo phiên bản timeline_simple.json đầy đủ speed/emotion thực tế và gọn nhẹ cho AI."""
     speech_only = [
         {
             "id": seg["id"],
@@ -105,7 +121,13 @@ def build_simple_timeline(full_timeline: Dict[str, Any]) -> Dict[str, Any]:
             "start": seg["start"],
             "end": seg["end"],
             "duration": seg["duration"],
-            "emotion": seg.get("emotion", "neutral"),
+            "requested_emotion": seg.get("requested_emotion", "neutral"),
+            "applied_emotion": seg.get("applied_emotion", "neutral"),
+            "emotion_method": seg.get("emotion_method", "none"),
+            "requested_speed": seg.get("requested_speed", 1.0),
+            "applied_speed": seg.get("applied_speed", 1.0),
+            "speed_method": seg.get("speed_method", "none"),
+            "warnings": seg.get("warnings", []),
         }
         for seg in full_timeline.get("segments", [])
         if seg.get("type") == "speech"
@@ -114,6 +136,10 @@ def build_simple_timeline(full_timeline: Dict[str, Any]) -> Dict[str, Any]:
         "schema_version": full_timeline.get("schema_version", "1.0"),
         "project_id": full_timeline.get("project_id"),
         "project_name": full_timeline.get("project_name"),
+        "language": full_timeline.get("language", "vi"),
+        "engine": full_timeline.get("engine"),
+        "model_name": full_timeline.get("model_name"),
+        "model_version": full_timeline.get("model_version"),
         "duration": full_timeline.get("duration", 0.0),
         "sentences": speech_only,
     }
@@ -135,4 +161,3 @@ def save_timeline_files(
         json.dumps(build_simple_timeline(full_timeline), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-

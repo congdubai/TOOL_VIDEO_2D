@@ -91,10 +91,10 @@ function updateQueueUI(q) {
   }
 }
 
-async function loadVoices() {
+async function loadVoices(engineId = "vieneu_v3turbo") {
   const [cloned, presets] = await Promise.all([
     api("/api/voices"),
-    api("/api/engines/vieneu_v3turbo/presets"),
+    api(`/api/engines/${encodeURIComponent(engineId)}/presets`),
   ]);
   state.voices = cloned;
   state.presets = presets;
@@ -321,14 +321,29 @@ function bindEvents() {
   document.getElementById("btnRefreshProjects").onclick = loadProjects;
   document.getElementById("projectSelect").onchange = (e) => openProject(e.target.value);
 
+  document.getElementById("newProjectLanguage").onchange = async (e) => {
+    const lang = e.target.value;
+    const engSel = document.getElementById("newProjectEngine");
+    if (lang.startsWith("en")) {
+      engSel.value = "kokoro_en";
+    } else {
+      engSel.value = "vieneu_v3turbo";
+    }
+    await loadVoices(engSel.value);
+  };
+  document.getElementById("newProjectEngine").onchange = async (e) => {
+    await loadVoices(e.target.value);
+  };
+
   document.getElementById("btnCreateProject").onclick = async () => {
     const name = document.getElementById("newProjectName").value.trim() || `Project ${Date.now()}`;
+    const language = document.getElementById("newProjectLanguage").value || "vi";
     const engine = document.getElementById("newProjectEngine").value;
-    const voice = document.getElementById("activeVoiceSelect").value || "Xuân Vĩnh";
+    const voice = document.getElementById("activeVoiceSelect").value || (language.startsWith("en") ? "af_heart" : "Xuân Vĩnh");
     const proj = await api("/api/projects", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ project_name: name, engine, voice_id: voice }),
+      body: JSON.stringify({ project_name: name, language, engine, voice_id: voice }),
     });
     state.projectId = proj.project_id;
     logMsg(`Đã tạo project: ${proj.project_name}`);
@@ -385,6 +400,7 @@ function bindEvents() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         project_id: state.projectId,
+        context_mode: document.getElementById("chkContextMode").checked,
         release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
       }),
     });

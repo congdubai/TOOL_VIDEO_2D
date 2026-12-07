@@ -61,7 +61,15 @@ class SentenceItem:
     pause_after: float = DEFAULT_SENTENCE_PAUSE_SEC
     nonverbal_tags: List[str] = field(default_factory=list)
     engine: str = "vieneu_v3turbo"
+    model_name: str = "VieNeu-TTS v3 Turbo (48kHz)"
     model_version: str = "v3-turbo"
+    language: str = "vi"
+    requested_emotion: str = "neutral"
+    applied_emotion: str = "neutral"
+    emotion_method: str = "none"
+    requested_speed: float = 1.0
+    applied_speed: float = 1.0
+    speed_method: str = "none"
     seed: Optional[int] = None
     audio_file: Optional[str] = None
     samples: int = 0
@@ -90,7 +98,15 @@ class SentenceItem:
             "pause_after": self.pause_after,
             "nonverbal_tags": list(self.nonverbal_tags),
             "engine": self.engine,
+            "model_name": self.model_name,
             "model_version": self.model_version,
+            "language": self.language,
+            "requested_emotion": self.requested_emotion,
+            "applied_emotion": self.applied_emotion,
+            "emotion_method": self.emotion_method,
+            "requested_speed": self.requested_speed,
+            "applied_speed": self.applied_speed,
+            "speed_method": self.speed_method,
             "seed": self.seed,
             "audio_file": self.audio_file,
             "samples": self.samples,
@@ -121,7 +137,15 @@ class SentenceItem:
             pause_after=float(d.get("pause_after", DEFAULT_SENTENCE_PAUSE_SEC)),
             nonverbal_tags=list(d.get("nonverbal_tags") or []),
             engine=d.get("engine", "vieneu_v3turbo"),
+            model_name=d.get("model_name", d.get("engine", "vieneu_v3turbo")),
             model_version=d.get("model_version", "v3-turbo"),
+            language=d.get("language", "vi"),
+            requested_emotion=d.get("requested_emotion", d.get("emotion", "neutral")),
+            applied_emotion=d.get("applied_emotion", "neutral"),
+            emotion_method=d.get("emotion_method", "none"),
+            requested_speed=float(d.get("requested_speed", d.get("speed", 1.0))),
+            applied_speed=float(d.get("applied_speed", d.get("speed", 1.0))),
+            speed_method=d.get("speed_method", "none"),
             seed=d.get("seed"),
             audio_file=d.get("audio_file"),
             samples=int(d.get("samples", 0)),
@@ -245,7 +269,8 @@ class ProjectManager:
         line_mode: bool = True,
         pronunciation_dict: Optional[PronunciationDictionary] = None,
     ) -> Dict[str, Any]:
-        pdict = pronunciation_dict or PronunciationDictionary()
+        lang = project_data.get("language", "vi")
+        pdict = pronunciation_dict or PronunciationDictionary(language=lang)
         audio_cfg = project_data.get("audio_settings", {})
         parsed = parse_script(
             script_with_emotions,
@@ -262,7 +287,7 @@ class ProjectManager:
 
         for ps in parsed.sentences:
             prev = existing_by_id.get(ps.id)
-            spoken = normalize_for_speech(ps.clean_text, pdict)
+            spoken = normalize_for_speech(ps.clean_text, pdict, language=lang)
             if (
                 prev
                 and prev.get("locked")
@@ -287,6 +312,9 @@ class ProjectManager:
                 nonverbal_tags=ps.nonverbal_tags,
                 engine=engine,
                 model_version=model_ver,
+                language=lang,
+                requested_emotion=ps.emotion,
+                requested_speed=ps.speed,
                 warnings=ps.warnings,
             )
             new_sentences.append(item.to_dict())
@@ -298,7 +326,8 @@ class ProjectManager:
 
     def update_sentence(self, project_id: str, sentence_id: str, updates: Dict[str, Any]) -> Dict[str, Any]:
         proj = self.load_project(project_id)
-        pdict = PronunciationDictionary()
+        lang = proj.get("language", "vi")
+        pdict = PronunciationDictionary(language=lang)
         found = False
         for s in proj.get("sentences", []):
             if s["id"] == sentence_id:
@@ -314,7 +343,7 @@ class ProjectManager:
                         s[k] = updates[k]
                 if "original_text" in updates and updates["original_text"] is not None:
                     s["original_text"] = str(updates["original_text"]).strip()
-                    s["spoken_text"] = normalize_for_speech(s["original_text"], pdict)
+                    s["spoken_text"] = normalize_for_speech(s["original_text"], pdict, language=lang)
                     if not s.get("locked"):
                         s["status"] = "pending"
                 if "spoken_text" in updates and updates["spoken_text"] is not None:
@@ -409,9 +438,19 @@ class ProjectManager:
                     "index": s["index"],
                     "original_text": s["original_text"],
                     "spoken_text": s["spoken_text"],
+                    "model_name": s.get("model_name", proj.get("engine")),
+                    "model_version": s.get("model_version", proj.get("model_version")),
+                    "language": s.get("language", proj.get("language", "vi")),
                     "emotion": s.get("emotion", "neutral"),
+                    "requested_emotion": s.get("requested_emotion", s.get("emotion", "neutral")),
+                    "applied_emotion": s.get("applied_emotion", "neutral"),
+                    "emotion_method": s.get("emotion_method", "none"),
                     "style": s.get("style", "narrator"),
-                    "speed": s.get("speed", 1.0),
+                    "speed": s.get("applied_speed", s.get("speed", 1.0)),
+                    "requested_speed": s.get("requested_speed", s.get("speed", 1.0)),
+                    "applied_speed": s.get("applied_speed", s.get("speed", 1.0)),
+                    "speed_method": s.get("speed_method", "none"),
+                    "warnings": s.get("warnings", []),
                     "audio_file": rel,
                     "start_sample": s["start_sample"],
                     "end_sample": s["end_sample"],
@@ -479,9 +518,19 @@ class ProjectManager:
                     "index": s["index"],
                     "original_text": s["original_text"],
                     "spoken_text": s["spoken_text"],
+                    "model_name": s.get("model_name", proj.get("engine")),
+                    "model_version": s.get("model_version", proj.get("model_version")),
+                    "language": s.get("language", proj.get("language", "vi")),
                     "emotion": s.get("emotion", "neutral"),
+                    "requested_emotion": s.get("requested_emotion", s.get("emotion", "neutral")),
+                    "applied_emotion": s.get("applied_emotion", "neutral"),
+                    "emotion_method": s.get("emotion_method", "none"),
                     "style": s.get("style", "narrator"),
-                    "speed": s.get("speed", 1.0),
+                    "speed": s.get("applied_speed", s.get("speed", 1.0)),
+                    "requested_speed": s.get("requested_speed", s.get("speed", 1.0)),
+                    "applied_speed": s.get("applied_speed", s.get("speed", 1.0)),
+                    "speed_method": s.get("speed_method", "none"),
+                    "warnings": s.get("warnings", []),
                     "audio_file": f"segments/{s['id']}.wav",
                     "start_sample": rec["start_sample"],
                     "end_sample": rec["end_sample"],

@@ -1,4 +1,4 @@
-"""Chuẩn hóa văn bản tiếng Việt phục vụ phát âm (giữ nguyên original_text)."""
+"""Chuẩn hóa văn bản phục vụ phát âm cho cả Tiếng Việt (vi) và Tiếng Anh (en)."""
 from __future__ import annotations
 
 import re
@@ -24,6 +24,26 @@ _UNIT_MAP = {
     "hz": "héc",
     "khz": "ki-lô-héc",
     "fps": "khung hình trên giây",
+}
+
+_EN_UNIT_MAP = {
+    "mg": "milligrams",
+    "g": "grams",
+    "kg": "kilograms",
+    "ml": "milliliters",
+    "l": "liters",
+    "km": "kilometers",
+    "m": "meters",
+    "cm": "centimeters",
+    "mm": "millimeters",
+    "h": "hours",
+    "hr": "hours",
+    "hrs": "hours",
+    "gb": "gigabytes",
+    "mb": "megabytes",
+    "hz": "hertz",
+    "khz": "kilohertz",
+    "fps": "frames per second",
 }
 
 
@@ -103,23 +123,54 @@ def number_str_to_vietnamese(num_str: str) -> str:
     return int_to_vietnamese(int(digits_only))
 
 
-def normalize_for_speech(
+def _normalize_english(
     original_text: str,
     pronunciation_dict: Optional[PronunciationDictionary] = None,
 ) -> str:
-    """Chuyển đổi original_text thành spoken_text để model phát âm chuẩn, không sửa original_text."""
+    text = original_text.strip()
+    if not text:
+        return ""
+
+    # 1. Currency: $50 -> 50 dollars
+    text = re.sub(r"\$(\d+(?:[.,]\d+)?)", r"\1 dollars", text)
+    # 2. Percent: 30% -> 30 percent
+    text = re.sub(r"\b(\d+(?:[.,]\d+)?)\s*%", r"\1 percent", text)
+    # 3. Units: 500mg -> 500 milligrams
+    unit_regex = "|".join(sorted(_EN_UNIT_MAP.keys(), key=len, reverse=True))
+    text = re.sub(
+        rf"\b(\d+(?:[.,]\d+)?)\s*({unit_regex})\b",
+        lambda m: f"{m.group(1)} {_EN_UNIT_MAP[m.group(2).lower()]}",
+        text,
+        flags=re.IGNORECASE,
+    )
+    # 4. Ranges: 5-30 -> 5 to 30
+    text = re.sub(r"\b(\d+)\s*[–-]\s*(\d+)\b", r"\1 to \2", text)
+
+    if pronunciation_dict is not None:
+        text = pronunciation_dict.apply(text)
+
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
+def normalize_for_speech(
+    original_text: str,
+    pronunciation_dict: Optional[PronunciationDictionary] = None,
+    language: str = "vi",
+) -> str:
+    """Chuyển đổi original_text thành spoken_text theo ngôn ngữ, không sửa original_text."""
+    if str(language).lower().startswith("en"):
+        return _normalize_english(original_text, pronunciation_dict=pronunciation_dict)
+
     text = (original_text or "").strip()
     if not text:
         return ""
 
-    # 1. Ngày tháng: dd/mm/yyyy hoặc dd-mm-yyyy
     def _repl_date(m: re.Match[str]) -> str:
         d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
         return f"ngày {int_to_vietnamese(d)} tháng {int_to_vietnamese(mo)} năm {int_to_vietnamese(y)}"
 
     text = re.sub(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", _repl_date, text)
 
-    # 2. Giờ: 14:30 -> mười bốn giờ ba mươi phút
     def _repl_time(m: re.Match[str]) -> str:
         h, mi = int(m.group(1)), int(m.group(2))
         if mi == 0:
@@ -128,7 +179,6 @@ def normalize_for_speech(
 
     text = re.sub(r"\b(\d{1,2}):(\d{2})\b", _repl_time, text)
 
-    # 3. Tiền tệ: $50, 100.000đ, 50000 VND
     text = re.sub(
         r"\$(\d+(?:[.,]\d+)?)",
         lambda m: f"{number_str_to_vietnamese(m.group(1))} đô la",
@@ -141,14 +191,12 @@ def normalize_for_speech(
         flags=re.IGNORECASE,
     )
 
-    # 4. Phần trăm: 30%, 3,5%
     text = re.sub(
         r"\b(\d+(?:[.,]\d+)?)\s*%",
         lambda m: f"{number_str_to_vietnamese(m.group(1))} phần trăm",
         text,
     )
 
-    # 5. Số + đơn vị đo: 500mg, 24h, 3,5kg
     unit_regex = "|".join(sorted(_UNIT_MAP.keys(), key=len, reverse=True))
     text = re.sub(
         rf"\b(\d+(?:[.,]\d+)?)\s*({unit_regex})\b",
@@ -157,23 +205,19 @@ def normalize_for_speech(
         flags=re.IGNORECASE,
     )
 
-    # 6. Khoảng số: 5–30 -> năm đến ba mươi
     text = re.sub(
         r"\b(\d+)\s*[–-]\s*(\d+)\b",
         lambda m: f"{int_to_vietnamese(int(m.group(1)))} đến {int_to_vietnamese(int(m.group(2)))}",
         text,
     )
 
-    # 7. Số đơn lẻ còn lại
     text = re.sub(
         r"\b(\d+(?:[.,]\d+)*)\b",
         lambda m: number_str_to_vietnamese(m.group(1)),
         text,
     )
 
-    # 8. Từ điển phát âm thuật ngữ
     if pronunciation_dict is not None:
         text = pronunciation_dict.apply(text)
 
     return re.sub(r"\s{2,}", " ", text).strip()
-

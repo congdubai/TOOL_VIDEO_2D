@@ -1,4 +1,4 @@
-"""Từ điển phát âm tùy chỉnh cho thuật ngữ khoa học, công nghệ và từ tiếng Anh."""
+"""Từ điển phát âm tùy chỉnh hỗ trợ riêng tiếng Việt (vi) và tiếng Anh (en)."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,7 @@ from typing import Dict
 from voice_config import BASE_DIR
 
 DEFAULT_PRONUNCIATION_PATH = BASE_DIR / "pronunciation.json"
+DEFAULT_EN_PRONUNCIATION_PATH = BASE_DIR / "en_pronunciation.json"
 
 DEFAULT_PRONUNCIATION_DICT: Dict[str, str] = {
     "Caffeine": "ca-phê-in",
@@ -30,13 +31,36 @@ DEFAULT_PRONUNCIATION_DICT: Dict[str, str] = {
     "WAV": "uây",
 }
 
+# Từ điển phát âm tiếng Anh: chuẩn hóa viết tắt/thuật ngữ để English G2P đọc tự nhiên,
+# giữ nguyên các từ tiếng Anh chuẩn (smartphone, dopamine, cognitive, attention, notification, technology, humanity).
+DEFAULT_EN_PRONUNCIATION_DICT: Dict[str, str] = {
+    "AI": "A I",
+    "GPU": "G P U",
+    "CPU": "C P U",
+    "VRAM": "V RAM",
+    "RTX": "R T X",
+    "ADHD": "A D H D",
+    "REM": "R E M",
+    "Wi-Fi": "Wi Fi",
+    "e.g.": "for example",
+    "i.e.": "that is",
+    "etc.": "et cetera",
+    "vs.": "versus",
+}
+
 
 class PronunciationDictionary:
-    """Quản lý và áp dụng từ điển phát âm."""
+    """Quản lý và áp dụng từ điển phát âm theo ngôn ngữ."""
 
-    def __init__(self, path: Path = DEFAULT_PRONUNCIATION_PATH) -> None:
-        self.path = Path(path)
-        self.entries: Dict[str, str] = dict(DEFAULT_PRONUNCIATION_DICT)
+    def __init__(self, path: Path = DEFAULT_PRONUNCIATION_PATH, language: str = "vi") -> None:
+        self.language = "en" if str(language).lower().startswith("en") else "vi"
+        if path == DEFAULT_PRONUNCIATION_PATH and self.language == "en":
+            self.path = DEFAULT_EN_PRONUNCIATION_PATH
+        else:
+            self.path = Path(path)
+
+        defaults = DEFAULT_EN_PRONUNCIATION_DICT if self.language == "en" else DEFAULT_PRONUNCIATION_DICT
+        self.entries: Dict[str, str] = dict(defaults)
         if self.path.exists():
             self.load()
         else:
@@ -72,4 +96,3 @@ class PronunciationDictionary:
             pattern = re.compile(rf"(?<!\w){re.escape(term)}(?!\w)")
             result = pattern.sub(spoken, result)
         return result
-

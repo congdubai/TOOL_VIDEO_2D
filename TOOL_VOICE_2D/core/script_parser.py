@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from voice_config import DEFAULT_PARAGRAPH_PAUSE_SEC, DEFAULT_SENTENCE_PAUSE_SEC
+from core.smart_pause import compute_smart_pause
 
 EMOTION_TAGS = {
     "neutral", "happy", "sad", "angry", "excited", "surprised", "curious",
@@ -273,19 +274,20 @@ def parse_script(
             sentence_idx += 1
             is_last_in_para = u_idx == len(units) - 1
             is_last_para = p_idx == len(paragraphs) - 1
+            is_last_overall = is_last_in_para and is_last_para
+            # Chỉ coi là chuyển đoạn (topic transition) khi đoạn có từ 2 câu trở lên,
+            # tránh lỗi nghỉ cố định 0.6s sau mọi câu khi AI xuống dòng kép mỗi câu.
+            is_topic_shift = bool(is_last_in_para and not is_last_para and len(units) >= 2)
 
-            if explicit_pause_after is not None:
-                pause_after = explicit_pause_after
-                pause_explicit = True
-            elif is_last_in_para and not is_last_para:
-                pause_after = default_paragraph_pause
-                pause_explicit = False
-            elif is_last_in_para and is_last_para:
-                pause_after = 0.0
-                pause_explicit = False
-            else:
-                pause_after = default_sentence_pause
-                pause_explicit = False
+            pause_after = compute_smart_pause(
+                text=clean_text,
+                emotion=current_emotion,
+                style=current_style,
+                is_topic_transition=is_topic_shift,
+                is_last_sentence=is_last_overall,
+                explicit_pause=explicit_pause_after,
+            )
+            pause_explicit = explicit_pause_after is not None
 
             sent = ParsedSentence(
                 id=f"sentence_{sentence_idx:03d}",
@@ -308,5 +310,7 @@ def parse_script(
             parsed.total_chars += len(clean_text)
             parsed.warnings.extend(unit_warnings)
             pending_pause_before = 0.0
+            if current_style == "emphasis":
+                current_style = "narrator"
 
     return parsed

@@ -1,0 +1,72 @@
+"""Smart Pause System: tính khoảng nghỉ tự nhiên theo dấu câu, ngữ cảnh và thẻ điều khiển."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class SmartPauseConfig:
+    """Cấu hình dải khoảng nghỉ thử nghiệm (giây)."""
+
+    clause_pause_sec: float = 0.16
+    normal_sentence_min_sec: float = 0.18
+    normal_sentence_max_sec: float = 0.28
+    question_pause_sec: float = 0.30
+    dramatic_pause_sec: float = 0.36
+    topic_transition_sec: float = 0.50
+
+
+def compute_smart_pause(
+    *,
+    text: str,
+    emotion: str = "neutral",
+    style: str = "narrator",
+    is_topic_transition: bool = False,
+    is_last_sentence: bool = False,
+    explicit_pause: Optional[float] = None,
+    config: Optional[SmartPauseConfig] = None,
+) -> float:
+    """Tính khoảng nghỉ sau câu (giây), bỏ cơ chế cố định 0.6s sau mọi câu."""
+    if explicit_pause is not None:
+        return round(max(0.0, min(10.0, float(explicit_pause))), 3)
+
+    if is_last_sentence:
+        return 0.0
+
+    cfg = config or SmartPauseConfig()
+    clean = (text or "").strip()
+    if not clean:
+        return cfg.normal_sentence_min_sec
+
+    if is_topic_transition:
+        return round(cfg.topic_transition_sec, 3)
+
+    last_char = clean[-1]
+    emo = (emotion or "neutral").strip().lower()
+    st = (style or "narrator").strip().lower()
+
+    if last_char in (",", ";", ":"):
+        base = cfg.clause_pause_sec
+    elif last_char in ("?", "!"):
+        base = cfg.question_pause_sec
+    elif clean.endswith("...") or last_char == "…":
+        base = cfg.dramatic_pause_sec
+    else:
+        word_count = len(clean.split())
+        if word_count <= 8:
+            base = cfg.normal_sentence_min_sec
+        elif word_count >= 20:
+            base = cfg.normal_sentence_max_sec
+        else:
+            base = 0.22
+
+    if emo in ("dramatic", "mysterious", "worried") or st == "emphasis":
+        base = max(base, cfg.dramatic_pause_sec)
+    elif emo in ("excited", "angry", "fast"):
+        base = max(0.15, base - 0.04)
+    elif emo in ("calm", "sad", "gentle"):
+        base = min(0.35, base + 0.04)
+
+    return round(base, 3)
+

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from core.gpu_manager import get_system_status, is_oom_error, release_cuda_memory
 from engines.base_engine import BaseTTSEngine, SynthesisResult
+from engines.kokoro_engine import KokoroTTSEngine
 from engines.vieneu_engine import VieNeuTTSEngine
 
 logger = logging.getLogger("TOOL_VOICE_2D.EngineManager")
@@ -20,6 +21,7 @@ class EngineManager:
         self._engines: Dict[str, BaseTTSEngine] = {
             "vieneu_v3turbo": VieNeuTTSEngine(mode="v3turbo"),
             "vieneu_v3nano": VieNeuTTSEngine(mode="v3nano"),
+            "kokoro_en": KokoroTTSEngine(),
         }
         self._active_engine_id: Optional[str] = None
         self._active_device: str = "auto"
