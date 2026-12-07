@@ -13,6 +13,18 @@
 - **Khớp gắn đồ (`attach.anchor`)**: `r_hand`, `l_hand`, `head`, `hip`, `torso`, `foot`.
 
 ## 2. Nhân vật phụ (`npc_*`)
-- Đặt `"id": "npc_friend"`, `"npc_doctor"`, `"npc_student"`, ...
-- Hỗ trợ tùy chỉnh `"shirt_color": "#10b981"` (mặc định `#64748b`), cùng toàn bộ `pose`, `expression`, `facing`, `scale`, `attach`.
+- **Tách biệt hoàn toàn với HERO**: NPC không dùng mái tóc đặc trưng, má hồng hay giày đế trắng của `main_character`.
+- **Preset NPC có sẵn**:
+  - `npc_adult_male_01` (tóc ngắn, áo xanh ngọc)
+  - `npc_adult_female_01` (tóc bob, áo đỏ hồng)
+  - `npc_child_01` (trẻ em thấp hơn, áo vàng)
+  - `npc_elderly_01` (tóc bạc hai bên, đeo kính, áo xanh ô-liu)
+  - `npc_commuter`, `npc_student`, `npc_friend`, `npc_doctor`
+- **Tùy chỉnh NPC (`npc_config` hoặc đặt trực tiếp trên character)**:
+  - `hair_style`: `"none"` | `"short_crop"` | `"parted"` | `"bob"` | `"bun"` | `"bald_ring"`
+  - `hair_color`, `shirt_color`, `glasses` (`true`/`false`), `cheeks` (mặc định `false`), `height_scale`, `age_group`.
+
+## 3. Phụ đề (`subtitle_settings` & `audio_timeline`)
+- **Thứ tự ưu tiên nguồn phụ đề**: `scene.subtitle` → `subtitles` (mảng `{start, end, text}`) → `subtitle_file` (`.srt`/`.vtt`) → `audio_timeline` (`timeline.json` / `timeline_simple.json` từ `TOOL_VOICE_2D`).
+- **Mặc định**: `burn_in: true`, `export_srt: true`, chữ trắng viền đen, căn giữa dưới, tối đa 2 dòng, cỡ chữ `44px` ở `1920x1080`. Có thể tắt bằng `"subtitle_settings": {"burn_in": false}`.
 

@@ -321,6 +321,8 @@ def render_v4_scene_frame(
             idle_config=ch.get("idle_config"),
             joint_overrides=ov.get("joint_overrides") or ch.get("joint_overrides"),
             shirt_color_override=ch.get("shirt_color"),
+            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "glasses", "cheeks", "height_scale") if k in ch},
+            role=ch.get("role"),
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))
@@ -357,11 +359,23 @@ def render_v4_scene_frame(
         out_h,
     )
 
-    # 6. Hậu kỳ & Phụ đề
+    # 6. Hậu kỳ & Phụ đề (ưu tiên scene.subtitle -> subtitles/subtitle_file/audio_timeline)
     frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
-    sub = scene.get("subtitle")
-    if sub and str(sub).strip():
-        frame_img = subtitles.apply_subtitle(Image.fromarray(frame_arr, mode="RGB"), str(sub))
+    sub_settings = v4_doc.get("subtitle_settings", {})
+    sub_text = scene.get("subtitle")
+    if not sub_text:
+        cues = v4_doc.get("_resolved_subtitle_cues")
+        if cues is None:
+            cues = subtitles.load_subtitle_cues(v4_doc)
+            v4_doc["_resolved_subtitle_cues"] = cues
+        sub_text = subtitles.get_subtitle_at_time(cues, global_t)
+
+    if sub_text and str(sub_text).strip():
+        frame_img = subtitles.apply_subtitle(
+            Image.fromarray(frame_arr, mode="RGB"),
+            str(sub_text),
+            settings=sub_settings,
+        )
         frame_arr = np.asarray(frame_img, dtype=np.uint8)
 
     return frame_arr

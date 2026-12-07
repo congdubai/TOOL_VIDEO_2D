@@ -200,6 +200,20 @@ def run_v4_pipeline(
         quality=eff_quality,
         bitrate=eff_bitrate,
     )
+    sub_cfg = v4_doc.get("subtitle_settings", {})
+    if sub_cfg.get("export_srt", True):
+        import subtitles as _sub_lib
+        cues = _sub_lib.load_subtitle_cues(v4_doc, base_dir=json_path.parent)
+        if not cues:
+            cues = [
+                {"start": float(sc["start"]), "end": float(sc["end"]), "text": str(sc["subtitle"])}
+                for sc in v4_doc.get("scenes", [])
+                if sc.get("subtitle")
+            ]
+        if cues:
+            srt_out = out_file.with_suffix(".srt")
+            _sub_lib.export_srt_from_cues(cues, srt_out)
+            print(f"[PHỤ ĐỀ] Đã xuất SRT: {srt_out}")
     print(f"[HOÀN TẤT] Đã xuất video ({'có âm thanh' if eff_audio else 'không âm thanh'}): {out_file}")
     return 0, report
 

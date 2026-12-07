@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -56,25 +59,42 @@ def _wrap_text(
     return lines
 
 
-def render_subtitle_overlay(text: str, frame_w: int, frame_h: int) -> Image.Image:
-    """Tạo lớp ảnh RGBA chứa hộp phụ đề tiếng Việt (có cache theo nội dung + kích thước)."""
-    cache_key = (text, frame_w, frame_h)
+def render_subtitle_overlay(
+    text: str,
+    frame_w: int,
+    frame_h: int,
+    settings: dict[str, Any] | None = None,
+) -> Image.Image:
+    """Tạo lớp ảnh RGBA chứa hộp phụ đề (tối đa 2 dòng mặc định, cỡ chữ 42-48px ở 1080p)."""
+    cfg = settings or {}
+    font_size = int(cfg.get("font_size") or max(20, int(round(frame_h * (44.0 / 1080.0)))))
+    max_lines = int(cfg.get("max_lines", 2))
+    stroke_w = int(cfg.get("outline_width", config.SUBTITLE_STROKE_WIDTH))
+    text_color = cfg.get("color", config.SUBTITLE_TEXT_COLOR)
+    stroke_color = cfg.get("outline_color", config.SUBTITLE_STROKE_COLOR)
+    bg_color = cfg.get("bg_color", config.SUBTITLE_BG_COLOR)
+    position = str(cfg.get("position", "bottom"))
+
+    cache_key = (text, frame_w, frame_h, font_size, max_lines, position, str(text_color))
     if cache_key in _OVERLAY_CACHE:
         return _OVERLAY_CACHE[cache_key]
 
     overlay = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
-    font_size = max(18, int(round(frame_h * config.SUBTITLE_FONT_SIZE_RATIO)))
-    font = _load_subtitle_font(font_size)
     max_text_w = int(round(frame_w * config.SUBTITLE_MAX_WIDTH_RATIO))
-
+    curr_fs = font_size
+    font = _load_subtitle_font(curr_fs)
     lines = _wrap_text(draw, text, font, max_text_w)
+    # Giảm nhẹ cỡ chữ nếu vượt quá max_lines (tối đa 2 dòng) để không bị cắt mất nội dung
+    while len(lines) > max_lines and curr_fs > 24:
+        curr_fs -= 3
+        font = _load_subtitle_font(curr_fs)
+        lines = _wrap_text(draw, text, font, max_text_w)
     if not lines:
         _OVERLAY_CACHE[cache_key] = overlay
         return overlay
 
-    stroke_w = config.SUBTITLE_STROKE_WIDTH
     line_heights: list[int] = []
     line_widths: list[int] = []
     for line in lines:
@@ -82,24 +102,28 @@ def render_subtitle_overlay(text: str, frame_w: int, frame_h: int) -> Image.Imag
         line_widths.append(bbox[2] - bbox[0])
         line_heights.append(bbox[3] - bbox[1])
 
-    line_gap = max(6, int(round(font_size * 0.28)))
+    line_gap = max(6, int(round(curr_fs * 0.28)))
     total_text_h = sum(line_heights) + line_gap * max(0, len(lines) - 1)
     max_line_w = max(line_widths)
 
-    pad_x = max(18, int(round(font_size * 0.65)))
-    pad_y = max(10, int(round(font_size * 0.35)))
-    box_w = max_line_w + pad_x * 2
+    pad_x = max(18, int(round(curr_fs * 0.65)))
+    pad_y = max(10, int(round(curr_fs * 0.35)))
+    box_w = min(frame_w - 40, max_line_w + pad_x * 2)
     box_h = total_text_h + pad_y * 2
 
-    bottom_margin = int(round(frame_h * config.SUBTITLE_BOTTOM_MARGIN_RATIO))
+    margin_v = int(round(frame_h * config.SUBTITLE_BOTTOM_MARGIN_RATIO))
     box_x0 = (frame_w - box_w) // 2
-    box_y1 = frame_h - bottom_margin
-    box_y0 = box_y1 - box_h
+    if position == "top":
+        box_y0 = margin_v
+        box_y1 = box_y0 + box_h
+    else:
+        box_y1 = frame_h - margin_v
+        box_y0 = box_y1 - box_h
 
     draw.rounded_rectangle(
         [box_x0, box_y0, box_x0 + box_w, box_y1],
-        radius=max(10, int(round(font_size * 0.35))),
-        fill=config.SUBTITLE_BG_COLOR,
+        radius=max(10, int(round(curr_fs * 0.35))),
+        fill=bg_color,
     )
 
     curr_y = box_y0 + pad_y
@@ -111,9 +135,9 @@ def render_subtitle_overlay(text: str, frame_w: int, frame_h: int) -> Image.Imag
             (tx, curr_y),
             line,
             font=font,
-            fill=config.SUBTITLE_TEXT_COLOR,
+            fill=text_color,
             stroke_width=stroke_w,
-            stroke_fill=config.SUBTITLE_STROKE_COLOR,
+            stroke_fill=stroke_color,
         )
         curr_y += lh + line_gap
 
@@ -121,14 +145,120 @@ def render_subtitle_overlay(text: str, frame_w: int, frame_h: int) -> Image.Imag
     return overlay
 
 
-def apply_subtitle(frame_img: Image.Image, subtitle: str | None) -> Image.Image:
-    """Dán phụ đề lên khung hình nếu cảnh có trường subtitle."""
+def apply_subtitle(
+    frame_img: Image.Image,
+    subtitle: str | None,
+    settings: dict[str, Any] | None = None,
+) -> Image.Image:
+    """Dán phụ đề lên khung hình nếu có nội dung và không bị tắt."""
     if not subtitle or not subtitle.strip():
         return frame_img
+    cfg = settings or {}
+    if cfg.get("enabled") is False or cfg.get("burn_in") is False:
+        return frame_img
 
-    overlay = render_subtitle_overlay(subtitle.strip(), frame_img.width, frame_img.height)
+    overlay = render_subtitle_overlay(subtitle.strip(), frame_img.width, frame_img.height, settings=cfg)
     composed = Image.alpha_composite(frame_img.convert("RGBA"), overlay)
     return composed.convert("RGB")
+
+
+def _parse_ts_sec(ts: str) -> float:
+    cleaned = ts.strip().replace(",", ".")
+    parts = cleaned.split(":")
+    if len(parts) == 3:
+        return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
+    if len(parts) == 2:
+        return int(parts[0]) * 60 + float(parts[1])
+    return float(cleaned)
+
+
+def parse_srt_or_vtt(path: Path) -> list[dict[str, Any]]:
+    """Đọc phụ đề từ file .srt hoặc .vtt sang danh sách {start, end, text}."""
+    raw = Path(path).read_text(encoding="utf-8-sig")
+    cues: list[dict[str, Any]] = []
+    blocks = re.split(r"\r?\n\s*\r?\n", raw.strip())
+    for blk in blocks:
+        lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+        if not lines or lines[0].upper().startswith("WEBVTT"):
+            continue
+        ts_idx = 0
+        if "-->" not in lines[0] and len(lines) > 1 and "-->" in lines[1]:
+            ts_idx = 1
+        if "-->" not in lines[ts_idx]:
+            continue
+        t_left, t_right = lines[ts_idx].split("-->", 1)
+        start = _parse_ts_sec(t_left.strip().split()[0])
+        end = _parse_ts_sec(t_right.strip().split()[0])
+        text = " ".join(lines[ts_idx + 1 :]).strip()
+        if text and end > start:
+            cues.append({"start": start, "end": end, "text": text})
+    return cues
+
+
+def load_subtitle_cues(doc: dict[str, Any], base_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Nạp danh sách cue phụ đề theo thứ tự ưu tiên: inline subtitles -> subtitle_file -> audio_timeline."""
+    root = base_dir or config.BASE_DIR
+    if isinstance(doc.get("subtitles"), list) and doc["subtitles"]:
+        return [
+            {"start": float(c["start"]), "end": float(c["end"]), "text": str(c["text"]).strip()}
+            for c in doc["subtitles"]
+            if isinstance(c, dict) and c.get("text")
+        ]
+
+    sub_file = doc.get("subtitle_file")
+    if sub_file:
+        p = Path(str(sub_file))
+        resolved = p if p.is_absolute() else (root / p)
+        if not resolved.exists() and not p.is_absolute():
+            resolved = config.BASE_DIR / p
+        if resolved.exists():
+            return parse_srt_or_vtt(resolved)
+
+    tl_file = doc.get("audio_timeline")
+    if tl_file:
+        p = Path(str(tl_file))
+        resolved = p if p.is_absolute() else (root / p)
+        if not resolved.exists() and not p.is_absolute():
+            resolved = config.BASE_DIR / p
+        if resolved.exists():
+            data = json.loads(resolved.read_text(encoding="utf-8"))
+            items = data.get("segments") or data.get("sentences") or []
+            cues = []
+            for it in items:
+                if it.get("type", "speech") != "speech":
+                    continue
+                txt = str(it.get("text") or "").strip()
+                if txt:
+                    cues.append({"start": float(it["start"]), "end": float(it["end"]), "text": txt})
+            return cues
+    return []
+
+
+def get_subtitle_at_time(cues: list[dict[str, Any]], global_t: float) -> str | None:
+    """Lấy câu phụ đề khớp chính xác timestamp global_t."""
+    for c in cues:
+        if float(c["start"]) <= global_t <= float(c["end"]):
+            return str(c["text"])
+    return None
+
+
+def export_srt_from_cues(cues: list[dict[str, Any]], output_path: Path) -> Path:
+    """Xuất file .srt UTF-8 chuẩn từ danh sách cues hoặc scenes."""
+    def _fmt(sec: float) -> str:
+        ms_tot = max(0, int(round(sec * 1000)))
+        h, rem = divmod(ms_tot, 3_600_000)
+        m, rem = divmod(rem, 60_000)
+        s, ms = divmod(rem, 1000)
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+    blocks: list[str] = []
+    for idx, c in enumerate(cues, start=1):
+        txt = str(c.get("text") or "").strip()
+        if txt:
+            blocks.append(f"{idx}\n{_fmt(float(c['start']))} --> {_fmt(float(c['end']))}\n{txt}")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n\n".join(blocks) + ("\n" if blocks else ""), encoding="utf-8")
+    return output_path
 
 
 def _format_ass_time(seconds: float) -> str:

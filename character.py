@@ -704,15 +704,14 @@ def draw_character(
     idle_config: dict[str, Any] | None = None,
     joint_overrides: dict[str, float] | None = None,
     shirt_color_override: str | None = None,
+    npc_config: dict[str, Any] | None = None,
+    role: str | None = None,
 ) -> Image.Image:
-    """Vẽ nhân vật V3/V5 bằng pycairo; tự động dùng Main Character Vector Rig cho 'main_character' & 'npc_*'."""
+    """Vẽ nhân vật V3/V5: HERO ('main_character') và NPC ('npc_*' / role='npc') tách biệt hoàn toàn."""
     del mode, allow_draft_placeholder
-    if char_id == "main_character" or char_id.startswith("npc_"):
+    if char_id == "main_character":
         from v5.main_character_rig import draw_main_character
 
-        eff_shirt = shirt_color_override
-        if char_id.startswith("npc_") and not eff_shirt:
-            eff_shirt = "#64748b"
         img, anchors = draw_main_character(
             pose=pose,
             expression=expression,
@@ -725,7 +724,30 @@ def draw_character(
             mouth_open_override=mouth_open_override,
             idle_config=idle_config,
             joint_overrides=joint_overrides,
-            shirt_color_override=eff_shirt,
+            shirt_color_override=shirt_color_override,
+        )
+        img.info["anchor"] = anchors["foot"]
+        img.info["joints_local"] = anchors
+        return img
+
+    if char_id.startswith("npc_") or role == "npc":
+        from v5.npc_rig import draw_npc_character
+
+        img, anchors = draw_npc_character(
+            char_id=char_id,
+            pose=pose,
+            expression=expression,
+            t=t,
+            scale=scale,
+            facing=facing,
+            distance_px=distance_px,
+            scene_u=scene_u,
+            speaking=speaking,
+            mouth_open_override=mouth_open_override,
+            idle_config=idle_config,
+            joint_overrides=joint_overrides,
+            npc_config=npc_config,
+            shirt_color_override=shirt_color_override,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

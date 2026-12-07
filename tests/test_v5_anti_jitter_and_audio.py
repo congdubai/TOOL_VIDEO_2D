@@ -85,6 +85,33 @@ class TestV5Engine(unittest.TestCase):
         self.assertFalse(np.array_equal(frame0, frame1))
 
 
+    def test_hero_and_npc_are_visually_distinct_and_npc_static_no_jitter(self):
+        """HERO và NPC phải khác biệt rõ rệt; NPC static không được rung giữa các frame."""
+        hero_img = character.draw_character(char_id="main_character", pose="static", expression="happy", t=0.0, scale=1.4)
+        npc1_t0 = character.draw_character(char_id="npc_adult_male_01", pose="static", expression="happy", t=0.0, scale=1.4)
+        npc1_t5 = character.draw_character(char_id="npc_adult_male_01", pose="static", expression="happy", t=5.2, scale=1.4)
+        npc2 = character.draw_character(char_id="npc_adult_female_01", pose="static", expression="happy", t=0.0, scale=1.4)
+        self.assertTrue(np.array_equal(np.asarray(npc1_t0), np.asarray(npc1_t5)), "NPC static không được thay đổi pixel!")
+        self.assertFalse(np.array_equal(np.asarray(hero_img), np.asarray(npc1_t0)), "NPC không được giống HERO!")
+        self.assertFalse(np.array_equal(np.asarray(npc1_t0), np.asarray(npc2)), "Các NPC phải có ngoại hình khác nhau!")
+
+    def test_subtitle_burns_in_from_audio_timeline(self):
+        """Kiểm thử phụ đề từ audio_timeline (timeline_simple.json) tự động burn-in lên frame."""
+        doc = {
+            "schema_version": "5.0",
+            "title": "Sub Test",
+            "resolution": "1280x720",
+            "fps": 30,
+            "audio_timeline": "TOOL_VOICE_2D/output/smartphones_v5_demo/timeline_simple.json",
+            "scenes": [{"id": "s1", "start": 0.0, "end": 4.0, "background_color": "#ffffff"}],
+        }
+        rng = np.random.default_rng(1)
+        f_with_sub = render_v4_scene_frame(doc, doc["scenes"][0], None, 1280, 720, 1.0, 1.0, 0.25, rng)
+        doc_off = {**doc, "subtitle_settings": {"burn_in": False}}
+        f_no_sub = render_v4_scene_frame(doc_off, doc_off["scenes"][0], None, 1280, 720, 1.0, 1.0, 0.25, rng)
+        self.assertFalse(np.array_equal(f_with_sub, f_no_sub), "Phụ đề phải hiển thị khi burn_in mặc định bật!")
+
+
 if __name__ == "__main__":
     unittest.main()
 
