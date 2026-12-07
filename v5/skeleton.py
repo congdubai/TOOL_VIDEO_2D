@@ -1,0 +1,381 @@
+"""Hệ thống Skeleton, Pose Solver và Forward Kinematics (FK) dùng chung cho HERO và NPC.
+
+Tách biệt hoàn toàn lớp chuyển động (Skeleton/Joints/Animation) khỏi lớp ngoại hình (Appearance/Vector Geometry).
+Quy ước góc khớp đồng nhất với character.py (V4) & poses.json:
+  - 0° = hướng thẳng xuống (0, +1)
+  - +90° = hướng về phía trước / bên phải (+1, 0)
+  - -90° = hướng về phía sau / bên trái (-1, 0)
+  - Đầu gối (knee): giá trị âm gập ra sau (tự nhiên), không cho phép gập ngược quá +15°.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+
+import cairo
+
+import character as v4_char
+import config
+
+# Bảng pose chuẩn hóa theo quy ước _bone_down (đồng bộ V4 + bổ sung các pose V5)
+_CANONICAL_POSES: dict[str, dict[str, Any]] = {
+    "static": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "standing": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "idle": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "hands_on_hips": {"torso": 0.0, "head": 0.0, "l_arm": -44.0, "l_elbow": 82.0, "r_arm": 44.0, "r_elbow": -82.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
+    "sitting": {"torso": -4.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 38.0, "r_arm": 52.0, "r_elbow": 84.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
+    "sitting_talk": {"torso": -3.0, "head": 2.0, "l_arm": -24.0, "l_elbow": 46.0, "r_arm": 64.0, "r_elbow": 72.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
+    "standing_talk": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "talking": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "pointing": {"torso": 4.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 16.0, "r_arm": 86.0, "r_elbow": 6.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "holding_phone": {"torso": -2.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 52.0, "r_elbow": 96.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "using_phone": {"torso": 5.0, "head": 10.0, "l_arm": 32.0, "l_elbow": 68.0, "r_arm": 44.0, "r_elbow": 72.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "phone_call": {"torso": -3.0, "head": 4.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 84.0, "r_elbow": 112.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "reading": {"torso": 6.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 62.0, "r_arm": 52.0, "r_elbow": 66.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "holding_book": {"torso": 4.0, "head": 8.0, "l_arm": 38.0, "l_elbow": 64.0, "r_arm": 48.0, "r_elbow": 68.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "typing": {"torso": 8.0, "head": 10.0, "l_arm": 48.0, "l_elbow": 54.0, "r_arm": 56.0, "r_elbow": 58.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "writing": {"torso": 8.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 52.0, "r_arm": 58.0, "r_elbow": 64.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "thinking": {"torso": -2.0, "head": -5.0, "l_arm": -20.0, "l_elbow": 26.0, "r_arm": 48.0, "r_elbow": 118.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "hand_waving": {"torso": -2.0, "head": 3.0, "l_arm": -18.0, "l_elbow": 16.0, "r_arm": 132.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "waving": {"torso": -2.0, "head": 3.0, "l_arm": -18.0, "l_elbow": 16.0, "r_arm": 132.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "shrug": {"torso": -2.0, "head": 4.0, "l_arm": -52.0, "l_elbow": -58.0, "r_arm": 52.0, "r_elbow": 58.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "shrugging": {"torso": -2.0, "head": 4.0, "l_arm": -52.0, "l_elbow": -58.0, "r_arm": 52.0, "r_elbow": 58.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "crossed_arms": {"torso": 0.0, "head": -2.0, "l_arm": 28.0, "l_elbow": 88.0, "r_arm": -28.0, "r_elbow": -88.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "facepalm": {"torso": 6.0, "head": 10.0, "l_arm": -16.0, "l_elbow": 14.0, "r_arm": 122.0, "r_elbow": 118.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "drinking": {"torso": -4.0, "head": -8.0, "l_arm": -16.0, "l_elbow": 24.0, "r_arm": 78.0, "r_elbow": 122.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "eating": {"torso": -2.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 25.0, "r_arm": 65.0, "r_elbow": 115.0, "l_leg": 80.0, "l_knee": -80.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
+    "celebrating": {"torso": -3.0, "head": -4.0, "l_arm": -135.0, "l_elbow": -18.0, "r_arm": 135.0, "r_elbow": 18.0, "l_leg": -10.0, "l_knee": 0.0, "r_leg": 10.0, "r_knee": 0.0},
+    "exercising": {"torso": 0.0, "head": 0.0, "l_arm": -130.0, "l_elbow": -22.0, "r_arm": 130.0, "r_elbow": 22.0, "l_leg": -14.0, "l_knee": 0.0, "r_leg": 14.0, "r_knee": 0.0},
+    "observing": {"torso": 4.0, "head": 0.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 68.0, "r_elbow": 92.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
+    "looking_around": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "looking_up": {"torso": -3.0, "head": -14.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "looking_down": {"torso": 6.0, "head": 16.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "sleeping": {"torso": -88.0, "head": 12.0, "l_arm": -82.0, "l_elbow": 28.0, "r_arm": -70.0, "r_elbow": 35.0, "l_leg": -88.0, "l_knee": 12.0, "r_leg": -84.0, "r_knee": 18.0},
+    "lying": {"torso": -86.0, "head": 8.0, "l_arm": -85.0, "l_elbow": 15.0, "r_arm": -75.0, "r_elbow": 20.0, "l_leg": -88.0, "l_knee": 5.0, "r_leg": -86.0, "r_knee": 8.0},
+}
+
+_JOINT_LIMITS: dict[str, tuple[float, float]] = {
+    "torso": (-90.0, 90.0),
+    "head": (-35.0, 35.0),
+    "l_arm": (-165.0, 165.0),
+    "r_arm": (-165.0, 165.0),
+    "l_elbow": (-145.0, 145.0),
+    "r_elbow": (-145.0, 145.0),
+    "l_leg": (-95.0, 105.0),
+    "r_leg": (-95.0, 105.0),
+    "l_knee": (-135.0, 18.0),
+    "r_knee": (-135.0, 18.0),
+}
+
+
+@dataclass(frozen=True)
+class SkeletonDimensions:
+    torso_len: float
+    shoulder_dx: float
+    shoulder_up: float
+    hip_dx: float
+    upper_arm_len: float
+    forearm_len: float
+    thigh_len: float
+    shin_len: float
+    shoe_sole_offset: float
+    head_offset: float
+
+
+@dataclass(frozen=True)
+class SkeletonPose:
+    angles: dict[str, float]
+    hip_origin: tuple[float, float]
+    neck: tuple[float, float]
+    head_center: tuple[float, float]
+    l_shoulder: tuple[float, float]
+    r_shoulder: tuple[float, float]
+    l_elbow: tuple[float, float]
+    r_elbow: tuple[float, float]
+    l_hand: tuple[float, float]
+    r_hand: tuple[float, float]
+    l_hip: tuple[float, float]
+    r_hip: tuple[float, float]
+    l_knee: tuple[float, float]
+    r_knee: tuple[float, float]
+    l_foot: tuple[float, float]
+    r_foot: tuple[float, float]
+    foot_anchor: tuple[float, float]
+    ground_y: float
+    vert_off: float
+    jump_norm: float
+    is_sitting: bool
+
+
+def _clamp(val: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, val))
+
+
+def clamp_angles(angles: dict[str, float]) -> dict[str, float]:
+    """Giới hạn góc xoay từng khớp trong biên độ giải phẫu tự nhiên."""
+    out = dict(angles)
+    for k, (lo, hi) in _JOINT_LIMITS.items():
+        if k in out:
+            out[k] = _clamp(float(out[k]), lo, hi)
+    return out
+
+
+def _bone_down(origin: tuple[float, float], length: float, angle_deg: float) -> tuple[float, float]:
+    rad = math.radians(angle_deg)
+    return (origin[0] + length * math.sin(rad), origin[1] + length * math.cos(rad))
+
+
+def _lerp_pose(pose_a: dict[str, float], pose_b: dict[str, float], alpha: float) -> dict[str, float]:
+    """Nội suy tuyến tính (dùng cho blend đã có dạng sóng sin để tránh double-easing)."""
+    a = max(0.0, min(1.0, alpha))
+    keys = set(v4_char._DEFAULT_ANGLES) | set(pose_a) | set(pose_b)
+    return {
+        k: pose_a.get(k, v4_char._DEFAULT_ANGLES.get(k, 0.0))
+        + (pose_b.get(k, v4_char._DEFAULT_ANGLES.get(k, 0.0)) - pose_a.get(k, v4_char._DEFAULT_ANGLES.get(k, 0.0))) * a
+        for k in keys
+    }
+
+
+def _resolve_single_pose_angles(
+    pose: str,
+    t: float,
+    scale: float,
+    distance_px: float,
+    scene_u: float,
+    is_static: bool,
+) -> tuple[dict[str, float], float, float, bool]:
+    """Tính (angles, vert_off, jump_norm, is_sitting) dùng chung Animation Engine V4."""
+    poses_v4 = v4_char.load_poses()
+
+    if pose == "walking":
+        if distance_px > 1.0:
+            stride_px = max(40.0, 95.0 * scale)
+            phase = (distance_px / stride_px) * math.pi
+        else:
+            phase = 2.0 * math.pi * 1.35 * t
+        blend = 0.5 * (1.0 + math.sin(phase))
+        ang = _lerp_pose(poses_v4["walk_a"], poses_v4["walk_b"], blend)
+        bob_y = -abs(math.cos(phase)) * (6.0 * scale)
+        return ang, bob_y, 0.0, False
+
+    if pose == "running":
+        if distance_px > 1.0:
+            stride_px = max(55.0, 125.0 * scale)
+            phase = (distance_px / stride_px) * math.pi
+        else:
+            phase = 2.0 * math.pi * 2.35 * t
+        blend = 0.5 * (1.0 + math.sin(phase))
+        ang = _lerp_pose(poses_v4["run_a"], poses_v4["run_b"], blend)
+        bob_y = -abs(math.cos(phase)) * (15.0 * scale)
+        return ang, bob_y, 0.0, False
+
+    if pose == "jumping":
+        u = scene_u if 0.0 < scene_u < 1.0 else 0.5
+        parabola = max(0.0, 4.0 * u * (1.0 - u))
+        jump_y = -parabola * config.CHARACTER_JUMP_HEIGHT * scale
+        ang = v4_char.interpolate_pose(poses_v4["jump_land"], poses_v4["jump_air"], parabola)
+        return ang, jump_y, parabola, False
+
+    if pose == "standing_up":
+        u = scene_u if 0.0 < scene_u < 1.0 else 0.5
+        ang = v4_char.interpolate_pose(_CANONICAL_POSES["sitting"], _CANONICAL_POSES["standing"], u)
+        return ang, 0.0, 0.0, (u < 0.35)
+
+    src = _CANONICAL_POSES.get(pose) or poses_v4.get(pose) or _CANONICAL_POSES["idle"]
+    ang = {k: float(v) for k, v in src.items() if k != "sit"}
+    for k, v in v4_char._DEFAULT_ANGLES.items():
+        ang.setdefault(k, v)
+    is_sit = bool(src.get("sit", False)) or pose in ("sitting", "sitting_talk", "typing", "writing", "eating")
+
+    if not is_static:
+        if pose in ("waving", "hand_waving"):
+            wave = math.sin(2.0 * math.pi * 2.2 * t)
+            ang["r_arm"] += wave * 8.0
+            ang["r_elbow"] += wave * 20.0
+        elif pose in ("talking", "standing_talk", "sitting_talk"):
+            ang["r_elbow"] += math.sin(2.0 * math.pi * 1.9 * t) * 12.0
+            ang["l_elbow"] += math.cos(2.0 * math.pi * 1.4 * t) * 8.0
+        elif pose in ("typing", "writing"):
+            ang["l_elbow"] += math.sin(2.0 * math.pi * 4.5 * t) * 5.0
+            ang["r_elbow"] += math.cos(2.0 * math.pi * 5.0 * t) * 5.0
+        elif pose == "looking_around":
+            ang["head"] += math.sin(2.0 * math.pi * 0.45 * t) * 10.0
+
+    return ang, 0.0, 0.0, is_sit
+
+
+def solve_skeleton(
+    *,
+    pose: str,
+    t: float,
+    scale: float,
+    cx: float,
+    ground_y: float,
+    dims: SkeletonDimensions,
+    distance_px: float = 0.0,
+    scene_u: float = 0.0,
+    prev_pose: str | None = None,
+    pose_blend: float = 1.0,
+    is_static: bool = False,
+    is_sitting_override: bool = False,
+    joint_overrides: dict[str, float] | None = None,
+) -> SkeletonPose:
+    """Giải hệ xương FK phân cấp (hip -> torso -> shoulders/neck/hips -> elbows/knees -> hands/feet)."""
+    ang, vert_off, jump_norm, is_sit = _resolve_single_pose_angles(
+        pose=pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static
+    )
+
+    if prev_pose and prev_pose != pose and 0.0 <= pose_blend < 1.0:
+        prev_ang, prev_v, prev_j, prev_sit = _resolve_single_pose_angles(
+            pose=prev_pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static
+        )
+        alpha = v4_char._ease_in_out(pose_blend)
+        ang = v4_char.interpolate_pose(prev_ang, ang, pose_blend)
+        vert_off = prev_v + (vert_off - prev_v) * alpha
+        jump_norm = prev_j + (jump_norm - prev_j) * alpha
+        is_sit = is_sit if alpha >= 0.5 else prev_sit
+
+    if is_sitting_override and not is_sit:
+        sit_src = _CANONICAL_POSES["sitting"]
+        for lk in ("l_leg", "l_knee", "r_leg", "r_knee"):
+            ang[lk] = float(sit_src[lk])
+        is_sit = True
+
+    if joint_overrides:
+        for k, v in joint_overrides.items():
+            ang[k] = float(v)
+
+    ang = clamp_angles(ang)
+
+    torso_rad = math.radians(ang["torso"])
+    cos_t, sin_t = math.cos(torso_rad), math.sin(torso_rad)
+
+    def _rot_torso(dx: float, dy: float) -> tuple[float, float]:
+        return (dx * cos_t - dy * sin_t, dx * sin_t + dy * cos_t)
+
+    # Tính offset tương đối từ hip_origin tới các bàn chân để khóa bàn chân chạm mặt đất chính xác
+    l_hip_off = _rot_torso(-dims.hip_dx, 0.0)
+    r_hip_off = _rot_torso(dims.hip_dx, 0.0)
+    l_knee_off = _bone_down(l_hip_off, dims.thigh_len, ang["l_leg"])
+    l_foot_off = _bone_down(l_knee_off, dims.shin_len, ang["l_leg"] + ang["l_knee"])
+    r_knee_off = _bone_down(r_hip_off, dims.thigh_len, ang["r_leg"])
+    r_foot_off = _bone_down(r_knee_off, dims.shin_len, ang["r_leg"] + ang["r_knee"])
+
+    max_leg_drop = max(l_foot_off[1], r_foot_off[1]) + dims.shoe_sole_offset
+    if pose in ("sleeping", "lying"):
+        hip_y = ground_y - max(22.0 * scale, max_leg_drop)
+    else:
+        hip_y = ground_y - max_leg_drop + vert_off
+    hip_origin = (cx, hip_y)
+
+    def _to_world(dx: float, dy: float) -> tuple[float, float]:
+        rx, ry = _rot_torso(dx, dy)
+        return (hip_origin[0] + rx, hip_origin[1] + ry)
+
+    neck = _to_world(0.0, -dims.torso_len)
+    l_shoulder = _to_world(-dims.shoulder_dx, -dims.shoulder_up)
+    r_shoulder = _to_world(dims.shoulder_dx, -dims.shoulder_up)
+    l_hip = (hip_origin[0] + l_hip_off[0], hip_origin[1] + l_hip_off[1])
+    r_hip = (hip_origin[0] + r_hip_off[0], hip_origin[1] + r_hip_off[1])
+
+    head_rad = math.radians(ang["torso"] + ang["head"])
+    head_center = (
+        neck[0] + dims.head_offset * math.sin(head_rad),
+        neck[1] - dims.head_offset * math.cos(head_rad),
+    )
+
+    l_arm_ang = ang["torso"] + ang["l_arm"]
+    l_elbow = _bone_down(l_shoulder, dims.upper_arm_len, l_arm_ang)
+    l_hand = _bone_down(l_elbow, dims.forearm_len, l_arm_ang + ang["l_elbow"])
+
+    r_arm_ang = ang["torso"] + ang["r_arm"]
+    r_elbow = _bone_down(r_shoulder, dims.upper_arm_len, r_arm_ang)
+    r_hand = _bone_down(r_elbow, dims.forearm_len, r_arm_ang + ang["r_elbow"])
+
+    l_knee = (hip_origin[0] + l_knee_off[0], hip_origin[1] + l_knee_off[1])
+    l_foot = (hip_origin[0] + l_foot_off[0], hip_origin[1] + l_foot_off[1])
+    r_knee = (hip_origin[0] + r_knee_off[0], hip_origin[1] + r_knee_off[1])
+    r_foot = (hip_origin[0] + r_foot_off[0], hip_origin[1] + r_foot_off[1])
+
+    return SkeletonPose(
+        angles=ang,
+        hip_origin=hip_origin,
+        neck=neck,
+        head_center=head_center,
+        l_shoulder=l_shoulder,
+        r_shoulder=r_shoulder,
+        l_elbow=l_elbow,
+        r_elbow=r_elbow,
+        l_hand=l_hand,
+        r_hand=r_hand,
+        l_hip=l_hip,
+        r_hip=r_hip,
+        l_knee=l_knee,
+        r_knee=r_knee,
+        l_foot=l_foot,
+        r_foot=r_foot,
+        foot_anchor=(cx, ground_y),
+        ground_y=ground_y,
+        vert_off=vert_off,
+        jump_norm=jump_norm,
+        is_sitting=is_sit,
+    )
+
+
+def draw_skeleton_debug_overlay(ctx: cairo.Context, skel: SkeletonPose, scale: float) -> None:
+    """Vẽ khung xương (bones + joint pivots + ground line) phục vụ debug/kiểm thử hồi quy."""
+    ctx.save()
+    # Đường mặt đất
+    ctx.set_source_rgba(0.1, 0.85, 0.3, 0.85)
+    ctx.set_line_width(max(1.5, 2.0 * scale))
+    ctx.move_to(skel.foot_anchor[0] - 80 * scale, skel.ground_y)
+    ctx.line_to(skel.foot_anchor[0] + 80 * scale, skel.ground_y)
+    ctx.stroke()
+
+    bones = [
+        (skel.hip_origin, skel.neck, (0.0, 0.8, 1.0, 0.9)),
+        (skel.neck, skel.head_center, (0.0, 0.8, 1.0, 0.9)),
+        (skel.neck, skel.l_shoulder, (0.2, 0.6, 1.0, 0.9)),
+        (skel.l_shoulder, skel.l_elbow, (0.2, 0.6, 1.0, 0.9)),
+        (skel.l_elbow, skel.l_hand, (0.2, 0.9, 1.0, 0.9)),
+        (skel.neck, skel.r_shoulder, (1.0, 0.45, 0.1, 0.9)),
+        (skel.r_shoulder, skel.r_elbow, (1.0, 0.45, 0.1, 0.9)),
+        (skel.r_elbow, skel.r_hand, (1.0, 0.75, 0.1, 0.9)),
+        (skel.hip_origin, skel.l_hip, (0.4, 0.9, 0.4, 0.9)),
+        (skel.l_hip, skel.l_knee, (0.4, 0.9, 0.4, 0.9)),
+        (skel.l_knee, skel.l_foot, (0.6, 1.0, 0.4, 0.9)),
+        (skel.hip_origin, skel.r_hip, (0.95, 0.3, 0.6, 0.9)),
+        (skel.r_hip, skel.r_knee, (0.95, 0.3, 0.6, 0.9)),
+        (skel.r_knee, skel.r_foot, (1.0, 0.5, 0.75, 0.9)),
+    ]
+    ctx.set_line_width(max(2.0, 3.0 * scale))
+    for p0, p1, col in bones:
+        ctx.set_source_rgba(*col)
+        ctx.move_to(*p0)
+        ctx.line_to(*p1)
+        ctx.stroke()
+
+    joints = [
+        skel.hip_origin,
+        skel.neck,
+        skel.head_center,
+        skel.l_shoulder,
+        skel.r_shoulder,
+        skel.l_elbow,
+        skel.r_elbow,
+        skel.l_hand,
+        skel.r_hand,
+        skel.l_hip,
+        skel.r_hip,
+        skel.l_knee,
+        skel.r_knee,
+        skel.l_foot,
+        skel.r_foot,
+    ]
+    r_dot = max(3.0, 4.5 * scale)
+    for jx, jy in joints:
+        ctx.arc(jx, jy, r_dot, 0, 6.2832)
+        ctx.set_source_rgba(1.0, 0.15, 0.15, 0.95)
+        ctx.fill()
+    ctx.restore()

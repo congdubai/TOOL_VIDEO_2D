@@ -86,7 +86,7 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     rep = ValidationReport()
     st = style_lib.load_style()
     palette = st.get_palette()
-    valid_poses = set(_get_valid_poses())
+    valid_poses = set(_get_valid_poses()) | {"standing_up"}
     valid_exprs = set(VALID_EXPRESSIONS)
     mc_expr_file = config.ASSETS_DIR / "characters" / "main_character" / "expressions.json"
     mc_pose_file = config.ASSETS_DIR / "characters" / "main_character" / "poses.json"

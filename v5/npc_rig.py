@@ -8,8 +8,10 @@ from typing import Any
 import cairo
 from PIL import Image
 
+import character as v4_char
 import config
 import style as style_lib
+from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
 
 _MC_DIR = config.ASSETS_DIR / "characters" / "main_character"
 
@@ -301,19 +303,24 @@ def draw_npc_character(
     facing: str = "front",
     distance_px: float = 0.0,
     scene_u: float = 0.0,
+    prev_pose: str | None = None,
+    pose_blend: float = 1.0,
     speaking: bool = False,
+    hold: dict[str, str] | None = None,
     mouth_open_override: float | None = None,
+    is_sitting: bool = False,
     idle_config: dict[str, Any] | None = None,
     joint_overrides: dict[str, float] | None = None,
     npc_config: dict[str, Any] | None = None,
     shirt_color_override: str | None = None,
+    debug_skeleton: bool = False,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ NPC phong cách hoạt hình biểu cảm (mắt tròng trắng + mí + bàn tay có ngón)."""
     preset = NPC_PRESETS.get(char_id, {})
     cfg = {**preset, **(npc_config or {})}
 
+    del speaking
     expressions = _load_json("expressions.json")
-    poses = _load_json("poses.json")
 
     hair_style = str(cfg.get("hair_style", "spiky_crop"))
     hair_rgb = _hex_to_rgb01(str(cfg.get("hair_color", "#7c4d2b")))
@@ -323,7 +330,6 @@ def draw_npc_character(
     outline_rgb = (0.07, 0.07, 0.07)
     shoe_rgb = (0.16, 0.16, 0.16)
     has_glasses = bool(cfg.get("glasses", False))
-    has_cheeks = bool(cfg.get("cheeks", False))
     height_scale = float(cfg.get("height_scale", 1.0))
 
     icfg = idle_config or {}
@@ -331,79 +337,71 @@ def draw_npc_character(
     blink_enabled = bool(icfg.get("blink_enabled", True)) and not is_static
     blink_interval = float(icfg.get("blink_interval", 3.9))
 
-    ang = dict(poses.get(pose, poses.get("idle", {})))
-    if pose == "walking":
-        phase = (distance_px / max(40.0, 95.0 * scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * 1.35 * t)
-        s_val = math.sin(phase)
-        ang["l_leg"] = 24.0 * s_val
-        ang["r_leg"] = -24.0 * s_val
-        ang["l_arm"] = -24.0 * s_val + 18.0
-        ang["r_arm"] = 24.0 * s_val - 18.0
-    elif pose == "running":
-        phase = 2.0 * math.pi * 2.35 * t
-        s_val = math.sin(phase)
-        ang["l_leg"] = 38.0 * s_val
-        ang["r_leg"] = -38.0 * s_val
-        ang["l_arm"] = -42.0 * s_val + 20.0
-        ang["r_arm"] = 42.0 * s_val - 20.0
-    elif pose == "hand_waving" and not is_static:
-        ang["r_elbow"] = -35.0 + math.sin(2.0 * math.pi * 2.2 * t) * 22.0
-
-    if joint_overrides:
-        ang.update(joint_overrides)
-
-    s = (config.CHARACTER_BASE_HEIGHT * scale * height_scale) / 380.0
-    w = max(220, int(round(400 * s)))
-    h = max(260, int(round(420 * s)))
+    eff_scale = scale * height_scale
+    base_h = config.CHARACTER_BASE_HEIGHT * eff_scale
+    s = base_h / 380.0
+    w = max(260, int(round(base_h * 1.45)))
+    h = max(300, int(round(base_h * 1.50)))
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(surf)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
 
     cx = w * 0.5
-    ground_y = h * 0.89
-    is_sitting = bool(ang.get("sit", False))
-    hip_y = ground_y - (50.0 * s if is_sitting else 104.0 * s)
-    if pose == "jumping":
-        u_j = scene_u if 0.0 < scene_u < 1.0 else 0.5
-        hip_y -= max(0.0, 4.0 * u_j * (1.0 - u_j)) * 86.0 * s
+    ground_y = h * 0.88
 
-    hip_x = cx
-    torso_len = 80.0 * s
-    torso_rad = math.radians(float(ang.get("torso", 0.0)))
-    neck_x = hip_x + torso_len * math.sin(torso_rad)
-    neck_y = hip_y - torso_len * math.cos(torso_rad)
+    dims = SkeletonDimensions(
+        torso_len=80.0 * s,
+        shoulder_dx=42.0 * s,
+        shoulder_up=56.0 * s,
+        hip_dx=23.0 * s,
+        upper_arm_len=36.0 * s,
+        forearm_len=36.0 * s,
+        thigh_len=44.0 * s,
+        shin_len=44.0 * s,
+        shoe_sole_offset=9.0 * s,
+        head_offset=62.0 * s,
+    )
 
-    # 1. Bóng dưới chân
+    skel = solve_skeleton(
+        pose=pose,
+        t=t,
+        scale=eff_scale,
+        cx=cx,
+        ground_y=ground_y,
+        dims=dims,
+        distance_px=distance_px,
+        scene_u=scene_u,
+        prev_pose=prev_pose,
+        pose_blend=pose_blend,
+        is_static=is_static,
+        is_sitting_override=is_sitting,
+        joint_overrides=joint_overrides,
+    )
+
+    render_facing = "right" if facing == "left" else facing
+
+    # 1. Bóng dưới chân (co theo độ cao nhảy)
+    sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
     ctx.save()
     ctx.translate(cx, ground_y + 4 * s)
-    ctx.scale(92 * s, 11 * s)
+    ctx.scale(92 * s * sh_scale, 11 * s * sh_scale)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
-    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25)
+    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
     ctx.fill()
 
-    # 2. Chân stickman + giày đơn giản
-    leg_len = 44.0 * s
-    l_hip = (hip_x - 23 * s, hip_y)
-    r_hip = (hip_x + 23 * s, hip_y)
-
-    def _draw_leg(origin: tuple[float, float], upper_deg: float, knee_deg: float, side_dir: float) -> tuple[float, float]:
-        r1 = math.radians(upper_deg)
-        kx = origin[0] + leg_len * math.sin(r1)
-        ky = origin[1] + leg_len * math.cos(r1)
-        r2 = math.radians(upper_deg + knee_deg)
-        fx = kx + leg_len * math.sin(r2)
-        fy = ky + leg_len * math.cos(r2)
+    # 2. Chân stickman + giày đơn giản (theo skel FK)
+    def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(11.5 * s)
-        ctx.move_to(*origin)
-        ctx.line_to(kx, ky)
-        ctx.line_to(fx, fy)
+        ctx.move_to(*hip_pt)
+        ctx.line_to(*knee_pt)
+        ctx.line_to(*foot_pt)
         ctx.stroke()
 
         ctx.save()
-        ctx.translate(fx + side_dir * 4 * s, fy + 5 * s)
+        ctx.translate(foot_pt[0] + side_dir * 4 * s, foot_pt[1] + 5 * s)
         ctx.scale(17 * s, 9 * s)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
@@ -412,14 +410,17 @@ def draw_npc_character(
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.2 * s)
         ctx.stroke()
-        return (fx, fy + 9 * s)
+        return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
-    l_foot_pt = _draw_leg(l_hip, float(ang.get("l_leg", 8)), float(ang.get("l_knee", 0)), -1.0 if facing != "right" else 1.0)
-    r_foot_pt = _draw_leg(r_hip, float(ang.get("r_leg", -8)), float(ang.get("r_knee", 0)), 1.0 if facing != "left" else -1.0)
+    l_shoe_dir = -1.0 if render_facing == "front" else 1.0
+    r_shoe_dir = 1.0
+    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
+    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    # 3. Áo đơn giản của NPC (vẽ trước tay)
+    # 3. Áo đơn giản của NPC (vẽ trước tay, xoay theo torso_rad quanh neck)
+    torso_rad = math.radians(skel.angles["torso"])
     ctx.save()
-    ctx.translate(neck_x, neck_y)
+    ctx.translate(skel.neck[0], skel.neck[1])
     ctx.rotate(torso_rad)
     ctx.scale(s, s)
     ctx.move_to(-35, 0)
@@ -440,38 +441,31 @@ def draw_npc_character(
     ctx.stroke()
     ctx.restore()
 
-    # 4. Tay stickman + Bàn tay có ngón hoạt hình
-    upper_arm = 36.0 * s
-    fore_arm = 36.0 * s
-    l_sh = (neck_x - 42 * s, neck_y + 24 * s)
-    r_sh = (neck_x + 42 * s, neck_y + 24 * s)
-
-    def _draw_arm(sh: tuple[float, float], a_deg: float, e_deg: float, hand_kind: str, side_sign: float) -> tuple[float, float]:
-        r1 = math.radians(a_deg)
-        ex = sh[0] + upper_arm * math.sin(r1)
-        ey = sh[1] + upper_arm * math.cos(r1)
-        r2 = math.radians(a_deg + e_deg)
-        hx = ex + fore_arm * math.sin(r2)
-        hy = ey + fore_arm * math.cos(r2)
+    # 4. Tay stickman + Bàn tay có ngón hoạt hình (bám theo skeleton)
+    def _draw_arm(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float], hand_kind: str, side_sign: float) -> None:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(11.0 * s)
-        ctx.move_to(*sh)
-        ctx.line_to(ex, ey)
-        ctx.line_to(hx, hy)
+        ctx.move_to(*sh_pt)
+        ctx.line_to(*el_pt)
+        ctx.line_to(*ha_pt)
         ctx.stroke()
-        _draw_cartoon_hand(ctx, hx, hy, s, hand_kind, side_sign, outline_rgb)
-        return (hx, hy)
+        _draw_cartoon_hand(ctx, ha_pt[0], ha_pt[1], s, hand_kind, side_sign, outline_rgb)
 
-    r_hand_kind = "point_up" if pose in ("pointing", "thinking", "observing") else ("open_hand" if pose in ("hand_waving", "shrugging", "celebrating") else "relaxed")
-    l_hand_kind = "open_hand" if pose in ("shrugging", "celebrating") else "relaxed"
-    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", -42)), float(ang.get("l_elbow", 78)), l_hand_kind, -1.0)
-    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", 42)), float(ang.get("r_elbow", -78)), r_hand_kind, 1.0)
+    r_hand_kind = "point_up" if pose in ("pointing", "thinking", "observing") else ("open_hand" if pose in ("hand_waving", "waving", "shrug", "shrugging", "celebrating") else "relaxed")
+    l_hand_kind = "open_hand" if pose in ("shrug", "shrugging", "celebrating") else "relaxed"
+    _draw_arm(skel.l_shoulder, skel.l_elbow, skel.l_hand, l_hand_kind, -1.0)
+    _draw_arm(skel.r_shoulder, skel.r_elbow, skel.r_hand, r_hand_kind, 1.0)
 
-    # 5. Đầu tròn trắng có bóng nhẹ 1 bên
-    head_cx = neck_x
-    head_cy = neck_y - 62 * s
+    # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
+    head_cx, head_cy = skel.head_center
+    head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
     rx = 76 * s
     ry = 72 * s
+
+    ctx.save()
+    ctx.translate(head_cx, head_cy)
+    ctx.rotate(head_rot_rad)
+    ctx.translate(-head_cx, -head_cy)
 
     ctx.save()
     ctx.translate(head_cx, head_cy)
@@ -504,12 +498,12 @@ def draw_npc_character(
     ctx.set_line_width(4.8 * s)
     ctx.stroke()
 
-    _draw_npc_hair(ctx, head_cx, head_cy, rx, ry, s, hair_style, hair_rgb, outline_rgb, facing)
+    _draw_npc_hair(ctx, head_cx, head_cy, rx, ry, s, hair_style, hair_rgb, outline_rgb, render_facing)
 
     # 6. Khuôn mặt hoạt hình biểu cảm (mắt tròn trắng + tròng màu + mí + miệng lưỡi)
-    if facing != "back":
+    if render_facing != "back":
         ep = expressions.get(expression, expressions.get("neutral", {}))
-        view_shift = 12.0 * s if facing == "right" else (-12.0 * s if facing == "left" else (7.0 * s if facing == "three_quarter" else 0.0))
+        view_shift = 12.0 * s if render_facing == "right" else (7.0 * s if render_facing == "three_quarter" else 0.0)
 
         is_blinking = False
         if blink_enabled:
@@ -669,14 +663,31 @@ def draw_npc_character(
             ctx.line_to(mx + 10 * s, my + 2 * s)
             ctx.stroke()
 
+    ctx.restore()
+
+    if debug_skeleton:
+        draw_skeleton_debug_overlay(ctx, skel, s)
+
+    img = style_lib.surface_to_pil(surf)
+
+    if hold and hold.get("prop"):
+        target_hand = skel.l_hand if hold.get("hand", "r") == "l" else skel.r_hand
+        prop_layer = v4_char._draw_held_prop(w, h, target_hand, str(hold["prop"]), eff_scale, style_lib.load_style())
+        img.alpha_composite(prop_layer)
+
     anchors = {
-        "l_hand": l_hand_pt,
-        "r_hand": r_hand_pt,
+        "l_hand": skel.l_hand,
+        "r_hand": skel.r_hand,
         "head": (head_cx, head_cy),
-        "hip": (hip_x, hip_y),
-        "torso": (neck_x, (neck_y + hip_y) * 0.5),
+        "hip": skel.hip_origin,
+        "torso": (skel.neck[0], (skel.neck[1] + skel.hip_origin[1]) * 0.5),
         "l_foot": l_foot_pt,
         "r_foot": r_foot_pt,
-        "foot": ((l_foot_pt[0] + r_foot_pt[0]) * 0.5, max(l_foot_pt[1], r_foot_pt[1])),
+        "foot": (cx, ground_y),
     }
-    return style_lib.surface_to_pil(surf), anchors
+
+    if facing == "left":
+        img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        anchors = {k: (w - v[0], v[1]) for k, v in anchors.items()}
+
+    return img, anchors

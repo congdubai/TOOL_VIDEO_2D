@@ -706,6 +706,7 @@ def draw_character(
     shirt_color_override: str | None = None,
     npc_config: dict[str, Any] | None = None,
     role: str | None = None,
+    debug_skeleton: bool = False,
 ) -> Image.Image:
     """Vẽ nhân vật V3/V5: HERO ('main_character') và NPC ('npc_*' / role='npc') tách biệt hoàn toàn."""
     del mode, allow_draft_placeholder
@@ -720,11 +721,16 @@ def draw_character(
             facing=facing,
             distance_px=distance_px,
             scene_u=scene_u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
             speaking=speaking,
+            hold=hold,
             mouth_open_override=mouth_open_override,
+            is_sitting=is_sitting,
             idle_config=idle_config,
             joint_overrides=joint_overrides,
             shirt_color_override=shirt_color_override,
+            debug_skeleton=debug_skeleton,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
@@ -742,12 +748,17 @@ def draw_character(
             facing=facing,
             distance_px=distance_px,
             scene_u=scene_u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
             speaking=speaking,
+            hold=hold,
             mouth_open_override=mouth_open_override,
+            is_sitting=is_sitting,
             idle_config=idle_config,
             joint_overrides=joint_overrides,
             npc_config=npc_config,
             shirt_color_override=shirt_color_override,
+            debug_skeleton=debug_skeleton,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

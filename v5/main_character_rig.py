@@ -1,16 +1,20 @@
-"""Rig vector chính thức của Main Character (Chibi + Stickman theo ảnh tham chiếu & download.svg)."""
+"""Rig vector chính thức của Main Character (HERO — Chibi + Stickman theo ảnh tham chiếu).
+
+Lớp ngoại hình (Appearance) tách biệt hoàn toàn khỏi lớp xương & chuyển động (v5.skeleton).
+"""
 from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 from typing import Any
 
 import cairo
 from PIL import Image
 
+import character as v4_char
 import config
 import style as style_lib
+from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
 
@@ -27,17 +31,24 @@ def _hex_to_rgb01(hex_str: str) -> tuple[float, float, float]:
     return (int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0)
 
 
-def _draw_main_hair(ctx: cairo.Context, cx: float, cy: float, s: float, hair_rgb: tuple[float, float, float], hi_rgb: tuple[float, float, float], outline_rgb: tuple[float, float, float], view: str) -> None:
+def _draw_main_hair(
+    ctx: cairo.Context,
+    cx: float,
+    cy: float,
+    s: float,
+    head_rot_rad: float,
+    hair_rgb: tuple[float, float, float],
+    hi_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    view: str,
+) -> None:
     """Vẽ mái tóc đen hơi rối vuốt lệch đúng chuẩn ảnh tham chiếu (hỗ trợ 5 góc nhìn)."""
     ctx.save()
     ctx.translate(cx, cy)
-    if view == "left":
-        ctx.scale(-s, s)
-    else:
-        ctx.scale(s, s)
+    ctx.rotate(head_rot_rad)
+    ctx.scale(s, s)
 
     if view == "back":
-        # Góc nhìn sau lưng: tóc che phủ toàn bộ phía sau đầu
         ctx.move_to(-88, 12)
         ctx.curve_to(-98, -75, -45, -118, 0, -116)
         ctx.curve_to(50, -118, 98, -75, 88, 12)
@@ -51,7 +62,6 @@ def _draw_main_hair(ctx: cairo.Context, cx: float, cy: float, s: float, hair_rgb
         ctx.restore()
         return
 
-    # Tọa độ chuẩn quy về tâm đầu (180, 126) trong viewBox 360x410
     ctx.move_to(-85, 11)
     ctx.curve_to(-101, -11, -89, -39, -89, -39)
     ctx.line_to(-102, -32)
@@ -78,7 +88,6 @@ def _draw_main_hair(ctx: cairo.Context, cx: float, cy: float, s: float, hair_rgb
     ctx.set_line_width(6.0)
     ctx.stroke()
 
-    # Đường highlight tóc tinh tế
     ctx.set_source_rgb(*hi_rgb)
     ctx.set_line_width(4.5)
     ctx.move_to(-77, -69)
@@ -100,16 +109,21 @@ def draw_main_character(
     facing: str = "front",
     distance_px: float = 0.0,
     scene_u: float = 0.0,
+    prev_pose: str | None = None,
+    pose_blend: float = 1.0,
     speaking: bool = False,
+    hold: dict[str, str] | None = None,
     mouth_open_override: float | None = None,
+    is_sitting: bool = False,
     idle_config: dict[str, Any] | None = None,
     joint_overrides: dict[str, float] | None = None,
     shirt_color_override: str | None = None,
+    debug_skeleton: bool = False,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
-    """Vẽ Main Character vector rig đầy đủ khớp nối, trả về (PIL.Image RGBA, local_anchors)."""
+    """Vẽ Main Character vector rig đầy đủ khớp nối FK, trả về (PIL.Image RGBA, local_anchors)."""
+    del speaking
     char_meta = _load_json("character.json")
     expressions = _load_json("expressions.json")
-    poses = _load_json("poses.json")
 
     colors = char_meta.get("colors", {})
     skin_rgb = _hex_to_rgb01(colors.get("skin", "#ffffff"))
@@ -127,83 +141,70 @@ def draw_main_character(
     blink_enabled = bool(icfg.get("blink_enabled", True)) and not is_static
     blink_interval = float(icfg.get("blink_interval", 3.6))
 
-    # Góc khớp cơ sở từ pose
-    ang = dict(poses.get(pose, poses.get("idle", {})))
-    if pose == "walking":
-        phase = (distance_px / max(40.0, 95.0 * scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * 1.35 * t)
-        s_val = math.sin(phase)
-        ang["l_leg"] = 24.0 * s_val
-        ang["r_leg"] = -24.0 * s_val
-        ang["l_arm"] = -24.0 * s_val + 18.0
-        ang["r_arm"] = 24.0 * s_val - 18.0
-    elif pose == "running":
-        phase = 2.0 * math.pi * 2.35 * t
-        s_val = math.sin(phase)
-        ang["l_leg"] = 38.0 * s_val
-        ang["r_leg"] = -38.0 * s_val
-        ang["l_arm"] = -42.0 * s_val + 20.0
-        ang["r_arm"] = 42.0 * s_val - 20.0
-    elif pose == "hand_waving" and not is_static:
-        ang["r_elbow"] = -35.0 + math.sin(2.0 * math.pi * 2.2 * t) * 22.0
-
-    if joint_overrides:
-        ang.update(joint_overrides)
-
-    # Chuyển đổi quy mô theo CHARACTER_BASE_HEIGHT
-    s = (config.CHARACTER_BASE_HEIGHT * scale) / 380.0
-    w = max(240, int(round(420 * s)))
-    h = max(280, int(round(440 * s)))
+    base_h = config.CHARACTER_BASE_HEIGHT * scale
+    s = base_h / 380.0
+    w = max(260, int(round(base_h * 1.45)))
+    h = max(300, int(round(base_h * 1.50)))
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(surf)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
 
     cx = w * 0.5
-    ground_y = h * 0.89
+    ground_y = h * 0.88
 
-    # Khóa vị trí chân tại mặt đất (trừ khi ngồi hoặc nhảy)
-    is_sitting = bool(ang.get("sit", False))
-    hip_y = ground_y - (52.0 * s if is_sitting else 108.0 * s)
-    if pose == "jumping":
-        u_j = scene_u if 0.0 < scene_u < 1.0 else 0.5
-        hip_y -= max(0.0, 4.0 * u_j * (1.0 - u_j)) * 90.0 * s
+    dims = SkeletonDimensions(
+        torso_len=84.0 * s,
+        shoulder_dx=52.0 * s,
+        shoulder_up=56.0 * s,
+        hip_dx=26.0 * s,
+        upper_arm_len=38.0 * s,
+        forearm_len=38.0 * s,
+        thigh_len=46.0 * s,
+        shin_len=46.0 * s,
+        shoe_sole_offset=10.0 * s,
+        head_offset=68.0 * s,
+    )
 
-    hip_x = cx
-    torso_len = 84.0 * s
-    torso_rad = math.radians(float(ang.get("torso", 0.0)))
-    neck_x = hip_x + torso_len * math.sin(torso_rad)
-    neck_y = hip_y - torso_len * math.cos(torso_rad)
+    skel = solve_skeleton(
+        pose=pose,
+        t=t,
+        scale=scale,
+        cx=cx,
+        ground_y=ground_y,
+        dims=dims,
+        distance_px=distance_px,
+        scene_u=scene_u,
+        prev_pose=prev_pose,
+        pose_blend=pose_blend,
+        is_static=is_static,
+        is_sitting_override=is_sitting,
+        joint_overrides=joint_overrides,
+    )
 
-    # 1. Bóng đổ dưới chân
+    render_facing = "right" if facing == "left" else facing
+
+    # 1. Bóng đổ dưới chân (co theo độ cao nhảy)
+    sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
     ctx.save()
     ctx.translate(cx, ground_y + 4 * s)
-    ctx.scale(105 * s, 12 * s)
+    ctx.scale(105 * s * sh_scale, 12 * s * sh_scale)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
-    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.28)
+    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.28 * sh_scale)
     ctx.fill()
 
-    # 2. Chân stickman + Giày đen đế trắng
-    leg_len = 46.0 * s
-    l_hip = (hip_x - 26 * s, hip_y)
-    r_hip = (hip_x + 26 * s, hip_y)
-
-    def _draw_leg(origin: tuple[float, float], upper_deg: float, knee_deg: float, side_dir: float) -> tuple[float, float]:
-        r1 = math.radians(upper_deg)
-        kx = origin[0] + leg_len * math.sin(r1)
-        ky = origin[1] + leg_len * math.cos(r1)
-        r2 = math.radians(upper_deg + knee_deg)
-        fx = kx + leg_len * math.sin(r2)
-        fy = ky + leg_len * math.cos(r2)
+    # 2. Chân stickman + Giày đen đế trắng (khớp chuẩn theo skel)
+    def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(13.0 * s)
-        ctx.move_to(*origin)
-        ctx.line_to(kx, ky)
-        ctx.line_to(fx, fy)
+        ctx.move_to(*hip_pt)
+        ctx.line_to(*knee_pt)
+        ctx.line_to(*foot_pt)
         ctx.stroke()
-        # Giày đen đế trắng
+
         ctx.save()
-        ctx.translate(fx, fy + 6 * s)
+        ctx.translate(foot_pt[0], foot_pt[1] + 6 * s)
         if side_dir < 0:
             ctx.scale(-s, s)
         else:
@@ -223,14 +224,17 @@ def draw_main_character(
         ctx.curve_to(0, 16, 19, 9, 19, 9)
         ctx.stroke()
         ctx.restore()
-        return (fx, fy + 10 * s)
+        return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
-    l_foot_pt = _draw_leg(l_hip, float(ang.get("l_leg", 8)), float(ang.get("l_knee", 0)), -1.0 if facing == "front" else (1.0 if facing == "right" else -1.0))
-    r_foot_pt = _draw_leg(r_hip, float(ang.get("r_leg", -8)), float(ang.get("r_knee", 0)), 1.0 if facing != "left" else -1.0)
+    l_shoe_dir = -1.0 if render_facing == "front" else 1.0
+    r_shoe_dir = 1.0
+    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
+    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    # 3. Áo phông xanh dương (#355989) vẽ trước tay để tay stickman & bàn tay nằm phía trước không bị che
+    # 3. Áo phông xanh dương (#355989) xoay đúng theo torso_rad quanh neck
+    torso_rad = math.radians(skel.angles["torso"])
     ctx.save()
-    ctx.translate(neck_x, neck_y)
+    ctx.translate(skel.neck[0], skel.neck[1])
     ctx.rotate(torso_rad)
     ctx.scale(s, s)
     ctx.move_to(-39, 0)
@@ -249,34 +253,22 @@ def draw_main_character(
     ctx.set_source_rgb(*outline_rgb)
     ctx.set_line_width(5.5)
     ctx.stroke()
-    # Cổ áo tròn
     ctx.move_to(-22, 3)
     ctx.curve_to(0, 30, 22, 3, 22, 3)
     ctx.stroke()
     ctx.restore()
 
-    # 4. Tay stickman + Bàn tay tròn trắng (gắn từ mép tay áo hướng ra ngoài)
-    upper_arm = 38.0 * s
-    fore_arm = 38.0 * s
-    l_sh = (neck_x - 52 * s, neck_y + 28 * s)
-    r_sh = (neck_x + 52 * s, neck_y + 28 * s)
-
-    def _draw_arm(sh: tuple[float, float], a_deg: float, e_deg: float) -> tuple[float, float]:
-        r1 = math.radians(a_deg)
-        ex = sh[0] + upper_arm * math.sin(r1)
-        ey = sh[1] + upper_arm * math.cos(r1)
-        r2 = math.radians(a_deg + e_deg)
-        hx = ex + fore_arm * math.sin(r2)
-        hy = ey + fore_arm * math.cos(r2)
+    # 4. Tay stickman + Bàn tay tròn trắng (bám theo shoulder -> elbow -> hand của skeleton)
+    def _draw_arm(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(13.0 * s)
-        ctx.move_to(*sh)
-        ctx.line_to(ex, ey)
-        ctx.line_to(hx, hy)
+        ctx.move_to(*sh_pt)
+        ctx.line_to(*el_pt)
+        ctx.line_to(*ha_pt)
         ctx.stroke()
-        # Bàn tay tròn màu trắng
+
         ctx.save()
-        ctx.translate(hx, hy)
+        ctx.translate(ha_pt[0], ha_pt[1])
         ctx.scale(14 * s, 16 * s)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
@@ -285,27 +277,28 @@ def draw_main_character(
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(5.2 * s)
         ctx.stroke()
-        return (hx, hy)
 
-    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", -42)), float(ang.get("l_elbow", 78)))
-    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", 42)), float(ang.get("r_elbow", -78)))
+    _draw_arm(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    _draw_arm(skel.r_shoulder, skel.r_elbow, skel.r_hand)
 
-    # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm
-    head_cx = neck_x
-    head_cy = neck_y - 68 * s
+    # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (xoay theo torso + head)
+    head_cx, head_cy = skel.head_center
+    head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
+
     ctx.save()
     ctx.translate(head_cx, head_cy)
+    ctx.rotate(head_rot_rad)
     ctx.scale(88 * s, 81 * s)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
     ctx.set_source_rgb(*skin_rgb)
     ctx.fill_preserve()
 
-    # Bóng xám nhẹ góc trái dưới mặt
     ctx.save()
     ctx.clip()
     ctx.save()
     ctx.translate(head_cx, head_cy)
+    ctx.rotate(head_rot_rad)
     ctx.scale(s, s)
     ctx.move_to(-84, -6)
     ctx.curve_to(-84, 65, -6, 75, -6, 75)
@@ -318,6 +311,7 @@ def draw_main_character(
 
     ctx.save()
     ctx.translate(head_cx, head_cy)
+    ctx.rotate(head_rot_rad)
     ctx.scale(88 * s, 81 * s)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
@@ -325,46 +319,43 @@ def draw_main_character(
     ctx.set_line_width(5.5 * s)
     ctx.stroke()
 
-    _draw_main_hair(ctx, head_cx, head_cy, s, hair_rgb, hair_hi_rgb, outline_rgb, facing)
+    _draw_main_hair(ctx, head_cx, head_cy, s, head_rot_rad, hair_rgb, hair_hi_rgb, outline_rgb, render_facing)
 
-    # 6. Khuôn mặt theo biểu cảm (ẩn khi back view)
-    if facing != "back":
+    # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
+    if render_facing != "back":
         ep = expressions.get(expression, expressions.get("neutral", {}))
-        view_shift = 0.0
-        if facing == "right":
-            view_shift = 14.0 * s
-        elif facing == "left":
-            view_shift = -14.0 * s
-        elif facing == "three_quarter":
-            view_shift = 8.0 * s
+        view_shift = 14.0 if render_facing == "right" else (8.0 if render_facing == "three_quarter" else 0.0)
 
         is_blinking = False
         if blink_enabled:
             b_cycle = t % max(0.5, blink_interval)
             is_blinking = b_cycle >= max(0.0, blink_interval - 0.14)
 
-        eye_rx = float(ep.get("eye_rx", 8.0)) * s
-        eye_ry = (1.5 if is_blinking else float(ep.get("eye_ry", 13.0))) * s
-        eye_dx = float(ep.get("eye_dx", 0.0)) * s
-        eye_dy = float(ep.get("eye_dy", 0.0)) * s
-        brow_y = float(ep.get("brow_y", 0.0)) * s
+        eye_rx = float(ep.get("eye_rx", 8.0))
+        eye_ry = 1.5 if is_blinking else float(ep.get("eye_ry", 13.0))
+        eye_dx = float(ep.get("eye_dx", 0.0))
+        eye_dy = float(ep.get("eye_dy", 0.0))
+        brow_y = float(ep.get("brow_y", 0.0))
         brow_tilt = float(ep.get("brow_tilt", 0.0))
         cheek_alpha = float(ep.get("cheek_alpha", 0.9))
 
-        # Hai má hồng nhạt
+        ctx.save()
+        ctx.translate(head_cx, head_cy)
+        ctx.rotate(head_rot_rad)
+        ctx.scale(s, s)
+
         for side in (-1.0, 1.0):
             ctx.save()
-            ctx.translate(head_cx + view_shift + side * 55 * s, head_cy + 25 * s)
-            ctx.scale(10 * s, 6 * s)
+            ctx.translate(view_shift + side * 55.0, 25.0)
+            ctx.scale(10.0, 6.0)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
             ctx.set_source_rgba(*cheek_rgb, cheek_alpha)
             ctx.fill()
 
-        # Mắt elip đen
         for side in (-1.0, 1.0):
-            ex = head_cx + view_shift + side * 35 * s + eye_dx
-            ey = head_cy + 5 * s + eye_dy
+            ex = view_shift + side * 35.0 + eye_dx
+            ey = 5.0 + eye_dy
             ctx.save()
             ctx.translate(ex, ey)
             ctx.scale(eye_rx, eye_ry)
@@ -373,22 +364,20 @@ def draw_main_character(
             ctx.set_source_rgb(*outline_rgb)
             ctx.fill()
 
-        # Lông mày cong
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2 * s)
+        ctx.set_line_width(5.2)
         for side in (-1.0, 1.0):
-            bx = head_cx + view_shift + side * 36 * s
-            by = head_cy - 18 * s + brow_y
+            bx = view_shift + side * 36.0
+            by = -18.0 + brow_y
             tilt_rad = math.radians(brow_tilt * side)
-            dx = 12 * s * math.cos(tilt_rad)
-            dy = 12 * s * math.sin(tilt_rad)
+            dx = 12.0 * math.cos(tilt_rad)
+            dy = 12.0 * math.sin(tilt_rad)
             ctx.move_to(bx - dx, by - dy)
-            ctx.curve_to(bx, by - 8 * s, bx + dx * 0.5, by + dy * 0.5 - 4 * s, bx + dx, by + dy)
+            ctx.curve_to(bx, by - 8.0, bx + dx * 0.5, by + dy * 0.5 - 4.0, bx + dx, by + dy)
             ctx.stroke()
 
-        # Miệng theo biểu cảm
-        mx = head_cx + view_shift
-        my = head_cy + 33 * s
+        mx = view_shift
+        my = 33.0
         mouth_kind = ep.get("mouth", "smile_gentle")
         if mouth_open_override is not None and mouth_open_override > 0.08 and not is_static:
             mouth_kind = "talk"
@@ -396,62 +385,79 @@ def draw_main_character(
             mouth_kind = "talk"
 
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2 * s)
+        ctx.set_line_width(5.2)
         if mouth_kind in ("smile_gentle", "smile_wide"):
-            w_m = 18 * s if mouth_kind == "smile_wide" else 14 * s
-            d_m = 18 * s if mouth_kind == "smile_wide" else 13 * s
+            w_m = 18.0 if mouth_kind == "smile_wide" else 14.0
+            d_m = 18.0 if mouth_kind == "smile_wide" else 13.0
             ctx.move_to(mx - w_m, my)
             ctx.curve_to(mx - w_m * 0.3, my + d_m, mx + w_m * 0.3, my + d_m, mx + w_m, my)
             ctx.stroke()
         elif mouth_kind in ("frown", "frown_small", "frown_firm"):
-            w_m = 14 * s if mouth_kind != "frown_small" else 10 * s
-            ctx.move_to(mx - w_m, my + 8 * s)
-            ctx.curve_to(mx - w_m * 0.3, my - 6 * s, mx + w_m * 0.3, my - 6 * s, mx + w_m, my + 8 * s)
+            w_m = 14.0 if mouth_kind != "frown_small" else 10.0
+            ctx.move_to(mx - w_m, my + 8.0)
+            ctx.curve_to(mx - w_m * 0.3, my - 6.0, mx + w_m * 0.3, my - 6.0, mx + w_m, my + 8.0)
             ctx.stroke()
         elif mouth_kind in ("open_o", "open_wide_o", "small_o"):
-            rx_o = (11 if mouth_kind == "open_wide_o" else (8 if mouth_kind == "open_o" else 5)) * s
-            ry_o = (14 if mouth_kind == "open_wide_o" else (10 if mouth_kind == "open_o" else 6)) * s
+            rx_o = 11.0 if mouth_kind == "open_wide_o" else (8.0 if mouth_kind == "open_o" else 5.0)
+            ry_o = 14.0 if mouth_kind == "open_wide_o" else (10.0 if mouth_kind == "open_o" else 6.0)
             ctx.save()
-            ctx.translate(mx, my + 4 * s)
+            ctx.translate(mx, my + 4.0)
             ctx.scale(rx_o, ry_o)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
             ctx.fill()
         elif mouth_kind == "laugh_open":
-            ctx.move_to(mx - 18 * s, my - 2 * s)
-            ctx.line_to(mx + 18 * s, my - 2 * s)
-            ctx.curve_to(mx + 14 * s, my + 20 * s, mx - 14 * s, my + 20 * s, mx - 18 * s, my - 2 * s)
+            ctx.move_to(mx - 18.0, my - 2.0)
+            ctx.line_to(mx + 18.0, my - 2.0)
+            ctx.curve_to(mx + 14.0, my + 20.0, mx - 14.0, my + 20.0, mx - 18.0, my - 2.0)
             ctx.close_path()
             ctx.fill()
         elif mouth_kind == "talk":
             open_amt = mouth_open_override if mouth_open_override is not None else (0.3 + 0.6 * abs(math.sin(2.0 * math.pi * 3.8 * t)))
             ctx.save()
-            ctx.translate(mx, my + 3 * s)
-            ctx.scale(11 * s, max(3.0, 12 * open_amt) * s)
+            ctx.translate(mx, my + 3.0)
+            ctx.scale(11.0, max(3.0, 12.0 * open_amt))
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
             ctx.fill()
         elif mouth_kind in ("wavy", "wavy_open"):
-            ctx.move_to(mx - 14 * s, my + 3 * s)
-            ctx.curve_to(mx - 6 * s, my - 4 * s, mx + 6 * s, my + 10 * s, mx + 14 * s, my + 3 * s)
+            ctx.move_to(mx - 14.0, my + 3.0)
+            ctx.curve_to(mx - 6.0, my - 4.0, mx + 6.0, my + 10.0, mx + 14.0, my + 3.0)
             ctx.stroke()
         elif mouth_kind == "smirk":
-            ctx.move_to(mx - 10 * s, my + 4 * s)
-            ctx.curve_to(mx, my + 6 * s, mx + 10 * s, my + 2 * s, mx + 16 * s, my - 5 * s)
+            ctx.move_to(mx - 10.0, my + 4.0)
+            ctx.curve_to(mx, my + 6.0, mx + 10.0, my + 2.0, mx + 16.0, my - 5.0)
             ctx.stroke()
         else:
-            ctx.move_to(mx - 12 * s, my + 3 * s)
-            ctx.line_to(mx + 12 * s, my + 3 * s)
+            ctx.move_to(mx - 12.0, my + 3.0)
+            ctx.line_to(mx + 12.0, my + 3.0)
             ctx.stroke()
 
-    anchors = {
-        "l_hand": l_hand_pt,
-        "r_hand": r_hand_pt,
-        "head": (head_cx, head_cy),
-        "hip": (hip_x, hip_y),
-        "torso": (neck_x, (neck_y + hip_y) * 0.5),
+        ctx.restore()
+
+    if debug_skeleton:
+        draw_skeleton_debug_overlay(ctx, skel, s)
+
+    img = style_lib.surface_to_pil(surf)
+
+    if hold and hold.get("prop"):
+        target_hand = skel.l_hand if hold.get("hand", "r") == "l" else skel.r_hand
+        prop_layer = v4_char._draw_held_prop(w, h, target_hand, str(hold["prop"]), scale, style_lib.load_style())
+        img.alpha_composite(prop_layer)
+
+    anchors: dict[str, tuple[float, float]] = {
+        "l_hand": skel.l_hand,
+        "r_hand": skel.r_hand,
+        "head": skel.head_center,
+        "hip": skel.hip_origin,
+        "torso": (skel.neck[0], (skel.neck[1] + skel.hip_origin[1]) * 0.5),
         "l_foot": l_foot_pt,
         "r_foot": r_foot_pt,
-        "foot": ((l_foot_pt[0] + r_foot_pt[0]) * 0.5, max(l_foot_pt[1], r_foot_pt[1])),
+        "foot": (cx, ground_y),
     }
-    return style_lib.surface_to_pil(surf), anchors
+
+    if facing == "left":
+        img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        anchors = {k: (w - v[0], v[1]) for k, v in anchors.items()}
+
+    return img, anchors

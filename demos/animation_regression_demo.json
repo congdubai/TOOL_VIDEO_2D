@@ -1,0 +1,210 @@
+{
+  "schema_version": "5.0",
+  "title": "Animation Regression Demo (14 Actions)",
+  "resolution": "1280x720",
+  "fps": 30,
+  "subtitle_style": {
+    "enabled": true,
+    "font_size": 36,
+    "position": "bottom",
+    "max_lines": 2
+  },
+  "scenes": [
+    {
+      "id": "act_01_standing",
+      "start": 0.0,
+      "end": 3.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 01/14: standing (HERO & NPC)",
+      "characters": [
+        {"id": "main_character", "pose": "standing", "expression": "happy", "position": [0.35, 0.86], "scale": 1.45, "facing": "front"},
+        {"id": "npc_adult_male_01", "pose": "standing", "expression": "confident", "position": [0.65, 0.86], "scale": 1.45, "facing": "front"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_02_static",
+      "start": 3.0,
+      "end": 6.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 02/14: static (Zero-jitter locked)",
+      "characters": [
+        {"id": "main_character", "pose": "static", "expression": "neutral", "position": [0.35, 0.86], "scale": 1.45, "facing": "front"},
+        {"id": "npc_adult_female_01", "pose": "static", "expression": "neutral", "position": [0.65, 0.86], "scale": 1.45, "facing": "front"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_03_idle",
+      "start": 6.0,
+      "end": 9.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 03/14: idle (Natural blink, locked feet)",
+      "characters": [
+        {"id": "main_character", "pose": "idle", "expression": "happy", "position": [0.35, 0.86], "scale": 1.45, "facing": "front"},
+        {"id": "npc_adult_male_01", "pose": "idle", "expression": "tired", "position": [0.65, 0.86], "scale": 1.45, "facing": "front"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_04_walking",
+      "start": 9.0,
+      "end": 12.5,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 04/14: walking (Smooth V4 walk cycle)",
+      "characters": [
+        {"id": "main_character", "pose": "walking", "expression": "happy", "position": [0.22, 0.86], "move_to": [0.52, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_commuter", "pose": "walking", "expression": "neutral", "position": [0.78, 0.86], "move_to": [0.58, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_05_running",
+      "start": 12.5,
+      "end": 16.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 05/14: running (Smooth V4 run cycle)",
+      "characters": [
+        {"id": "main_character", "pose": "running", "expression": "surprised", "position": [0.20, 0.86], "move_to": [0.75, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_child_01", "pose": "running", "expression": "happy", "position": [0.12, 0.86], "move_to": [0.62, 0.86], "scale": 1.45, "facing": "right"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_06_sitting",
+      "start": 16.0,
+      "end": 19.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 06/14: sitting (90-degree bent knees, ground locked)",
+      "characters": [
+        {"id": "main_character", "pose": "sitting", "expression": "neutral", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_elderly_01", "pose": "sitting", "expression": "tired", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_07_standing_up",
+      "start": 19.0,
+      "end": 22.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 07/14: standing_up (Sitting to standing transition)",
+      "characters": [
+        {"id": "main_character", "pose": "standing_up", "expression": "happy", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_adult_male_01", "pose": "standing_up", "expression": "confident", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_08_pointing",
+      "start": 22.0,
+      "end": 25.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 08/14: pointing (Forward arm + finger gesture)",
+      "characters": [
+        {"id": "main_character", "pose": "pointing", "expression": "talking", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_adult_male_01", "pose": "pointing", "expression": "confident", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_09_holding_phone",
+      "start": 25.0,
+      "end": 28.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 09/14: holding_phone (Prop attached to hand)",
+      "characters": [
+        {"id": "main_character", "pose": "holding_phone", "expression": "curious", "position": [0.35, 0.86], "scale": 1.45, "facing": "right", "hold": {"hand": "r", "prop": "phone"}},
+        {"id": "npc_commuter", "pose": "holding_phone", "expression": "surprised", "position": [0.65, 0.86], "scale": 1.45, "facing": "left", "hold": {"hand": "r", "prop": "phone"}}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_10_reading",
+      "start": 28.0,
+      "end": 31.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 10/14: reading (Book held in hand)",
+      "characters": [
+        {"id": "main_character", "pose": "reading", "expression": "neutral", "position": [0.35, 0.86], "scale": 1.45, "facing": "right", "hold": {"hand": "r", "prop": "book"}},
+        {"id": "npc_student", "pose": "reading", "expression": "curious", "position": [0.65, 0.86], "scale": 1.45, "facing": "left", "hold": {"hand": "r", "prop": "book"}}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_11_typing",
+      "start": 31.0,
+      "end": 34.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 11/14: typing (Seated typing motion)",
+      "characters": [
+        {"id": "main_character", "pose": "typing", "expression": "neutral", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_adult_female_01", "pose": "typing", "expression": "neutral", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_12_thinking",
+      "start": 34.0,
+      "end": 37.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 12/14: thinking (Hand near chin)",
+      "characters": [
+        {"id": "main_character", "pose": "thinking", "expression": "curious", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_adult_male_01", "pose": "thinking", "expression": "skeptical", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_13_hand_waving",
+      "start": 37.0,
+      "end": 40.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 13/14: hand_waving (Smooth waving cycle)",
+      "characters": [
+        {"id": "main_character", "pose": "hand_waving", "expression": "happy", "position": [0.35, 0.86], "scale": 1.45, "facing": "right"},
+        {"id": "npc_adult_female_01", "pose": "hand_waving", "expression": "happy", "position": [0.65, 0.86], "scale": 1.45, "facing": "left"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "act_14_hands_on_hips",
+      "start": 40.0,
+      "end": 43.0,
+      "background_color": "#eef2f6",
+      "subtitle": "Action 14/14: hands_on_hips (Symmetric stance)",
+      "characters": [
+        {"id": "main_character", "pose": "hands_on_hips", "expression": "happy", "position": [0.35, 0.86], "scale": 1.45, "facing": "front"},
+        {"id": "npc_adult_male_01", "pose": "hands_on_hips", "expression": "confident", "position": [0.65, 0.86], "scale": 1.45, "facing": "front"}
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.93, "width": 1.0, "height": 0.14, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    }
+  ]
+}
