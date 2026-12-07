@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, ValidationError
@@ -377,6 +377,12 @@ if (_VOICE_DIR / "app.py").exists():
     from app import app as voice_app  # type: ignore
 
     app.mount("/voice", voice_app)
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    """Trả về 204 No Content để trình duyệt không báo lỗi 404 /favicon.ico."""
+    return Response(status_code=204)
+
 
 # Phục vụ bản build React (web/dist) nếu đã build
 _WEB_DIST = config.BASE_DIR / "web" / "dist"
