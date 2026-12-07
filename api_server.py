@@ -356,6 +356,17 @@ def api_render_status(job_id: str) -> dict[str, Any]:
 # Phục vụ file ảnh/video kết quả trong output/
 app.mount("/output", StaticFiles(directory=str(config.OUTPUT_DIR)), name="output")
 
+# Tích hợp TOOL_VOICE_2D vào cùng server tại /voice
+_VOICE_DIR = config.BASE_DIR / "TOOL_VOICE_2D"
+if (_VOICE_DIR / "app.py").exists():
+    import sys as _sys
+
+    if str(_VOICE_DIR) not in _sys.path:
+        _sys.path.insert(0, str(_VOICE_DIR))
+    from app import app as voice_app  # type: ignore
+
+    app.mount("/voice", voice_app)
+
 # Phục vụ bản build React (web/dist) nếu đã build
 _WEB_DIST = config.BASE_DIR / "web" / "dist"
 if _WEB_DIST.exists():

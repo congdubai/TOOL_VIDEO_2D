@@ -1,0 +1,196 @@
+{
+  "schema_version": "4.0",
+  "title": "Smartphone Impact 2Min",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "render_settings": {
+    "quality": "standard",
+    "bitrate": "3500k"
+  },
+  "theme": {
+    "palette": "modern_comic",
+    "background_color": "#eef2f8"
+  },
+  "assets": {
+    "smartphone_svg": {
+      "type": "svg",
+      "width": 0.11,
+      "height": 0.16,
+      "svg": "<svg viewBox='0 0 80 120'><rect x='14' y='8' width='52' height='104' rx='10' fill='#1e293b' stroke='#0f172a' stroke-width='4'/><rect x='20' y='18' width='40' height='78' rx='4' fill='#38bdf8'/><circle cx='40' cy='104' r='4' fill='#94a3b8'/></svg>"
+    },
+    "envelope_svg": {
+      "type": "svg",
+      "width": 0.18,
+      "height": 0.14,
+      "svg": "<svg viewBox='0 0 120 80'><rect x='8' y='10' width='104' height='60' rx='6' fill='#fef3c7' stroke='#14161c' stroke-width='5'/><path d='M8 14 L60 48 L112 14' fill='none' stroke='#14161c' stroke-width='5'/></svg>"
+    },
+    "globe_svg": {
+      "type": "svg",
+      "width": 0.24,
+      "height": 0.24,
+      "svg": "<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='50' fill='#60a5fa' stroke='#14161c' stroke-width='5'/><ellipse cx='60' cy='60' rx='24' ry='50' fill='none' stroke='#14161c' stroke-width='4'/><line x1='10' y1='60' x2='110' y2='60' stroke='#14161c' stroke-width='4'/><path d='M20 35 Q60 45 100 35' fill='none' stroke='#14161c' stroke-width='3'/><path d='M20 85 Q60 75 100 85' fill='none' stroke='#14161c' stroke-width='3'/></svg>"
+    },
+    "brain_svg": {
+      "type": "svg",
+      "width": 0.36,
+      "height": 0.36,
+      "svg": "<svg viewBox='0 0 200 180'><path d='M60 130 C30 130 20 95 36 72 C24 50 48 25 78 34 C94 18 126 22 138 42 C166 40 182 70 166 94 C178 118 156 142 126 134 C112 148 82 146 60 130 Z' fill='#f4a6b8' stroke='#14161c' stroke-width='6'/><path d='M98 34 C96 72 102 102 98 134' fill='none' stroke='#14161c' stroke-width='5'/><path d='M52 72 C70 66 76 84 62 94' fill='none' stroke='#14161c' stroke-width='4'/><path d='M144 72 C126 66 120 84 134 94' fill='none' stroke='#14161c' stroke-width='4'/></svg>"
+    },
+    "moon_svg": {
+      "type": "svg",
+      "width": 0.16,
+      "height": 0.16,
+      "svg": "<svg viewBox='0 0 100 100'><path d='M64 16 A36 36 0 1 0 84 68 A28 28 0 1 1 64 16 Z' fill='#fde047' stroke='#14161c' stroke-width='4'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s1_hook_phone",
+      "start": 0.0,
+      "end": 5.5,
+      "background_color": "#f4efe6",
+      "objects": [
+        { "id": "floor_1", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.22, "fill": "#d4bfa4", "stroke": "#14161c", "stroke_width": 4, "z_index": -10 },
+        { "id": "card_1", "type": "info_card", "x": 0.68, "y": 0.34, "width": 0.46, "height": 0.30, "z_index": 10 },
+        { "id": "txt_1", "type": "text", "parent": "card_1", "x": 0.0, "y": 0.0, "text": "Chiếc điện thoại nhỏ\nđã thay đổi ta thế nào?", "width": 0.42, "font_size": 44, "z_index": 20 },
+        { "id": "phone_hand", "asset_id": "smartphone_svg", "z_index": 120, "attach": { "target_id": "hero", "anchor": "r_hand" } }
+      ],
+      "characters": [
+        { "id": "hero", "pose": "idle", "expression": "surprised", "position": [0.28, 0.86], "scale": 1.65, "facing": "right" }
+      ],
+      "camera": { "focus_target": "hero", "shot": "wide" },
+      "animations": [
+        { "target_id": "camera", "property": "camera_zoom", "keyframes": [{ "t": 0.0, "value": 1.0 }, { "t": 2.5, "value": 1.1 }, { "t": 5.5, "value": 1.55 }] }
+      ],
+      "transition": "fade"
+    },
+    {
+      "id": "s2_past_to_present",
+      "start": 5.5,
+      "end": 18.5,
+      "background_color": "#eef3fa",
+      "objects": [
+        { "id": "s2_title", "type": "text", "text": "Từ thư tay chậm chạp đến kết nối tức thì", "x": 0.5, "y": 0.12, "font_size": 46 },
+        { "id": "env_old", "asset_id": "envelope_svg", "x": 0.22, "y": 0.50 },
+        { "id": "lbl_old", "type": "text", "text": "Trước đây: Chờ đợi", "x": 0.22, "y": 0.68, "font_size": 32 },
+        { "id": "arr_conn", "type": "arrow", "x1": 0.34, "y1": 0.50, "x2": 0.62, "y2": 0.50, "stroke": "#3b82f6", "stroke_width": 6 },
+        { "id": "flow_sig", "type": "flow_particles", "points": [[0.34, 0.50], [0.48, 0.44], [0.64, 0.50]], "count": 8, "speed": 0.8, "fill": "#3b82f6" },
+        { "id": "globe_now", "asset_id": "globe_svg", "x": 0.76, "y": 0.50 },
+        { "id": "lbl_now", "type": "text", "text": "Hiện tại: Tức thì", "x": 0.76, "y": 0.70, "font_size": 32, "fill": "#1d4ed8" }
+      ],
+      "animations": [
+        { "target_id": "arr_conn", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 6.5, "value": 1.0 }] },
+        { "target_id": "globe_now", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 6.0, "value": 0.95 }, { "t": 8.0, "value": 1.08 }] }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "s3_all_in_one",
+      "start": 18.5,
+      "end": 30.5,
+      "background_color": "#f3f5f9",
+      "objects": [
+        { "id": "s3_title", "type": "text", "text": "Cả thế giới gói gọn trong một thiết bị", "x": 0.5, "y": 0.11, "font_size": 46 },
+        { "id": "phone_center", "asset_id": "smartphone_svg", "x": 0.50, "y": 0.52, "scale": 1.8 },
+        { "id": "c_lib", "type": "info_card", "x": 0.22, "y": 0.34, "width": 0.28, "height": 0.18, "opacity": 0.0 },
+        { "id": "t_lib", "type": "text", "parent": "c_lib", "x": 0.0, "y": 0.0, "text": "Thư viện tri thức", "font_size": 30 },
+        { "id": "c_map", "type": "info_card", "x": 0.78, "y": 0.34, "width": 0.28, "height": 0.18, "opacity": 0.0 },
+        { "id": "t_map", "type": "text", "parent": "c_map", "x": 0.0, "y": 0.0, "text": "Bản đồ dẫn đường", "font_size": 30 },
+        { "id": "c_cam", "type": "info_card", "x": 0.22, "y": 0.68, "width": 0.28, "height": 0.18, "opacity": 0.0 },
+        { "id": "t_cam", "type": "text", "parent": "c_cam", "x": 0.0, "y": 0.0, "text": "Máy ảnh & Giải trí", "font_size": 30 },
+        { "id": "c_work", "type": "info_card", "x": 0.78, "y": 0.68, "width": 0.28, "height": 0.18, "opacity": 0.0 },
+        { "id": "t_work", "type": "text", "parent": "c_work", "x": 0.0, "y": 0.0, "text": "Văn phòng di động", "font_size": 30 }
+      ],
+      "animations": [
+        { "target_id": "c_lib", "property": "opacity", "keyframes": [{ "t": 0.5, "value": 0.0 }, { "t": 1.5, "value": 1.0 }] },
+        { "target_id": "c_map", "property": "opacity", "keyframes": [{ "t": 2.0, "value": 0.0 }, { "t": 3.0, "value": 1.0 }] },
+        { "target_id": "c_cam", "property": "opacity", "keyframes": [{ "t": 3.5, "value": 0.0 }, { "t": 4.5, "value": 1.0 }] },
+        { "target_id": "c_work", "property": "opacity", "keyframes": [{ "t": 5.5, "value": 0.0 }, { "t": 6.5, "value": 1.0 }] }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "s4_brain_dopamine",
+      "start": 30.5,
+      "end": 50.6,
+      "background_color": "#161b28",
+      "objects": [
+        { "id": "s4_title", "type": "text", "text": "Dopamine tức thì làm giảm khả năng tập trung sâu", "x": 0.5, "y": 0.11, "font_size": 44, "fill": "#ffffff" },
+        { "id": "phone_dop", "asset_id": "smartphone_svg", "x": 0.18, "y": 0.54, "scale": 1.3 },
+        { "id": "flow_dop", "type": "flow_particles", "points": [[0.24, 0.50], [0.38, 0.42], [0.54, 0.48]], "count": 12, "speed": 0.9, "fill": "#f6ce4e" },
+        { "id": "brain_dop", "asset_id": "brain_svg", "x": 0.72, "y": 0.44 },
+        { "id": "focus_chart", "type": "line_chart", "x": 0.50, "y": 0.78, "width": 0.46, "height": 0.24, "values": [92, 78, 60, 44, 30], "path_reveal": 0.1 },
+        { "id": "lbl_focus", "type": "text", "text": "Độ tập trung sâu suy giảm", "x": 0.50, "y": 0.94, "font_size": 28, "fill": "#fca5a5" }
+      ],
+      "animations": [
+        { "target_id": "brain_dop", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 0.0, "value": 0.96 }, { "t": 1.5, "value": 1.06 }] },
+        { "target_id": "focus_chart", "property": "path_reveal", "keyframes": [{ "t": 8.0, "value": 0.1 }, { "t": 17.0, "value": 1.0 }] }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "s5_social_distance",
+      "start": 50.6,
+      "end": 57.8,
+      "background_color": "#f4efe6",
+      "objects": [
+        { "id": "s5_title", "type": "text", "text": "Gần màn hình — Xa người đối diện", "x": 0.5, "y": 0.12, "font_size": 46 },
+        { "id": "table_5", "type": "rect", "x": 0.5, "y": 0.84, "width": 0.72, "height": 0.08, "fill": "#a16207", "stroke": "#14161c", "stroke_width": 4 },
+        { "id": "p_left", "asset_id": "smartphone_svg", "z_index": 120, "scale": 0.8, "attach": { "target_id": "hero", "anchor": "r_hand" } },
+        { "id": "p_right", "asset_id": "smartphone_svg", "z_index": 120, "scale": 0.8, "attach": { "target_id": "friend", "anchor": "l_hand" } },
+        { "id": "hi_gap", "type": "highlight_circle", "x": 0.50, "y": 0.54, "radius": 0.14, "opacity": 0.0 }
+      ],
+      "characters": [
+        { "id": "hero", "pose": "idle", "expression": "sad", "position": [0.30, 0.84], "scale": 1.50, "facing": "right" },
+        { "id": "friend", "pose": "idle", "expression": "tired", "position": [0.70, 0.84], "scale": 1.50, "facing": "left" }
+      ],
+      "animations": [
+        { "target_id": "hi_gap", "property": "opacity", "keyframes": [{ "t": 1.5, "value": 0.0 }, { "t": 3.5, "value": 1.0 }] }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "s6_sleep_melatonin",
+      "start": 57.8,
+      "end": 77.2,
+      "background_color": "#121826",
+      "objects": [
+        { "id": "s6_title", "type": "text", "text": "Ánh sáng xanh ban đêm ức chế Melatonin", "x": 0.5, "y": 0.12, "font_size": 46, "fill": "#ffffff" },
+        { "id": "moon_6", "asset_id": "moon_svg", "x": 0.84, "y": 0.24 },
+        { "id": "phone_night", "asset_id": "smartphone_svg", "x": 0.24, "y": 0.56, "scale": 1.4 },
+        { "id": "blue_wave", "type": "flow_particles", "points": [[0.30, 0.52], [0.46, 0.48], [0.60, 0.52]], "count": 10, "speed": 0.75, "fill": "#38bdf8" },
+        { "id": "mel_lbl", "type": "text", "text": "Hormone Melatonin (Giấc ngủ)", "x": 0.72, "y": 0.44, "font_size": 32, "fill": "#93c5fd" },
+        { "id": "mel_bar", "type": "progress_bar", "x": 0.70, "y": 0.56, "width": 0.36, "height": 0.06, "value": 0.90 },
+        { "id": "mel_cnt", "type": "counter", "x": 0.92, "y": 0.56, "value": 90, "suffix": "%", "font_size": 38, "fill": "#38bdf8" }
+      ],
+      "animations": [
+        { "target_id": "mel_bar", "property": "value", "keyframes": [{ "t": 4.0, "value": 0.90 }, { "t": 13.0, "value": 0.22 }] },
+        { "target_id": "mel_cnt", "property": "value", "keyframes": [{ "t": 4.0, "value": 90 }, { "t": 13.0, "value": 22 }] }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "s7_balance_conclusion",
+      "start": 77.2,
+      "end": 99.45,
+      "background_color": "#eef6f0",
+      "characters": [
+        { "id": "hero", "pose": "idle", "expression": "happy", "position": [0.26, 0.86], "scale": 1.65, "facing": "right" }
+      ],
+      "objects": [
+        { "id": "floor_7", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.22, "fill": "#bbf7d0", "stroke": "#14161c", "stroke_width": 4, "z_index": -10 },
+        { "id": "card_7", "type": "info_card", "x": 0.68, "y": 0.36, "width": 0.48, "height": 0.34, "z_index": 10 },
+        { "id": "txt_7", "type": "text", "parent": "card_7", "x": 0.0, "y": 0.0, "text": "Làm chủ công nghệ\nKết nối có chủ đích", "width": 0.44, "font_size": 44, "z_index": 20 },
+        { "id": "bal_lbl", "type": "text", "text": "Cân bằng cuộc sống", "x": 0.68, "y": 0.64, "font_size": 32 },
+        { "id": "bal_bar", "type": "progress_bar", "x": 0.66, "y": 0.74, "width": 0.42, "height": 0.06, "value": 0.30 },
+        { "id": "bal_cnt", "type": "counter", "x": 0.91, "y": 0.74, "value": 30, "suffix": "%", "font_size": 38 }
+      ],
+      "animations": [
+        { "target_id": "bal_bar", "property": "value", "keyframes": [{ "t": 2.0, "value": 0.30 }, { "t": 14.0, "value": 0.95 }] },
+        { "target_id": "bal_cnt", "property": "value", "keyframes": [{ "t": 2.0, "value": 30 }, { "t": 14.0, "value": 95 }] }
+      ],
+      "transition": "fade"
+    }
+  ]
+}

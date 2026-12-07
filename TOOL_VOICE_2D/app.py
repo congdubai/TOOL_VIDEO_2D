@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from config import (
+from voice_config import (
     ALLOWED_AUDIO_EXTENSIONS,
     APP_NAME,
     APP_VERSION,
@@ -426,6 +426,9 @@ def api_cache_clear() -> Dict[str, Any]:
 
 @app.websocket("/ws/progress")
 async def ws_progress(websocket: WebSocket) -> None:
+    global _event_loop
+    if _event_loop is None:
+        _event_loop = asyncio.get_running_loop()
     await websocket.accept()
     _ws_clients.add(websocket)
     try:

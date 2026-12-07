@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import soundfile as sf
 
-from config import (
+from voice_config import (
     DEFAULT_PARAGRAPH_PAUSE_SEC,
     DEFAULT_SAMPLE_RATE,
     DEFAULT_SENTENCE_PAUSE_SEC,

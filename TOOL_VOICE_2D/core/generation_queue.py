@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from config import DEFAULT_SAMPLE_RATE
+from voice_config import DEFAULT_SAMPLE_RATE
 from core.audio_processor import postprocess_segment_audio, write_wav
 from core.cache_manager import CacheManager
 from core.emotion_adapter import adapt_emotion_for_engine

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from config import CACHE_DIR, DEFAULT_MAX_CACHE_MB
+from voice_config import CACHE_DIR, DEFAULT_MAX_CACHE_MB
 
 
 class CacheManager:

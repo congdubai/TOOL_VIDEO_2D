@@ -17,6 +17,7 @@ export default function App() {
   const [timeline, setTimeline] = useState(null)
   const [selectedScene, setSelectedScene] = useState(0)
   const [previewTab, setPreviewTab] = useState('preview') // preview | sheets | gallery | json | catalog
+  const [studioMode, setStudioMode] = useState('voice') // voice | video
   const [previewUrl, setPreviewUrl] = useState('')
   const [sheetUrl, setSheetUrl] = useState('')
   const [galleryUrl, setGalleryUrl] = useState('')
@@ -288,8 +289,23 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span>TOOL_VIDEO_2D</span>
-          <span className="badge">V3 Studio</span>
+          <span className="badge">Studio</span>
+          <button
+            className={`btn ${studioMode === 'voice' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('voice')}
+            style={{ marginLeft: 12, fontWeight: 700 }}
+          >
+            🎙️ Tab 1: Tạo Voice
+          </button>
+          <button
+            className={`btn ${studioMode === 'video' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('video')}
+            style={{ fontWeight: 700 }}
+          >
+            🎬 Tab 2: Video
+          </button>
         </div>
+        {studioMode === 'video' && (
         <div className="actions-row">
           <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
             Import JSON
@@ -317,9 +333,10 @@ export default function App() {
             Xuất Video MP4
           </button>
         </div>
+        )}
       </header>
 
-      <main className="layout">
+      <main className="layout" style={{ display: studioMode === 'video' ? undefined : 'none' }}>
         {/* Cột trái: Chỉnh sửa Timeline */}
         <section className="card">
           <div className="section-title">
@@ -339,178 +356,17 @@ export default function App() {
               </select>
             </div>
             <div className="field">
-              <label>Audio (lip-sync)</label>
+              <label>Audio (lip-sync / ghép nhạc nền)</label>
               <input type="file" accept="audio/*" onChange={handleUploadAudio} />
             </div>
           </div>
 
-          <div className="section-title">
-            <span>Danh sách cảnh ({timeline.scenes.length})</span>
-            <button className="btn" onClick={addScene}>+ Thêm cảnh</button>
+          <div style={{ marginTop: 12, padding: '8px 10px', borderRadius: 6, background: '#11161f', border: '1px solid #283244', fontSize: 12, color: '#9aa4b8' }}>
+            Đang nạp: <b>{timeline.scenes.length}</b> cảnh
+            {timeline.schema_version === '4.0' ? ' (V4 Engine)' : ''}
+            {timeline.scenes.length > 0 ? ` • Thời lượng: ${Number(timeline.scenes[timeline.scenes.length - 1]?.end || 0).toFixed(1)}s` : ''}
+            . Bấm <b>Import JSON</b> ở trên để nạp kịch bản mới hoặc <b>Xuất Video MP4</b>.
           </div>
-          <div className="scene-tabs">
-            {timeline.scenes.map((item, idx) => (
-              <button
-                key={idx}
-                className={`scene-pill ${idx === selectedScene ? 'active' : ''}`}
-                onClick={() => setSelectedScene(idx)}
-              >
-                Cảnh {idx + 1} ({item.background?.template})
-              </button>
-            ))}
-          </div>
-
-          {sc && (
-            <>
-              <div className="section-title">
-                <span>Chi tiết Cảnh {selectedScene + 1}</span>
-                {timeline.scenes.length > 1 && (
-                  <button className="btn btn-danger" onClick={() => deleteScene(selectedScene)}>Xóa cảnh</button>
-                )}
-              </div>
-
-              <div className="grid-3">
-                <div className="field">
-                  <label>Bắt đầu (s)</label>
-                  <input type="number" step="0.5" value={sc.start} onChange={(e) => updateScene(selectedScene, { start: Number(e.target.value) })} />
-                </div>
-                <div className="field">
-                  <label>Kết thúc (s)</label>
-                  <input type="number" step="0.5" value={sc.end} onChange={(e) => updateScene(selectedScene, { end: Number(e.target.value) })} />
-                </div>
-                <div className="field">
-                  <label>Template nền</label>
-                  <select value={sc.background?.template || 'office'} onChange={(e) => updateSceneBg(selectedScene, { template: e.target.value })}>
-                    {catalog.templates.map((t) => (
-                      <option key={t.id} value={t.id}>{t.id}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid-3">
-                <div className="field">
-                  <label>Giờ trong ngày</label>
-                  <select value={sc.background?.time_of_day || 'day'} onChange={(e) => updateSceneBg(selectedScene, { time_of_day: e.target.value })}>
-                    {catalog.time_of_day.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Thời tiết</label>
-                  <select value={sc.background?.weather || 'clear'} onChange={(e) => updateSceneBg(selectedScene, { weather: e.target.value })}>
-                    {catalog.weather.map((w) => <option key={w} value={w}>{w}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Bảng màu</label>
-                  <select value={sc.background?.palette || catalog.palettes[0]} onChange={(e) => updateSceneBg(selectedScene, { palette: e.target.value })}>
-                    {catalog.palettes.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid-2">
-                <div className="field">
-                  <label>Camera</label>
-                  <select value={sc.camera || 'static'} onChange={(e) => updateScene(selectedScene, { camera: e.target.value })}>
-                    {catalog.cameras.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Chuyển cảnh</label>
-                  <select value={sc.transition || 'cut'} onChange={(e) => updateScene(selectedScene, { transition: e.target.value })}>
-                    {catalog.transitions.map((tr) => <option key={tr} value={tr}>{tr}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="field">
-                <label>Phụ đề</label>
-                <input value={sc.subtitle || ''} onChange={(e) => updateScene(selectedScene, { subtitle: e.target.value })} />
-              </div>
-
-              <div className="section-title">
-                <span>Nhân vật trong cảnh ({(sc.characters || []).length})</span>
-                <button className="btn" onClick={() => addCharacter(selectedScene)}>+ Thêm nhân vật</button>
-              </div>
-
-              {(sc.characters || []).map((ch, cIdx) => (
-                <div key={cIdx} className="char-box">
-                  <div className="grid-3">
-                    <div className="field">
-                      <label>Nhân vật</label>
-                      <select value={ch.id} onChange={(e) => updateCharacter(selectedScene, cIdx, { id: e.target.value })}>
-                        {catalog.characters.map((c) => (
-                          <option key={c.id} value={c.id}>{c.id} ({c.tier})</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label>Hành động (Pose)</label>
-                      <select value={ch.pose} onChange={(e) => updateCharacter(selectedScene, cIdx, { pose: e.target.value })}>
-                        {catalog.poses.map((p) => <option key={p} value={p}>{p}</option>)}
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label>Biểu cảm</label>
-                      <select value={ch.expression} onChange={(e) => updateCharacter(selectedScene, cIdx, { expression: e.target.value })}>
-                        {catalog.expressions.map((ex) => <option key={ex} value={ex}>{ex}</option>)}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid-3">
-                    <div className="field">
-                      <label>Vị trí Anchor</label>
-                      <select
-                        value={ch.sit_at ? `sit:${ch.sit_at}` : ch.stand_at ? `stand:${ch.stand_at}` : 'stand:center'}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          if (val.startsWith('sit:')) {
-                            updateCharacter(selectedScene, cIdx, { sit_at: val.slice(4), stand_at: null })
-                          } else {
-                            updateCharacter(selectedScene, cIdx, { stand_at: val.slice(6), sit_at: null })
-                          }
-                        }}
-                      >
-                        {seatAnchors.map((a) => <option key={`sit:${a}`} value={`sit:${a}`}>Ngồi: {a}</option>)}
-                        {standAnchors.map((a) => <option key={`stand:${a}`} value={`stand:${a}`}>Đứng: {a}</option>)}
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label>Hướng nhìn</label>
-                      <select value={ch.facing || 'right'} onChange={(e) => updateCharacter(selectedScene, cIdx, { facing: e.target.value })}>
-                        <option value="right">right</option>
-                        <option value="left">left</option>
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label>Cầm đồ (Hold)</label>
-                      <select
-                        value={ch.hold?.prop || ''}
-                        onChange={(e) => updateCharacter(selectedScene, cIdx, { hold: e.target.value ? { hand: 'r', prop: e.target.value } : null })}
-                      >
-                        <option value="">Không cầm</option>
-                        {catalog.held_props.map((hp) => <option key={hp} value={hp}>{hp}</option>)}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(ch.speaking)}
-                        onChange={(e) => updateCharacter(selectedScene, cIdx, { speaking: e.target.checked })}
-                      />
-                      Đang nói (speaking / lip-sync)
-                    </label>
-                    <button className="btn btn-danger" onClick={() => removeCharacter(selectedScene, cIdx)}>Xóa</button>
-                  </div>
-                </div>
-              ))}
-            </>
-          )}
         </section>
 
         {/* Cột phải: Xem trước & Render */}
@@ -586,6 +442,17 @@ export default function App() {
           )}
         </section>
       </main>
+      <iframe
+        title="TOOL_VOICE_2D Studio"
+        src="/voice/"
+        style={{
+          display: studioMode === 'voice' ? 'block' : 'none',
+          width: '100%',
+          height: 'calc(100vh - 58px)',
+          border: 'none',
+          background: '#0f131a',
+        }}
+      />
     </div>
   )
 }

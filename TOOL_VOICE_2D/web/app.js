@@ -1,3 +1,5 @@
+const API_BASE = location.pathname.startsWith("/voice") ? "/voice" : "";
+
 const state = {
   projectId: null,
   project: null,
@@ -19,7 +21,8 @@ const EMOTION_OPTIONS = [
 ];
 
 async function api(url, opts = {}) {
-  const res = await fetch(url, opts);
+  const fullUrl = url.startsWith("/") ? `${API_BASE}${url}` : url;
+  const res = await fetch(fullUrl, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.detail || `HTTP ${res.status}`);
@@ -131,7 +134,7 @@ async function loadVoices() {
 
 window.previewVoice = (vid) => {
   const player = document.getElementById("mainAudioPlayer");
-  player.src = `/api/voices/${encodeURIComponent(vid)}/preview?t=${Date.now()}`;
+  player.src = `${API_BASE}/api/voices/${encodeURIComponent(vid)}/preview?t=${Date.now()}`;
   player.play();
 };
 
@@ -233,7 +236,7 @@ window.updateSentence = async (sid, payload) => {
 
 window.playSentence = (sid) => {
   const player = document.getElementById("mainAudioPlayer");
-  player.src = `/api/projects/${encodeURIComponent(state.projectId)}/segments/${encodeURIComponent(sid)}/audio?t=${Date.now()}`;
+  player.src = `${API_BASE}/api/projects/${encodeURIComponent(state.projectId)}/segments/${encodeURIComponent(sid)}/audio?t=${Date.now()}`;
   player.play();
 };
 
@@ -296,7 +299,7 @@ async function refreshWaveform() {
 
 function connectWS() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${location.host}/ws/progress`);
+  const ws = new WebSocket(`${proto}://${location.host}${API_BASE}/ws/progress`);
   ws.onmessage = async (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === "queue_progress") {
@@ -434,10 +437,10 @@ function bindEvents() {
         "timeline_simple.json", "subtitles.srt", "subtitles.vtt",
       ];
       links.innerHTML = files
-        .map((f) => `<a href="/api/projects/${encodeURIComponent(state.projectId)}/download/${f}" download>${f}</a>`)
+        .map((f) => `<a href="${API_BASE}/api/projects/${encodeURIComponent(state.projectId)}/download/${f}" download>${f}</a>`)
         .join("");
       const player = document.getElementById("mainAudioPlayer");
-      player.src = `/api/projects/${encodeURIComponent(state.projectId)}/narration.wav?t=${Date.now()}`;
+      player.src = `${API_BASE}/api/projects/${encodeURIComponent(state.projectId)}/narration.wav?t=${Date.now()}`;
       await refreshWaveform();
     } catch (e) {
       alert(e.message);

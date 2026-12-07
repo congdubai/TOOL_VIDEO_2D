@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from config import DEFAULT_PARAGRAPH_PAUSE_SEC, DEFAULT_SENTENCE_PAUSE_SEC
+from voice_config import DEFAULT_PARAGRAPH_PAUSE_SEC, DEFAULT_SENTENCE_PAUSE_SEC
 
 EMOTION_TAGS = {
     "neutral", "happy", "sad", "angry", "excited", "surprised", "curious",

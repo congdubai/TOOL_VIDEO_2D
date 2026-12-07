@@ -8,7 +8,7 @@ import webbrowser
 
 import uvicorn
 
-from config import APP_NAME, APP_VERSION, DEFAULT_HOST, DEFAULT_PORT
+from voice_config import APP_NAME, APP_VERSION, DEFAULT_HOST, DEFAULT_PORT
 
 
 def main() -> int:

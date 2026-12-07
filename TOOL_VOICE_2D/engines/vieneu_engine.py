@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from config import DEFAULT_BATCH_SIZE
+from voice_config import DEFAULT_BATCH_SIZE
 from engines.base_engine import BaseTTSEngine, EngineCapabilities, SynthesisResult
 
 logger = logging.getLogger("TOOL_VOICE_2D.VieNeuEngine")

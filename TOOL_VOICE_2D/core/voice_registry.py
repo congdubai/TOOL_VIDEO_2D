@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from config import ALLOWED_AUDIO_EXTENSIONS, DEFAULT_SENTENCE_PAUSE_SEC, VOICES_DIR
+from voice_config import ALLOWED_AUDIO_EXTENSIONS, DEFAULT_SENTENCE_PAUSE_SEC, VOICES_DIR
 from core.audio_processor import inspect_audio_quality, read_audio, trim_edge_silence, write_wav
 
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")

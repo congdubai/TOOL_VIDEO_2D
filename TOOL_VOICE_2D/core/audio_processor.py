@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import soundfile as sf
 
-from config import ALLOWED_AUDIO_EXTENSIONS, DEFAULT_SAMPLE_RATE
+from voice_config import ALLOWED_AUDIO_EXTENSIONS, DEFAULT_SAMPLE_RATE
 
 logger = logging.getLogger("TOOL_VOICE_2D.AudioProcessor")
 

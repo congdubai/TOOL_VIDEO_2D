@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Dict
 
-from config import BASE_DIR
+from voice_config import BASE_DIR
 
 DEFAULT_PRONUNCIATION_PATH = BASE_DIR / "pronunciation.json"
 

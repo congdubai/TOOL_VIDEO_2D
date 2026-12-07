@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
-from config import SCHEMAS_DIR
+from voice_config import SCHEMAS_DIR
 
 
 def validate_timeline_data(data: Dict[str, Any]) -> List[str]:
