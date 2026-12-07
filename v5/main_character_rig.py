@@ -228,11 +228,38 @@ def draw_main_character(
     l_foot_pt = _draw_leg(l_hip, float(ang.get("l_leg", 8)), float(ang.get("l_knee", 0)), -1.0 if facing == "front" else (1.0 if facing == "right" else -1.0))
     r_foot_pt = _draw_leg(r_hip, float(ang.get("r_leg", -8)), float(ang.get("r_knee", 0)), 1.0 if facing != "left" else -1.0)
 
-    # 3. Tay stickman + Bàn tay tròn trắng
-    upper_arm = 40.0 * s
-    fore_arm = 40.0 * s
-    l_sh = (neck_x - 42 * s, neck_y + 20 * s)
-    r_sh = (neck_x + 42 * s, neck_y + 20 * s)
+    # 3. Áo phông xanh dương (#355989) vẽ trước tay để tay stickman & bàn tay nằm phía trước không bị che
+    ctx.save()
+    ctx.translate(neck_x, neck_y)
+    ctx.rotate(torso_rad)
+    ctx.scale(s, s)
+    ctx.move_to(-39, 0)
+    ctx.line_to(-69, 23)
+    ctx.line_to(-54, 44)
+    ctx.line_to(-40, 35)
+    ctx.line_to(-49, 85)
+    ctx.curve_to(0, 102, 49, 85, 49, 85)
+    ctx.line_to(40, 35)
+    ctx.line_to(54, 44)
+    ctx.line_to(69, 23)
+    ctx.line_to(39, 0)
+    ctx.close_path()
+    ctx.set_source_rgb(*shirt_rgb)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*outline_rgb)
+    ctx.set_line_width(5.5)
+    ctx.stroke()
+    # Cổ áo tròn
+    ctx.move_to(-22, 3)
+    ctx.curve_to(0, 30, 22, 3, 22, 3)
+    ctx.stroke()
+    ctx.restore()
+
+    # 4. Tay stickman + Bàn tay tròn trắng (gắn từ mép tay áo hướng ra ngoài)
+    upper_arm = 38.0 * s
+    fore_arm = 38.0 * s
+    l_sh = (neck_x - 52 * s, neck_y + 28 * s)
+    r_sh = (neck_x + 52 * s, neck_y + 28 * s)
 
     def _draw_arm(sh: tuple[float, float], a_deg: float, e_deg: float) -> tuple[float, float]:
         r1 = math.radians(a_deg)
@@ -260,35 +287,8 @@ def draw_main_character(
         ctx.stroke()
         return (hx, hy)
 
-    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", 40)), float(ang.get("l_elbow", -62)))
-    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", -40)), float(ang.get("r_elbow", 62)))
-
-    # 4. Áo phông xanh dương (#355989) với tay áo ngắn và cổ áo tròn
-    ctx.save()
-    ctx.translate(neck_x, neck_y)
-    ctx.rotate(torso_rad)
-    ctx.scale(s, s)
-    ctx.move_to(-39, 0)
-    ctx.line_to(-69, 23)
-    ctx.line_to(-54, 44)
-    ctx.line_to(-40, 35)
-    ctx.line_to(-49, 85)
-    ctx.curve_to(0, 102, 49, 85, 49, 85)
-    ctx.line_to(40, 35)
-    ctx.line_to(54, 44)
-    ctx.line_to(69, 23)
-    ctx.line_to(39, 0)
-    ctx.close_path()
-    ctx.set_source_rgb(*shirt_rgb)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(5.5)
-    ctx.stroke()
-    # Cổ áo tròn
-    ctx.move_to(-22, 3)
-    ctx.curve_to(0, 30, 22, 3, 22, 3)
-    ctx.stroke()
-    ctx.restore()
+    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", -42)), float(ang.get("l_elbow", 78)))
+    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", 42)), float(ang.get("r_elbow", -78)))
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm
     head_cx = neck_x

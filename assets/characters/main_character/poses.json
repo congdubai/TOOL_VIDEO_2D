@@ -1,8 +1,8 @@
 {
-  "standing":       { "torso": 0, "l_arm": 40, "l_elbow": -62, "r_arm": -40, "r_elbow": 62, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
-  "static":         { "torso": 0, "l_arm": 40, "l_elbow": -62, "r_arm": -40, "r_elbow": 62, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
-  "idle":           { "torso": 0, "l_arm": 40, "l_elbow": -62, "r_arm": -40, "r_elbow": 62, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
-  "hands_on_hips":  { "torso": 0, "l_arm": 42, "l_elbow": -75, "r_arm": -42, "r_elbow": 75, "l_leg": 9, "l_knee": 0, "r_leg": -9, "r_knee": 0 },
+  "standing":       { "torso": 0, "l_arm": -42, "l_elbow": 78, "r_arm": 42, "r_elbow": -78, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
+  "static":         { "torso": 0, "l_arm": -42, "l_elbow": 78, "r_arm": 42, "r_elbow": -78, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
+  "idle":           { "torso": 0, "l_arm": -42, "l_elbow": 78, "r_arm": 42, "r_elbow": -78, "l_leg": 8, "l_knee": 0, "r_leg": -8, "r_knee": 0 },
+  "hands_on_hips":  { "torso": 0, "l_arm": -44, "l_elbow": 82, "r_arm": 44, "r_elbow": -82, "l_leg": 9, "l_knee": 0, "r_leg": -9, "r_knee": 0 },
   "sitting":        { "torso": 3, "l_arm": 22, "l_elbow": -35, "r_arm": -22, "r_elbow": 35, "l_leg": 78, "l_knee": -78, "r_leg": 72, "r_knee": -72, "sit": true },
   "walking":        { "torso": 4, "l_arm": 24, "l_elbow": -18, "r_arm": -24, "r_elbow": 18, "l_leg": 22, "l_knee": -12, "r_leg": -22, "r_knee": 12 },
   "running":        { "torso": 12, "l_arm": 52, "l_elbow": -65, "r_arm": -48, "r_elbow": 65, "l_leg": 42, "l_knee": -45, "r_leg": -38, "r_knee": 35 },

@@ -314,11 +314,34 @@ def draw_npc_character(
     l_foot_pt = _draw_leg(l_hip, float(ang.get("l_leg", 8)), float(ang.get("l_knee", 0)), -1.0 if facing != "right" else 1.0)
     r_foot_pt = _draw_leg(r_hip, float(ang.get("r_leg", -8)), float(ang.get("r_knee", 0)), 1.0 if facing != "left" else -1.0)
 
-    # 3. Tay stickman + bàn tay tròn
-    upper_arm = 38.0 * s
-    fore_arm = 38.0 * s
-    l_sh = (neck_x - 38 * s, neck_y + 18 * s)
-    r_sh = (neck_x + 38 * s, neck_y + 18 * s)
+    # 3. Thân áo đơn giản của NPC (vẽ trước tay để không che cánh tay)
+    ctx.save()
+    ctx.translate(neck_x, neck_y)
+    ctx.rotate(torso_rad)
+    ctx.scale(s, s)
+    ctx.move_to(-35, 0)
+    ctx.line_to(-58, 22)
+    ctx.line_to(-45, 38)
+    ctx.line_to(-34, 30)
+    ctx.line_to(-42, 82)
+    ctx.line_to(42, 82)
+    ctx.line_to(34, 30)
+    ctx.line_to(45, 38)
+    ctx.line_to(58, 22)
+    ctx.line_to(35, 0)
+    ctx.close_path()
+    ctx.set_source_rgb(*shirt_rgb)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*outline_rgb)
+    ctx.set_line_width(4.8)
+    ctx.stroke()
+    ctx.restore()
+
+    # 4. Tay stickman + bàn tay tròn (vẽ sau áo, hướng ra ngoài)
+    upper_arm = 36.0 * s
+    fore_arm = 36.0 * s
+    l_sh = (neck_x - 46 * s, neck_y + 26 * s)
+    r_sh = (neck_x + 46 * s, neck_y + 26 * s)
 
     def _draw_arm(sh: tuple[float, float], a_deg: float, e_deg: float) -> tuple[float, float]:
         r1 = math.radians(a_deg)
@@ -346,31 +369,8 @@ def draw_npc_character(
         ctx.stroke()
         return (hx, hy)
 
-    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", 40)), float(ang.get("l_elbow", -62)))
-    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", -40)), float(ang.get("r_elbow", 62)))
-
-    # 4. Thân áo đơn giản của NPC
-    ctx.save()
-    ctx.translate(neck_x, neck_y)
-    ctx.rotate(torso_rad)
-    ctx.scale(s, s)
-    ctx.move_to(-35, 0)
-    ctx.line_to(-58, 22)
-    ctx.line_to(-45, 38)
-    ctx.line_to(-34, 30)
-    ctx.line_to(-42, 82)
-    ctx.line_to(42, 82)
-    ctx.line_to(34, 30)
-    ctx.line_to(45, 38)
-    ctx.line_to(58, 22)
-    ctx.line_to(35, 0)
-    ctx.close_path()
-    ctx.set_source_rgb(*shirt_rgb)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(4.8)
-    ctx.stroke()
-    ctx.restore()
+    l_hand_pt = _draw_arm(l_sh, float(ang.get("l_arm", -42)), float(ang.get("l_elbow", 78)))
+    r_hand_pt = _draw_arm(r_sh, float(ang.get("r_arm", 42)), float(ang.get("r_elbow", -78)))
 
     # 5. Đầu tròn trắng tối giản (tỷ lệ nhỏ hơn HERO nhẹ để HERO nổi bật)
     head_cx = neck_x
