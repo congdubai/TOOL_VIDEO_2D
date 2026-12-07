@@ -1,0 +1,78 @@
+{
+  "schema_version": "5.0",
+  "title": "Hero Walk Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "subtitle_style": {
+    "enabled": true,
+    "font_size": 34,
+    "position": "bottom",
+    "max_lines": 2
+  },
+  "scenes": [
+    {
+      "id": "walk_right",
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#f1f5f9",
+      "subtitle": "HERO Walking Right (Yellow T-shirt)",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "expression": "happy",
+          "position": [0.18, 0.85],
+          "move_to": [0.82, 0.85],
+          "scale": 1.65,
+          "facing": "right"
+        }
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "walk_left",
+      "start": 4.0,
+      "end": 8.0,
+      "background_color": "#f1f5f9",
+      "subtitle": "HERO Walking Left (Yellow T-shirt)",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "expression": "happy",
+          "position": [0.82, 0.85],
+          "move_to": [0.18, 0.85],
+          "scale": 1.65,
+          "facing": "left"
+        }
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    },
+    {
+      "id": "run_right",
+      "start": 8.0,
+      "end": 11.0,
+      "background_color": "#f1f5f9",
+      "subtitle": "HERO Running Right (Yellow T-shirt)",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "running",
+          "expression": "excited",
+          "position": [0.15, 0.85],
+          "move_to": [0.85, 0.85],
+          "scale": 1.65,
+          "facing": "right"
+        }
+      ],
+      "objects": [
+        {"id": "floor", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#cbd5e1", "z_index": -5}
+      ]
+    }
+  ]
+}
+

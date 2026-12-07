@@ -707,9 +707,41 @@ def draw_character(
     npc_config: dict[str, Any] | None = None,
     role: str | None = None,
     debug_skeleton: bool = False,
+    clothing_style: str | None = None,
+    design: dict[str, Any] | None = None,
 ) -> Image.Image:
-    """Vẽ nhân vật V3/V5: HERO ('main_character') và NPC ('npc_*' / role='npc') tách biệt hoàn toàn."""
+    """Vẽ nhân vật V3/V5: HERO ('main_character'), Dynamic Code-Defined ('design'), và NPC ('npc_*')."""
     del mode, allow_draft_placeholder
+    if char_id != "main_character" and isinstance(design, dict) and (
+        "body" in design or "head" in design or "limbs" in design or "accessories" in design
+    ):
+        from v5.dynamic_character import draw_dynamic_character
+
+        img, anchors = draw_dynamic_character(
+            char_id=char_id,
+            design=design,
+            pose=pose,
+            expression=expression,
+            t=t,
+            scale=scale,
+            facing=facing,
+            distance_px=distance_px,
+            scene_u=scene_u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
+            speaking=speaking,
+            hold=hold,
+            mouth_open_override=mouth_open_override,
+            is_sitting=is_sitting,
+            idle_config=idle_config,
+            joint_overrides=joint_overrides,
+            shirt_color_override=shirt_color_override,
+            debug_skeleton=debug_skeleton,
+        )
+        img.info["anchor"] = anchors["foot"]
+        img.info["joints_local"] = anchors
+        return img
+
     if char_id == "main_character":
         from v5.main_character_rig import draw_main_character
 
@@ -730,6 +762,7 @@ def draw_character(
             idle_config=idle_config,
             joint_overrides=joint_overrides,
             shirt_color_override=shirt_color_override,
+            clothing_style=clothing_style,
             debug_skeleton=debug_skeleton,
         )
         img.info["anchor"] = anchors["foot"]
@@ -758,6 +791,7 @@ def draw_character(
             joint_overrides=joint_overrides,
             npc_config=npc_config,
             shirt_color_override=shirt_color_override,
+            clothing_style=clothing_style,
             debug_skeleton=debug_skeleton,
         )
         img.info["anchor"] = anchors["foot"]

@@ -305,6 +305,8 @@ def render_v4_scene_frame(
                 fx, fy = start_xy
                 dist_px = 0.0
 
+        char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
+        resolved_design = ch.get("design") or (char_defs.get(cid) if isinstance(char_defs, dict) else None)
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -321,8 +323,10 @@ def render_v4_scene_frame(
             idle_config=ch.get("idle_config"),
             joint_overrides=ov.get("joint_overrides") or ch.get("joint_overrides"),
             shirt_color_override=ch.get("shirt_color"),
-            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "glasses", "cheeks", "height_scale") if k in ch},
+            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
             role=ch.get("role"),
+            clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+            design=resolved_design if isinstance(resolved_design, dict) else None,
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))

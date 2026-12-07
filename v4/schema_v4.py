@@ -99,6 +99,8 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     char_configs = {**char_configs, "main_character": {"id": "main_character"}}
     if isinstance(data.get("characters"), dict):
         char_configs = {**char_configs, **data["characters"]}
+    if isinstance(data.get("character_definitions"), dict):
+        char_configs = {**char_configs, **data["character_definitions"]}
 
     if not data.get("title"):
         rep.errors.append(ValidationIssue("error", None, None, "title", "$.title", data.get("title"), "Thiếu tiêu đề video.", "Thêm chuỗi 'title'."))
@@ -160,7 +162,7 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
         for c_idx, ch in enumerate(sc.get("characters", [])):
             cid = str(ch.get("id", ""))
             inst_id = str(ch.get("instance_id", cid))
-            is_dynamic_npc = cid.startswith("npc_") or ch.get("type") == "npc" or ch.get("role") == "npc"
+            is_dynamic_npc = cid.startswith("npc_") or ch.get("type") == "npc" or ch.get("role") == "npc" or isinstance(ch.get("design"), dict)
             if cid not in char_configs and not is_dynamic_npc:
                 rep.errors.append(ValidationIssue("error", sid, inst_id, "id", f"{spath}.characters[{c_idx}].id", cid, f"Nhân vật '{cid}' chưa khai báo.", f"Dùng: 'main_character' (HERO), 'npc_*' (NPC), hoặc: {', '.join(sorted(char_configs))}"))
             if ch.get("pose", "idle") not in valid_poses:

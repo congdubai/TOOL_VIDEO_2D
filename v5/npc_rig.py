@@ -11,6 +11,7 @@ from PIL import Image
 import character as v4_char
 import config
 import style as style_lib
+from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
 
 _MC_DIR = config.ASSETS_DIR / "characters" / "main_character"
@@ -34,6 +35,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "spiky_crop",
         "hair_color": "#7c4d2b",
         "shirt_color": "#b91c1c",
+        "pants_color": "#334155",
+        "outfit_style": "tshirt_jeans",
+        "body_shape": "athletic",
         "iris_color": "#0284c7",
         "glasses": False,
         "cheeks": False,
@@ -44,6 +48,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "bob",
         "hair_color": "#6b3e26",
         "shirt_color": "#e11d48",
+        "pants_color": "#1e293b",
+        "outfit_style": "dress",
+        "body_shape": "dress_a_line",
         "iris_color": "#1f2937",
         "glasses": False,
         "cheeks": False,
@@ -54,6 +61,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "spiky_crop",
         "hair_color": "#854d0e",
         "shirt_color": "#eab308",
+        "pants_color": "#3b4d6b",
+        "outfit_style": "hoodie",
+        "body_shape": "child",
         "iris_color": "#1f2937",
         "glasses": False,
         "cheeks": False,
@@ -64,6 +74,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "bald_ring",
         "hair_color": "#cbd5e1",
         "shirt_color": "#65a30d",
+        "pants_color": "#78716c",
+        "outfit_style": "polo",
+        "body_shape": "relaxed",
         "iris_color": "#374151",
         "glasses": True,
         "cheeks": False,
@@ -74,6 +87,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "short_crop",
         "hair_color": "#374151",
         "shirt_color": "#3b82f6",
+        "pants_color": "#1e293b",
+        "outfit_style": "blazer",
+        "body_shape": "standard",
         "iris_color": "#1f2937",
         "glasses": False,
         "cheeks": False,
@@ -83,7 +99,10 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "age_group": "adult",
         "hair_style": "bun",
         "hair_color": "#3f2e21",
-        "shirt_color": "#10b981",
+        "shirt_color": "#0d9488",
+        "pants_color": "#475569",
+        "outfit_style": "school_uniform",
+        "body_shape": "slim",
         "iris_color": "#1f2937",
         "glasses": True,
         "cheeks": False,
@@ -94,6 +113,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "spiky_crop",
         "hair_color": "#5c4033",
         "shirt_color": "#d97706",
+        "pants_color": "#334155",
+        "outfit_style": "hoodie",
+        "body_shape": "standard",
         "iris_color": "#0284c7",
         "glasses": False,
         "cheeks": False,
@@ -104,6 +126,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "hair_style": "short_crop",
         "hair_color": "#1f2937",
         "shirt_color": "#e2e8f0",
+        "pants_color": "#334155",
+        "outfit_style": "jacket",
+        "body_shape": "standard",
         "iris_color": "#1f2937",
         "glasses": True,
         "cheeks": False,
@@ -164,26 +189,26 @@ def _draw_npc_hair(
         ctx.line_to(head_cx - rx * 0.66, head_cy - ry * 0.38)
         ctx.close_path()
     elif hair_style == "short_crop":
-        ctx.move_to(head_cx - rx * 0.95, head_cy - ry * 0.25)
-        ctx.curve_to(head_cx - rx * 0.85, head_cy - ry * 1.12, head_cx + rx * 0.85, head_cy - ry * 1.12, head_cx + rx * 0.95, head_cy - ry * 0.25)
-        ctx.curve_to(head_cx + rx * 0.45, head_cy - ry * 0.62, head_cx - rx * 0.45, head_cy - ry * 0.62, head_cx - rx * 0.95, head_cy - ry * 0.25)
+        ctx.move_to(head_cx - rx * 1.00, head_cy - ry * 0.18)
+        ctx.curve_to(head_cx - rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.00, head_cy - ry * 0.18)
+        ctx.curve_to(head_cx + rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 1.00, head_cy - ry * 0.18)
         ctx.close_path()
     elif hair_style == "bob":
-        ctx.move_to(head_cx - rx * 1.05, head_cy + ry * 0.55)
-        ctx.curve_to(head_cx - rx * 1.12, head_cy - ry * 1.15, head_cx + rx * 1.12, head_cy - ry * 1.15, head_cx + rx * 1.05, head_cy + ry * 0.55)
-        ctx.line_to(head_cx + rx * 0.82, head_cy + ry * 0.35)
-        ctx.curve_to(head_cx + rx * 0.78, head_cy - ry * 0.58, head_cx - rx * 0.78, head_cy - ry * 0.58, head_cx - rx * 0.82, head_cy + ry * 0.35)
+        ctx.move_to(head_cx - rx * 1.06, head_cy + ry * 0.55)
+        ctx.curve_to(head_cx - rx * 1.22, head_cy - ry * 1.65, head_cx + rx * 1.22, head_cy - ry * 1.65, head_cx + rx * 1.06, head_cy + ry * 0.55)
+        ctx.line_to(head_cx + rx * 0.84, head_cy + ry * 0.38)
+        ctx.curve_to(head_cx + rx * 0.82, head_cy - ry * 0.72, head_cx - rx * 0.82, head_cy - ry * 0.72, head_cx - rx * 0.84, head_cy + ry * 0.38)
         ctx.close_path()
     elif hair_style == "bun":
-        ctx.arc(head_cx, head_cy - ry * 1.15, rx * 0.34, 0, 6.2832)
+        ctx.arc(head_cx, head_cy - ry * 1.24, rx * 0.34, 0, 6.2832)
         ctx.set_source_rgb(*hair_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.8 * s)
         ctx.stroke()
-        ctx.move_to(head_cx - rx * 0.95, head_cy - ry * 0.20)
-        ctx.curve_to(head_cx - rx * 0.85, head_cy - ry * 1.05, head_cx + rx * 0.85, head_cy - ry * 1.05, head_cx + rx * 0.95, head_cy - ry * 0.20)
-        ctx.curve_to(head_cx + rx * 0.40, head_cy - ry * 0.60, head_cx - rx * 0.40, head_cy - ry * 0.60, head_cx - rx * 0.95, head_cy - ry * 0.20)
+        ctx.move_to(head_cx - rx * 1.00, head_cy - ry * 0.18)
+        ctx.curve_to(head_cx - rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.00, head_cy - ry * 0.18)
+        ctx.curve_to(head_cx + rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 1.00, head_cy - ry * 0.18)
         ctx.close_path()
     elif hair_style == "bald_ring":
         for side in (-1.0, 1.0):
@@ -313,6 +338,7 @@ def draw_npc_character(
     joint_overrides: dict[str, float] | None = None,
     npc_config: dict[str, Any] | None = None,
     shirt_color_override: str | None = None,
+    clothing_style: str | None = None,
     debug_skeleton: bool = False,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ NPC phong cách hoạt hình biểu cảm (mắt tròng trắng + mí + bàn tay có ngón)."""
@@ -331,6 +357,9 @@ def draw_npc_character(
     shoe_rgb = (0.16, 0.16, 0.16)
     has_glasses = bool(cfg.get("glasses", False))
     height_scale = float(cfg.get("height_scale", 1.0))
+    outfit_style = normalize_clothing_style(clothing_style or cfg.get("outfit_style", "tshirt"))
+    body_shape = str(cfg.get("body_shape", "standard"))
+    b_spec = get_body_shape(body_shape, outfit_style)
 
     icfg = idle_config or {}
     is_static = (pose == "static") or (icfg.get("idle_enabled") is False)
@@ -349,18 +378,19 @@ def draw_npc_character(
 
     cx = w * 0.5
     ground_y = h * 0.88
+    is_locomotion = pose in ("walking", "running")
 
     dims = SkeletonDimensions(
-        torso_len=80.0 * s,
-        shoulder_dx=42.0 * s,
-        shoulder_up=56.0 * s,
-        hip_dx=23.0 * s,
-        upper_arm_len=36.0 * s,
-        forearm_len=36.0 * s,
-        thigh_len=44.0 * s,
-        shin_len=44.0 * s,
-        shoe_sole_offset=9.0 * s,
-        head_offset=62.0 * s,
+        torso_len=96.0 * s,
+        shoulder_dx=b_spec.shoulder_dx * s,
+        shoulder_up=78.0 * s,
+        hip_dx=(12.0 if is_locomotion else b_spec.hip_dx) * s,
+        upper_arm_len=46.0 * s,
+        forearm_len=44.0 * s,
+        thigh_len=56.0 * s,
+        shin_len=56.0 * s,
+        shoe_sole_offset=8.0 * s,
+        head_offset=58.0 * s,
     )
 
     skel = solve_skeleton(
@@ -379,36 +409,57 @@ def draw_npc_character(
         joint_overrides=joint_overrides,
     )
 
+    if is_locomotion and not joint_overrides:
+        adj = dict(skel.angles)
+        stride_freq = 1.35 if pose == "walking" else 2.35
+        phase = (distance_px / max(40.0, 95.0 * eff_scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * stride_freq * t)
+        adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
+        skel = solve_skeleton(
+            pose=pose,
+            t=t,
+            scale=eff_scale,
+            cx=cx,
+            ground_y=ground_y,
+            dims=dims,
+            distance_px=distance_px,
+            scene_u=scene_u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
+            is_static=is_static,
+            is_sitting_override=is_sitting,
+            joint_overrides=adj,
+        )
+
     render_facing = "right" if facing == "left" else facing
 
     # 1. Bóng dưới chân (co theo độ cao nhảy)
     sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
     ctx.save()
     ctx.translate(cx, ground_y + 4 * s)
-    ctx.scale(92 * s * sh_scale, 11 * s * sh_scale)
+    ctx.scale(84 * s * sh_scale, 10 * s * sh_scale)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
     ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
     ctx.fill()
 
-    # 2. Chân stickman + giày đơn giản (theo skel FK)
+    # 2. Chân stickman đơn giản + giày
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(11.5 * s)
+        ctx.set_line_width(9.0 * s)
         ctx.move_to(*hip_pt)
         ctx.line_to(*knee_pt)
         ctx.line_to(*foot_pt)
         ctx.stroke()
 
         ctx.save()
-        ctx.translate(foot_pt[0] + side_dir * 4 * s, foot_pt[1] + 5 * s)
-        ctx.scale(17 * s, 9 * s)
+        ctx.translate(foot_pt[0] + side_dir * 4 * s, foot_pt[1] + 4 * s)
+        ctx.scale(15 * s, 7.5 * s)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
         ctx.set_source_rgb(*shoe_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(4.2 * s)
+        ctx.set_line_width(3.2 * s)
         ctx.stroke()
         return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
@@ -417,50 +468,53 @@ def draw_npc_character(
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
     r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    # 3. Áo đơn giản của NPC (vẽ trước tay, xoay theo torso_rad quanh neck)
-    torso_rad = math.radians(skel.angles["torso"])
-    ctx.save()
-    ctx.translate(skel.neck[0], skel.neck[1])
-    ctx.rotate(torso_rad)
-    ctx.scale(s, s)
-    ctx.move_to(-35, 0)
-    ctx.line_to(-52, 22)
-    ctx.line_to(-41, 36)
-    ctx.line_to(-34, 30)
-    ctx.line_to(-42, 82)
-    ctx.line_to(42, 82)
-    ctx.line_to(34, 30)
-    ctx.line_to(41, 36)
-    ctx.line_to(52, 22)
-    ctx.line_to(35, 0)
-    ctx.close_path()
-    ctx.set_source_rgb(*shirt_rgb)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(4.8)
-    ctx.stroke()
-    ctx.restore()
+    arm_w = 8.5 * s
 
-    # 4. Tay stickman + Bàn tay có ngón hoạt hình (bám theo skeleton)
-    def _draw_arm(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float], hand_kind: str, side_sign: float) -> None:
+    def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(11.0 * s)
+        ctx.set_line_width(arm_w)
         ctx.move_to(*sh_pt)
         ctx.line_to(*el_pt)
         ctx.line_to(*ha_pt)
         ctx.stroke()
-        _draw_cartoon_hand(ctx, ha_pt[0], ha_pt[1], s, hand_kind, side_sign, outline_rgb)
 
     r_hand_kind = "point_up" if pose in ("pointing", "thinking", "observing") else ("open_hand" if pose in ("hand_waving", "waving", "shrug", "shrugging", "celebrating") else "relaxed")
     l_hand_kind = "open_hand" if pose in ("shrug", "shrugging", "celebrating") else "relaxed"
-    _draw_arm(skel.l_shoulder, skel.l_elbow, skel.l_hand, l_hand_kind, -1.0)
-    _draw_arm(skel.r_shoulder, skel.r_elbow, skel.r_hand, r_hand_kind, 1.0)
+
+    # Cả hai cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
+    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    if is_locomotion:
+        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb)
+    else:
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+
+    # 3. Thân 2 lớp: Body Base + Clothing Overlay theo torso transform
+    torso_rad = math.radians(skel.angles["torso"])
+    draw_torso_with_clothing(
+        ctx,
+        neck_xy=skel.neck,
+        torso_rad=torso_rad,
+        s=s,
+        torso_len_units=96.0,
+        body_shape=body_shape,
+        clothing_style=outfit_style,
+        primary_rgb=shirt_rgb,
+        outline_rgb=outline_rgb,
+        outline_w=4.0,
+    )
+
+    # 4. Tay phải (khi đi/chạy) và bàn tay (vẽ sau áo)
+    if is_locomotion:
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    else:
+        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb)
+    _draw_cartoon_hand(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.85, r_hand_kind, 1.0, outline_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center
     head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
-    rx = 76 * s
-    ry = 72 * s
+    rx = 66 * s
+    ry = 63 * s
 
     ctx.save()
     ctx.translate(head_cx, head_cy)

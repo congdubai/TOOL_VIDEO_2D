@@ -14,6 +14,7 @@ from PIL import Image
 import character as v4_char
 import config
 import style as style_lib
+from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
@@ -118,6 +119,7 @@ def draw_main_character(
     idle_config: dict[str, Any] | None = None,
     joint_overrides: dict[str, float] | None = None,
     shirt_color_override: str | None = None,
+    clothing_style: str | None = None,
     debug_skeleton: bool = False,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ Main Character vector rig đầy đủ khớp nối FK, trả về (PIL.Image RGBA, local_anchors)."""
@@ -131,7 +133,7 @@ def draw_main_character(
     hair_rgb = _hex_to_rgb01(colors.get("hair", "#292929"))
     hair_hi_rgb = _hex_to_rgb01(colors.get("hair_highlight", "#555555"))
     outline_rgb = _hex_to_rgb01(colors.get("outline", "#111111"))
-    shirt_rgb = _hex_to_rgb01(shirt_color_override or colors.get("shirt", "#355989"))
+    shirt_rgb = _hex_to_rgb01(shirt_color_override or colors.get("shirt", "#eab308"))
     cheek_rgb = _hex_to_rgb01(colors.get("cheeks", "#f5b0b8"))
     shoe_rgb = _hex_to_rgb01(colors.get("shoes", "#292929"))
     sole_rgb = _hex_to_rgb01(colors.get("shoe_sole", "#ffffff"))
@@ -153,17 +155,21 @@ def draw_main_character(
     cx = w * 0.5
     ground_y = h * 0.88
 
+    # Khi đi/chạy ở góc 3/4, thu hẹp khoảng cách hông để chân không bắt chéo chữ X
+    is_locomotion = pose in ("walking", "running")
+    c_style = normalize_clothing_style(clothing_style or colors.get("clothing_style", "tshirt"))
+    b_spec = get_body_shape("standard", c_style)
     dims = SkeletonDimensions(
-        torso_len=84.0 * s,
-        shoulder_dx=52.0 * s,
-        shoulder_up=56.0 * s,
-        hip_dx=26.0 * s,
-        upper_arm_len=38.0 * s,
-        forearm_len=38.0 * s,
-        thigh_len=46.0 * s,
-        shin_len=46.0 * s,
+        torso_len=94.0 * s,
+        shoulder_dx=b_spec.shoulder_dx * s,
+        shoulder_up=76.0 * s,
+        hip_dx=(13.0 if is_locomotion else 20.0) * s,
+        upper_arm_len=46.0 * s,
+        forearm_len=43.0 * s,
+        thigh_len=55.0 * s,
+        shin_len=55.0 * s,
         shoe_sole_offset=10.0 * s,
-        head_offset=68.0 * s,
+        head_offset=60.0 * s,
     )
 
     skel = solve_skeleton(
@@ -182,6 +188,29 @@ def draw_main_character(
         joint_overrides=joint_overrides,
     )
 
+    # Với dáng đi/chạy, giữ nguyên nhịp vung tay chuẩn V4 (tay sau vẽ sau thân, tay trước vẽ trước thân) và nhún nhẹ thân áo
+    if is_locomotion and not joint_overrides:
+        adj = dict(skel.angles)
+        stride_freq = 1.35 if pose == "walking" else 2.35
+        phase = (distance_px / max(40.0, 95.0 * scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * stride_freq * t)
+        adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
+        adj["head"] = float(adj["head"]) - 1.5 * math.sin(phase)
+        skel = solve_skeleton(
+            pose=pose,
+            t=t,
+            scale=scale,
+            cx=cx,
+            ground_y=ground_y,
+            dims=dims,
+            distance_px=distance_px,
+            scene_u=scene_u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
+            is_static=is_static,
+            is_sitting_override=is_sitting,
+            joint_overrides=adj,
+        )
+
     render_facing = "right" if facing == "left" else facing
 
     # 1. Bóng đổ dưới chân (co theo độ cao nhảy)
@@ -194,34 +223,37 @@ def draw_main_character(
     ctx.set_source_rgba(0.6, 0.6, 0.6, 0.28 * sh_scale)
     ctx.fill()
 
-    # 2. Chân stickman + Giày đen đế trắng (khớp chuẩn theo skel)
+    # 2. Chân stickman đen đặc trưng của HERO + Giày thể thao đen đế trắng
+    outline_w = 3.6 * s
+
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(13.0 * s)
+        ctx.set_line_width(12.0 * s)
         ctx.move_to(*hip_pt)
         ctx.line_to(*knee_pt)
         ctx.line_to(*foot_pt)
         ctx.stroke()
 
+        # Giày đen đế trắng
         ctx.save()
-        ctx.translate(foot_pt[0], foot_pt[1] + 6 * s)
+        ctx.translate(foot_pt[0] + side_dir * 3 * s, foot_pt[1] + 6 * s)
         if side_dir < 0:
             ctx.scale(-s, s)
         else:
             ctx.scale(s, s)
-        ctx.move_to(-22, -10)
-        ctx.curve_to(-5, -23, 18, -10, 22, 12)
-        ctx.curve_to(0, 20, -26, 12, -22, -10)
+        ctx.move_to(-20, -9)
+        ctx.curve_to(-5, -21, 17, -9, 21, 11)
+        ctx.curve_to(0, 18, -24, 11, -20, -9)
         ctx.close_path()
         ctx.set_source_rgb(*shoe_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2)
+        ctx.set_line_width(3.8)
         ctx.stroke()
         ctx.set_source_rgb(*sole_rgb)
-        ctx.set_line_width(4.0)
-        ctx.move_to(-21, 9)
-        ctx.curve_to(0, 16, 19, 9, 19, 9)
+        ctx.set_line_width(3.6)
+        ctx.move_to(-19, 8)
+        ctx.curve_to(0, 15, 18, 8, 18, 8)
         ctx.stroke()
         ctx.restore()
         return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
@@ -231,64 +263,66 @@ def draw_main_character(
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
     r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    # 3. Áo phông xanh dương (#355989) xoay đúng theo torso_rad quanh neck
-    torso_rad = math.radians(skel.angles["torso"])
-    ctx.save()
-    ctx.translate(skel.neck[0], skel.neck[1])
-    ctx.rotate(torso_rad)
-    ctx.scale(s, s)
-    ctx.move_to(-39, 0)
-    ctx.line_to(-69, 23)
-    ctx.line_to(-54, 44)
-    ctx.line_to(-40, 35)
-    ctx.line_to(-49, 85)
-    ctx.curve_to(0, 102, 49, 85, 49, 85)
-    ctx.line_to(40, 35)
-    ctx.line_to(54, 44)
-    ctx.line_to(69, 23)
-    ctx.line_to(39, 0)
-    ctx.close_path()
-    ctx.set_source_rgb(*shirt_rgb)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(5.5)
-    ctx.stroke()
-    ctx.move_to(-22, 3)
-    ctx.curve_to(0, 30, 22, 3, 22, 3)
-    ctx.stroke()
-    ctx.restore()
+    arm_w = 9.0 * s
 
-    # 4. Tay stickman + Bàn tay tròn trắng (bám theo shoulder -> elbow -> hand của skeleton)
-    def _draw_arm(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
+    def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(13.0 * s)
+        ctx.set_line_width(arm_w)
         ctx.move_to(*sh_pt)
         ctx.line_to(*el_pt)
         ctx.line_to(*ha_pt)
         ctx.stroke()
 
+    def _draw_hand(ha_pt: tuple[float, float]) -> None:
         ctx.save()
         ctx.translate(ha_pt[0], ha_pt[1])
-        ctx.scale(14 * s, 16 * s)
+        ctx.scale(12.5 * s, 14.0 * s)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
         ctx.set_source_rgb(*skin_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2 * s)
+        ctx.set_line_width(3.6 * s)
         ctx.stroke()
 
-    _draw_arm(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    _draw_arm(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    # 3. Cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
+    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    if is_locomotion:
+        _draw_hand(skel.l_hand)
+    else:
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
 
-    # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (xoay theo torso + head)
+    # 4. Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
+    torso_rad = math.radians(skel.angles["torso"])
+    draw_torso_with_clothing(
+        ctx,
+        neck_xy=skel.neck,
+        torso_rad=torso_rad,
+        s=s,
+        torso_len_units=94.0,
+        body_shape="standard",
+        clothing_style=c_style,
+        primary_rgb=shirt_rgb,
+        outline_rgb=outline_rgb,
+        outline_w=4.2,
+    )
+
+    # 5. Tay phải (khi đi/chạy) và bàn tay tròn trắng vẽ sau áo
+    if is_locomotion:
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    else:
+        _draw_hand(skel.l_hand)
+    _draw_hand(skel.r_hand)
+
+    # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
     head_cx, head_cy = skel.head_center
     head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
+    hs = s * 0.78
 
     ctx.save()
     ctx.translate(head_cx, head_cy)
     ctx.rotate(head_rot_rad)
-    ctx.scale(88 * s, 81 * s)
+    ctx.scale(88 * hs, 81 * hs)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
     ctx.set_source_rgb(*skin_rgb)
@@ -299,7 +333,7 @@ def draw_main_character(
     ctx.save()
     ctx.translate(head_cx, head_cy)
     ctx.rotate(head_rot_rad)
-    ctx.scale(s, s)
+    ctx.scale(hs, hs)
     ctx.move_to(-84, -6)
     ctx.curve_to(-84, 65, -6, 75, -6, 75)
     ctx.curve_to(-60, 51, -72, -16, -72, -16)
@@ -312,14 +346,14 @@ def draw_main_character(
     ctx.save()
     ctx.translate(head_cx, head_cy)
     ctx.rotate(head_rot_rad)
-    ctx.scale(88 * s, 81 * s)
+    ctx.scale(88 * hs, 81 * hs)
     ctx.arc(0, 0, 1.0, 0, 6.2832)
     ctx.restore()
     ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(5.5 * s)
+    ctx.set_line_width(4.8 * s)
     ctx.stroke()
 
-    _draw_main_hair(ctx, head_cx, head_cy, s, head_rot_rad, hair_rgb, hair_hi_rgb, outline_rgb, render_facing)
+    _draw_main_hair(ctx, head_cx, head_cy, hs, head_rot_rad, hair_rgb, hair_hi_rgb, outline_rgb, render_facing)
 
     # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
     if render_facing != "back":
@@ -342,7 +376,7 @@ def draw_main_character(
         ctx.save()
         ctx.translate(head_cx, head_cy)
         ctx.rotate(head_rot_rad)
-        ctx.scale(s, s)
+        ctx.scale(hs, hs)
 
         for side in (-1.0, 1.0):
             ctx.save()
