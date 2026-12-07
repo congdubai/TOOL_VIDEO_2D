@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import threading
+import time
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -27,6 +29,7 @@ from core.text_normalizer import normalize_for_speech
 from core.timeline_engine import build_sample_timeline, save_timeline_files
 
 SAFE_PROJECT_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
+_FILE_LOCK = threading.RLock()
 
 
 def _now_iso() -> str:
@@ -41,9 +44,18 @@ def _slugify(name: str) -> str:
 def _atomic_write_json(path: Path, data: Any) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
+    payload = json.dumps(data, ensure_ascii=False, indent=2)
+    with _FILE_LOCK:
+        tmp.write_text(payload, encoding="utf-8")
+        for attempt in range(6):
+            try:
+                tmp.replace(path)
+                return
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.03)
 
 
 @dataclass
@@ -243,7 +255,8 @@ class ProjectManager:
         meta_file = p_dir / "project.json"
         if not meta_file.exists():
             raise FileNotFoundError(f"Không tìm thấy project '{project_id}'.")
-        return json.loads(meta_file.read_text(encoding="utf-8"))
+        with _FILE_LOCK:
+            return json.loads(meta_file.read_text(encoding="utf-8"))
 
     def save_project(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
         pid = project_data["project_id"]

@@ -457,7 +457,10 @@ class GenerationQueue:
                     self._log(f"Lỗi tại {sid}: {exc}")
 
                 self.project_manager.save_project(proj)
-                self.project_manager.recompute_timeline_only(project_id)
+                try:
+                    self.project_manager.recompute_timeline_only(project_id)
+                except Exception as tl_exc:
+                    self._log(f"Cảnh báo khi cập nhật timeline tạm: {tl_exc}")
 
                 done_cnt = self.state.completed + self.state.failed
                 elapsed = time.perf_counter() - self.state.started_at
@@ -470,6 +473,10 @@ class GenerationQueue:
             if release_vram_on_done:
                 self.engine_manager.unload_all()
                 self._log("Đã tự động giải phóng VRAM sau khi hoàn tất hàng đợi.")
+        except Exception as fatal_exc:
+            self.state.last_error = f"Lỗi hàng đợi: {fatal_exc}"
+            self._log(self.state.last_error)
+            logger.exception("Lỗi không mong muốn trong _run_worker")
         finally:
             self.state.running = False
             self.state.current_sentence_id = None
