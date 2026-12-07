@@ -179,6 +179,9 @@ def _draw_head_pycairo(
     target_h: float,
     st: style_lib.StyleContext,
     mouth_open_override: float | None = None,
+    is_static: bool = False,
+    blink_enabled: bool = True,
+    blink_interval: float = 3.6,
 ) -> tuple[Image.Image, tuple[float, float]]:
     """Vẽ đầu + tóc/mũ + biểu cảm bằng pycairo đúng phong cách ảnh mẫu."""
     tier = char_cfg.get("tier", "main")
@@ -274,8 +277,12 @@ def _draw_head_pycairo(
 
     # 3. Mắt & Lông mày (chớp mắt tự động mỗi ~3.6s)
     expr_p = _EXPRESSION_PARAMS.get(expression, _EXPRESSION_PARAMS["neutral"])
-    blink_cycle = t % 3.6
-    is_blinking = (3.46 <= blink_cycle <= 3.60)
+    if is_static or not blink_enabled:
+        is_blinking = False
+    else:
+        interval = max(0.5, float(blink_interval))
+        blink_cycle = t % interval
+        is_blinking = (blink_cycle >= max(0.0, interval - 0.14))
     eye_open = 0.06 if is_blinking else float(expr_p["eye_open"])
     lid_top = float(expr_p["lid_top"])
     brow_tilt = float(expr_p["brow_tilt"])
@@ -362,10 +369,10 @@ def _draw_head_pycairo(
     my = cy + ry * 0.38
     mw = rx * 0.30
     mouth_kind = expr_p["mouth"]
-    if mouth_open_override is not None and mouth_open_override > 0.08:
+    if mouth_open_override is not None and mouth_open_override > 0.08 and not is_static:
         mouth_kind = "talk"
         mouth_open = min(1.0, max(0.15, mouth_open_override))
-    elif expression == "talking":
+    elif expression == "talking" and not is_static:
         mouth_open = 0.25 + 0.55 * abs(math.sin(2.0 * math.pi * 3.8 * t))
     else:
         mouth_open = float(expr_p["mouth_open"])
@@ -694,9 +701,40 @@ def draw_character(
     hold: dict[str, str] | None = None,
     mouth_open_override: float | None = None,
     is_sitting: bool = False,
+    idle_config: dict[str, Any] | None = None,
+    joint_overrides: dict[str, float] | None = None,
+    shirt_color_override: str | None = None,
 ) -> Image.Image:
-    """Vẽ nhân vật V3 bằng pycairo theo characters.json + style.json + poses.json."""
+    """Vẽ nhân vật V3/V5 bằng pycairo; tự động dùng Main Character Vector Rig cho 'main_character' & 'npc_*'."""
     del mode, allow_draft_placeholder
+    if char_id == "main_character" or char_id.startswith("npc_"):
+        from v5.main_character_rig import draw_main_character
+
+        eff_shirt = shirt_color_override
+        if char_id.startswith("npc_") and not eff_shirt:
+            eff_shirt = "#64748b"
+        img, anchors = draw_main_character(
+            pose=pose,
+            expression=expression,
+            t=t,
+            scale=scale,
+            facing=facing,
+            distance_px=distance_px,
+            scene_u=scene_u,
+            speaking=speaking,
+            mouth_open_override=mouth_open_override,
+            idle_config=idle_config,
+            joint_overrides=joint_overrides,
+            shirt_color_override=eff_shirt,
+        )
+        img.info["anchor"] = anchors["foot"]
+        img.info["joints_local"] = anchors
+        return img
+
+    icfg = idle_config or {}
+    is_static = (pose == "static") or (icfg.get("idle_enabled") is False)
+    blink_enabled = bool(icfg.get("blink_enabled", True)) and not is_static
+    blink_interval = float(icfg.get("blink_interval", 3.6))
     configs = load_character_configs()
     char_cfg = configs.get(char_id, configs["hero"])
     st = style_lib.load_style()
@@ -726,7 +764,15 @@ def draw_character(
 
     torso_img, t_anchors = _draw_torso_pycairo(char_cfg, torso_target_h, st)
     head_img, head_attach = _draw_head_pycairo(
-        char_cfg, expression, t, head_target_h, st, mouth_open_override=mouth_open_override
+        char_cfg,
+        expression,
+        t,
+        head_target_h,
+        st,
+        mouth_open_override=mouth_open_override,
+        is_static=is_static,
+        blink_enabled=blink_enabled,
+        blink_interval=blink_interval,
     )
 
     hip_center = t_anchors["hip_center"]

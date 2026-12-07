@@ -1,0 +1,24 @@
+{
+  "neutral":     { "eye_rx": 8, "eye_ry": 13, "brow_y": 0, "brow_tilt": 0, "mouth": "smile_gentle", "cheek_alpha": 0.9 },
+  "happy":       { "eye_rx": 8, "eye_ry": 12, "brow_y": -3, "brow_tilt": -4, "mouth": "smile_wide", "cheek_alpha": 1.0 },
+  "curious":     { "eye_rx": 8.5, "eye_ry": 13.5, "brow_y": -4, "brow_tilt": 10, "mouth": "small_o", "cheek_alpha": 0.9 },
+  "thinking":    { "eye_rx": 7.5, "eye_ry": 11, "brow_y": -2, "brow_tilt": 12, "mouth": "flat_side", "eye_dx": 4, "eye_dy": -3, "cheek_alpha": 0.7 },
+  "confused":    { "eye_rx": 8, "eye_ry": 12, "brow_y": -2, "brow_tilt": 16, "mouth": "wavy", "cheek_alpha": 0.8 },
+  "surprised":   { "eye_rx": 9.5, "eye_ry": 15, "brow_y": -7, "brow_tilt": -5, "mouth": "open_o", "cheek_alpha": 0.9 },
+  "shocked":     { "eye_rx": 10.5, "eye_ry": 16, "brow_y": -9, "brow_tilt": -8, "mouth": "open_wide_o", "cheek_alpha": 0.6 },
+  "sad":         { "eye_rx": 7.5, "eye_ry": 11, "brow_y": 2, "brow_tilt": -18, "mouth": "frown", "cheek_alpha": 0.5 },
+  "worried":     { "eye_rx": 8, "eye_ry": 12, "brow_y": 2, "brow_tilt": -15, "mouth": "frown_small", "cheek_alpha": 0.7 },
+  "angry":       { "eye_rx": 7.5, "eye_ry": 10, "brow_y": 4, "brow_tilt": 22, "mouth": "frown_firm", "cheek_alpha": 0.4 },
+  "scared":      { "eye_rx": 10, "eye_ry": 15, "brow_y": -6, "brow_tilt": -14, "mouth": "wavy_open", "cheek_alpha": 0.3 },
+  "excited":     { "eye_rx": 9.5, "eye_ry": 14.5, "brow_y": -6, "brow_tilt": -6, "mouth": "laugh_open", "cheek_alpha": 1.0 },
+  "confident":   { "eye_rx": 8, "eye_ry": 12, "brow_y": -2, "brow_tilt": 6, "mouth": "smirk", "cheek_alpha": 0.8 },
+  "tired":       { "eye_rx": 8, "eye_ry": 5, "brow_y": 3, "brow_tilt": -8, "mouth": "flat", "cheek_alpha": 0.4 },
+  "sleepy":      { "eye_rx": 8, "eye_ry": 2.5, "brow_y": 4, "brow_tilt": -6, "mouth": "small_o", "cheek_alpha": 0.6 },
+  "bored":       { "eye_rx": 8, "eye_ry": 6, "brow_y": 2, "brow_tilt": 0, "mouth": "flat", "eye_dy": 2, "cheek_alpha": 0.4 },
+  "skeptical":   { "eye_rx": 8, "eye_ry": 9, "brow_y": 1, "brow_tilt": 18, "mouth": "flat_side", "cheek_alpha": 0.6 },
+  "embarrassed": { "eye_rx": 7.5, "eye_ry": 11, "brow_y": 1, "brow_tilt": -10, "mouth": "wavy", "eye_dx": -3, "cheek_alpha": 1.0 },
+  "relaxed":     { "eye_rx": 8, "eye_ry": 4, "brow_y": -1, "brow_tilt": -4, "mouth": "smile_gentle", "cheek_alpha": 0.9 },
+  "laughing":    { "eye_rx": 8, "eye_ry": 4, "brow_y": -4, "brow_tilt": -5, "mouth": "laugh_open", "cheek_alpha": 1.0 },
+  "talking":     { "eye_rx": 8, "eye_ry": 13, "brow_y": -1, "brow_tilt": 0, "mouth": "talk", "cheek_alpha": 0.9 }
+}
+

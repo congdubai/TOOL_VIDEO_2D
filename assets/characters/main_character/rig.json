@@ -1,0 +1,19 @@
+{
+  "rig_version": "5.0",
+  "character_id": "main_character",
+  "parts": [
+    "shadow",
+    "l_upper_leg", "l_lower_leg", "l_foot",
+    "r_upper_leg", "r_lower_leg", "r_foot",
+    "torso",
+    "l_upper_arm", "l_forearm", "l_hand",
+    "r_upper_arm", "r_forearm", "r_hand",
+    "head", "hair_back", "hair_front",
+    "l_eyebrow", "r_eyebrow",
+    "l_eye", "r_eye",
+    "l_cheek", "r_cheek",
+    "mouth"
+  ],
+  "anchors": ["hip", "torso", "neck", "head", "l_shoulder", "r_shoulder", "l_hand", "r_hand", "l_foot", "r_foot"]
+}
+

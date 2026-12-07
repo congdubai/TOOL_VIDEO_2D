@@ -1,0 +1,221 @@
+{
+  "schema_version": "5.0",
+  "title": "How Smartphones Changed Humanity Forever V5",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "audio": "TOOL_VOICE_2D/output/smartphones_v5_demo/narration.wav",
+  "render_settings": {
+    "quality": "standard",
+    "bitrate": "3500k"
+  },
+  "assets": {
+    "phone_svg": {
+      "type": "svg",
+      "width": 0.095,
+      "height": 0.14,
+      "svg": "<svg viewBox='0 0 80 120'><rect x='14' y='8' width='52' height='104' rx='10' fill='#1e293b' stroke='#111111' stroke-width='4'/><rect x='20' y='18' width='40' height='78' rx='4' fill='#38bdf8'/><circle cx='40' cy='104' r='4' fill='#94a3b8'/></svg>"
+    },
+    "envelope_svg": {
+      "type": "svg",
+      "width": 0.18,
+      "height": 0.14,
+      "svg": "<svg viewBox='0 0 120 80'><rect x='8' y='10' width='104' height='60' rx='6' fill='#fef3c7' stroke='#111111' stroke-width='5'/><path d='M8 14 L60 48 L112 14' fill='none' stroke='#111111' stroke-width='5'/></svg>"
+    },
+    "globe_svg": {
+      "type": "svg",
+      "width": 0.22,
+      "height": 0.22,
+      "svg": "<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='50' fill='#60a5fa' stroke='#111111' stroke-width='5'/><ellipse cx='60' cy='60' rx='24' ry='50' fill='none' stroke='#111111' stroke-width='4'/><line x1='10' y1='60' x2='110' y2='60' stroke='#111111' stroke-width='4'/></svg>"
+    },
+    "brain_svg": {
+      "type": "svg",
+      "width": 0.34,
+      "height": 0.34,
+      "svg": "<svg viewBox='0 0 200 180'><path d='M60 130 C30 130 20 95 36 72 C24 50 48 25 78 34 C94 18 126 22 138 42 C166 40 182 70 166 94 C178 118 156 142 126 134 C112 148 82 146 60 130 Z' fill='#f4a6b8' stroke='#111111' stroke-width='6'/><path d='M98 34 C96 72 102 102 98 134' fill='none' stroke='#111111' stroke-width='5'/></svg>"
+    },
+    "book_svg": {
+      "type": "svg",
+      "width": 0.11,
+      "height": 0.11,
+      "svg": "<svg viewBox='0 0 100 90'><rect x='14' y='16' width='34' height='58' rx='4' fill='#fef3c7' stroke='#111111' stroke-width='4'/><rect x='52' y='16' width='34' height='58' rx='4' fill='#fde68a' stroke='#111111' stroke-width='4'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s1_wake_up",
+      "start": 0.0,
+      "end": 4.4,
+      "background_color": "#f4efe6",
+      "objects": [
+        { "id": "bed_1", "type": "rounded_rect", "x": 0.32, "y": 0.78, "width": 0.42, "height": 0.16, "radius": 18, "fill": "#cbd5e1", "stroke": "#111111", "stroke_width": 4, "z_index": -5 },
+        { "id": "nightstand", "type": "rect", "x": 0.72, "y": 0.74, "width": 0.14, "height": 0.22, "fill": "#b45309", "stroke": "#111111", "stroke_width": 4, "z_index": -5 },
+        { "id": "phone_bed", "asset_id": "phone_svg", "x": 0.72, "y": 0.56 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "looking_around", "expression": "sleepy", "position": [0.32, 0.84], "scale": 1.55, "facing": "right" }
+      ],
+      "camera": { "shot": "wide" }
+    },
+    {
+      "id": "s2_phone_vanished_closeup",
+      "start": 4.4,
+      "end": 8.95,
+      "background_color": "#fef2f2",
+      "objects": [
+        { "id": "q_card", "type": "info_card", "x": 0.70, "y": 0.34, "width": 0.38, "height": 0.24 },
+        { "id": "q_txt", "type": "text", "parent": "q_card", "x": 0.0, "y": 0.0, "text": "Where is my phone?!", "font_size": 40 },
+        { "id": "ghost_phone", "asset_id": "phone_svg", "x": 0.70, "y": 0.66, "opacity": 1.0 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "shrugging", "expression": "shocked", "position": [0.34, 0.86], "scale": 1.75, "facing": "front" }
+      ],
+      "camera": { "focus_target": "main_character", "shot": "close_up" },
+      "animations": [
+        { "target_id": "ghost_phone", "property": "opacity", "keyframes": [{ "t": 0.5, "value": 1.0 }, { "t": 2.5, "value": 0.0 }] }
+      ]
+    },
+    {
+      "id": "s3_before_vs_after",
+      "start": 8.95,
+      "end": 18.4,
+      "background_color": "#eef3fa",
+      "objects": [
+        { "id": "s3_title", "type": "text", "text": "Before vs. After Smartphones", "x": 0.5, "y": 0.11, "font_size": 46 },
+        { "id": "divider", "type": "rect", "x": 0.5, "y": 0.54, "width": 0.008, "height": 0.68, "fill": "#94a3b8" },
+        { "id": "env_before", "asset_id": "envelope_svg", "x": 0.25, "y": 0.46 },
+        { "id": "lbl_before", "type": "text", "text": "Paper Letters & Payphones", "x": 0.25, "y": 0.66, "font_size": 30 },
+        { "id": "globe_after", "asset_id": "globe_svg", "x": 0.75, "y": 0.46 },
+        { "id": "flow_global", "type": "flow_particles", "points": [[0.60, 0.46], [0.75, 0.34], [0.90, 0.46]], "count": 9, "speed": 0.8, "fill": "#2563eb" },
+        { "id": "lbl_after", "type": "text", "text": "Instant Global Connection", "x": 0.75, "y": 0.66, "font_size": 30, "fill": "#1d4ed8" }
+      ]
+    },
+    {
+      "id": "s4_npcs_everywhere",
+      "start": 18.4,
+      "end": 25.7,
+      "background_color": "#f1f5f9",
+      "objects": [
+        { "id": "s4_title", "type": "text", "text": "Screens Everywhere", "x": 0.5, "y": 0.11, "font_size": 44 },
+        { "id": "floor_4", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.20, "fill": "#cbd5e1", "z_index": -5 },
+        { "id": "p_npc1", "asset_id": "phone_svg", "scale": 0.7, "attach": { "target_id": "npc_commuter", "anchor": "r_hand" }, "z_index": 120 },
+        { "id": "p_npc2", "asset_id": "phone_svg", "scale": 0.7, "attach": { "target_id": "npc_student", "anchor": "r_hand" }, "z_index": 120 },
+        { "id": "p_npc3", "asset_id": "phone_svg", "scale": 0.7, "attach": { "target_id": "npc_friend", "anchor": "r_hand" }, "z_index": 120 }
+      ],
+      "characters": [
+        { "id": "npc_commuter", "pose": "using_phone", "expression": "tired", "position": [0.22, 0.86], "scale": 1.35, "facing": "right", "shirt_color": "#64748b" },
+        { "id": "npc_student", "pose": "using_phone", "expression": "bored", "position": [0.50, 0.86], "scale": 1.35, "facing": "front", "shirt_color": "#10b981" },
+        { "id": "npc_friend", "pose": "using_phone", "expression": "neutral", "position": [0.78, 0.86], "scale": 1.35, "facing": "left", "shirt_color": "#d97706" }
+      ]
+    },
+    {
+      "id": "s5_notifications_pop",
+      "start": 25.7,
+      "end": 31.8,
+      "background_color": "#0f172a",
+      "objects": [
+        { "id": "s5_title", "type": "text", "text": "Engineered for Attention", "x": 0.5, "y": 0.11, "font_size": 46, "fill": "#ffffff" },
+        { "id": "big_phone", "asset_id": "phone_svg", "x": 0.50, "y": 0.54, "scale": 2.2 },
+        { "id": "notif_badge", "type": "info_card", "x": 0.62, "y": 0.36, "width": 0.28, "height": 0.14, "scale": 0.2 },
+        { "id": "notif_txt", "type": "text", "parent": "notif_badge", "x": 0.0, "y": 0.0, "text": "New Notification!", "font_size": 28 },
+        { "id": "hi_notif", "type": "highlight_circle", "x": 0.50, "y": 0.44, "radius": 0.14, "opacity": 0.0 }
+      ],
+      "animations": [
+        { "target_id": "notif_badge", "property": "scale", "keyframes": [{ "t": 0.5, "value": 0.2 }, { "t": 1.8, "value": 1.05, "easing": "bounce" }] },
+        { "target_id": "hi_notif", "property": "opacity", "keyframes": [{ "t": 1.0, "value": 0.0 }, { "t": 2.5, "value": 1.0 }] }
+      ]
+    },
+    {
+      "id": "s6_brain_dopamine",
+      "start": 31.8,
+      "end": 39.7,
+      "background_color": "#161b28",
+      "objects": [
+        { "id": "s6_title", "type": "text", "text": "Dopamine Bursts & Cognitive Focus", "x": 0.5, "y": 0.10, "font_size": 44, "fill": "#ffffff" },
+        { "id": "brain_main", "asset_id": "brain_svg", "x": 0.72, "y": 0.44 },
+        { "id": "dop_flow", "type": "flow_particles", "points": [[0.14, 0.54], [0.36, 0.42], [0.56, 0.44]], "count": 12, "speed": 0.9, "fill": "#f6ce4e" },
+        { "id": "att_chart", "type": "line_chart", "x": 0.38, "y": 0.76, "width": 0.44, "height": 0.26, "values": [90, 76, 58, 42, 28], "path_reveal": 0.1 },
+        { "id": "att_lbl", "type": "text", "text": "Illustrative Deep Attention Trend", "x": 0.38, "y": 0.93, "font_size": 24, "fill": "#fca5a5" }
+      ],
+      "animations": [
+        { "target_id": "brain_main", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 0.0, "value": 0.96 }, { "t": 1.2, "value": 1.07 }] },
+        { "target_id": "att_chart", "property": "path_reveal", "keyframes": [{ "t": 1.0, "value": 0.1 }, { "t": 6.5, "value": 1.0 }] }
+      ]
+    },
+    {
+      "id": "s7_character_with_book",
+      "start": 39.7,
+      "end": 46.4,
+      "background_color": "#fef9c3",
+      "objects": [
+        { "id": "floor_7", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.20, "fill": "#fde047", "z_index": -5 },
+        { "id": "book_hand", "asset_id": "book_svg", "attach": { "target_id": "main_character", "anchor": "r_hand" }, "z_index": 120 },
+        { "id": "card_7", "type": "info_card", "x": 0.68, "y": 0.38, "width": 0.42, "height": 0.24 },
+        { "id": "txt_7", "type": "text", "parent": "card_7", "x": 0.0, "y": 0.0, "text": "Offline habits restore\ndeep mental focus", "font_size": 36 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "holding_book", "expression": "relaxed", "position": [0.28, 0.86], "scale": 1.60, "facing": "right" }
+      ]
+    },
+    {
+      "id": "s8_static_clarity",
+      "start": 46.4,
+      "end": 51.6,
+      "background_color": "#eef6f0",
+      "objects": [
+        { "id": "floor_8", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.20, "fill": "#bbf7d0", "z_index": -5 },
+        { "id": "s8_lbl", "type": "text", "text": "Stillness & Mental Clarity", "x": 0.50, "y": 0.14, "font_size": 44 }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "static",
+          "expression": "confident",
+          "position": [0.50, 0.86],
+          "scale": 1.65,
+          "facing": "front",
+          "idle_config": { "idle_enabled": false, "blink_enabled": false }
+        }
+      ],
+      "camera": { "shot": "wide" }
+    },
+    {
+      "id": "s9_fullscreen_motion_graphics",
+      "start": 51.6,
+      "end": 57.4,
+      "background_color": "#1e293b",
+      "objects": [
+        { "id": "s9_title", "type": "text", "text": "Building Healthier Digital Boundaries", "x": 0.5, "y": 0.16, "font_size": 46, "fill": "#ffffff" },
+        { "id": "arr_up", "type": "arrow", "x1": 0.22, "y1": 0.66, "x2": 0.78, "y2": 0.38, "stroke": "#34d399", "stroke_width": 8 },
+        { "id": "flow_up", "type": "flow_particles", "points": [[0.22, 0.66], [0.50, 0.52], [0.78, 0.38]], "count": 10, "speed": 0.85, "fill": "#6ee7b7" },
+        { "id": "prog_9", "type": "progress_bar", "x": 0.46, "y": 0.78, "width": 0.48, "height": 0.06, "value": 0.25 },
+        { "id": "cnt_9", "type": "counter", "x": 0.78, "y": 0.78, "value": 25, "suffix": "%", "font_size": 40, "fill": "#6ee7b7" }
+      ],
+      "animations": [
+        { "target_id": "arr_up", "property": "path_reveal", "keyframes": [{ "t": 0.0, "value": 0.1 }, { "t": 4.0, "value": 1.0 }] },
+        { "target_id": "prog_9", "property": "value", "keyframes": [{ "t": 0.0, "value": 0.25 }, { "t": 4.5, "value": 0.88 }] },
+        { "target_id": "cnt_9", "property": "value", "keyframes": [{ "t": 0.0, "value": 25 }, { "t": 4.5, "value": 88 }] }
+      ]
+    },
+    {
+      "id": "s10_outro_closeup",
+      "start": 57.4,
+      "end": 63.35,
+      "background_color": "#f4efe6",
+      "objects": [
+        { "id": "floor_10", "type": "rect", "x": 0.5, "y": 0.90, "width": 1.0, "height": 0.20, "fill": "#d4bfa4", "z_index": -5 },
+        { "id": "card_10", "type": "info_card", "x": 0.68, "y": 0.38, "width": 0.44, "height": 0.26 },
+        { "id": "txt_10", "type": "text", "parent": "card_10", "x": 0.0, "y": 0.0, "text": "Stay in control.\nUse tech with intention.", "font_size": 38 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "hands_on_hips", "expression": "happy", "position": [0.30, 0.86], "scale": 1.65, "facing": "front" }
+      ],
+      "camera": { "focus_target": "main_character", "shot": "wide" },
+      "animations": [
+        { "target_id": "camera", "property": "camera_zoom", "keyframes": [{ "t": 0.0, "value": 1.0 }, { "t": 2.0, "value": 1.1 }, { "t": 5.5, "value": 1.75 }] }
+      ],
+      "transition": "fade"
+    }
+  ]
+}
+

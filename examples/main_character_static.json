@@ -1,0 +1,28 @@
+{
+  "schema_version": "5.0",
+  "title": "Main Character Static Anti-Jitter Example",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "render_settings": { "quality": "standard", "bitrate": "3500k" },
+  "scenes": [
+    {
+      "id": "s1_static_check",
+      "start": 0.0,
+      "end": 10.0,
+      "background_color": "#f4efe6",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "static",
+          "expression": "happy",
+          "position": [0.5, 0.86],
+          "scale": 1.65,
+          "facing": "front",
+          "idle_config": { "idle_enabled": false, "blink_enabled": false }
+        }
+      ],
+      "camera": { "shot": "wide" }
+    }
+  ]
+}
+

@@ -1,0 +1,22 @@
+{
+  "character_id": "main_character",
+  "display_name": "Main Character (Channel Mascot)",
+  "style": "chibi_stickman",
+  "identity_locked": true,
+  "colors": {
+    "skin": "#ffffff",
+    "skin_shadow": "#dcdde5",
+    "hair": "#292929",
+    "hair_highlight": "#555555",
+    "outline": "#111111",
+    "shirt": "#355989",
+    "cheeks": "#f5b0b8",
+    "shoes": "#292929",
+    "shoe_sole": "#ffffff",
+    "shadow": "#999999"
+  },
+  "forbidden_accessories": ["hat", "headband", "jacket", "vest", "tie", "badge"],
+  "default_scale": 1.45,
+  "reference_viewbox": [360, 410]
+}
+

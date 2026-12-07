@@ -56,9 +56,9 @@ class ValidationReport:
 
 
 def is_v4_document(data: dict[str, Any]) -> bool:
-    """Nhận diện JSON V4 (schema_version='4.x' hoặc có objects/assets/theme)."""
+    """Nhận diện JSON V4/V5 (schema_version='4.x'/'5.x' hoặc có objects/assets/theme)."""
     sv = str(data.get("schema_version", ""))
-    if sv.startswith("4"):
+    if sv.startswith("4") or sv.startswith("5"):
         return True
     if "assets" in data or "animation_presets" in data:
         return True
@@ -88,8 +88,15 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     palette = st.get_palette()
     valid_poses = set(_get_valid_poses())
     valid_exprs = set(VALID_EXPRESSIONS)
+    mc_expr_file = config.ASSETS_DIR / "characters" / "main_character" / "expressions.json"
+    mc_pose_file = config.ASSETS_DIR / "characters" / "main_character" / "poses.json"
+    if mc_expr_file.exists():
+        valid_exprs |= set(json.loads(mc_expr_file.read_text(encoding="utf-8")).keys())
+    if mc_pose_file.exists():
+        valid_poses |= set(json.loads(mc_pose_file.read_text(encoding="utf-8")).keys())
     char_configs = character.load_character_configs(force_reload=True)
-    # Gộp thêm nhân vật khai báo inline trong v4_doc['characters']
+    # Gộp thêm nhân vật khai báo inline trong v4_doc['characters'] hoặc main_character
+    char_configs = {**char_configs, "main_character": {"id": "main_character"}}
     if isinstance(data.get("characters"), dict):
         char_configs = {**char_configs, **data["characters"]}
 
@@ -153,8 +160,9 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
         for c_idx, ch in enumerate(sc.get("characters", [])):
             cid = str(ch.get("id", ""))
             inst_id = str(ch.get("instance_id", cid))
-            if cid not in char_configs:
-                rep.errors.append(ValidationIssue("error", sid, inst_id, "id", f"{spath}.characters[{c_idx}].id", cid, f"Nhân vật '{cid}' chưa khai báo.", f"Dùng: {', '.join(char_configs)}"))
+            is_dynamic_npc = cid.startswith("npc_") or ch.get("type") == "npc"
+            if cid not in char_configs and not is_dynamic_npc:
+                rep.errors.append(ValidationIssue("error", sid, inst_id, "id", f"{spath}.characters[{c_idx}].id", cid, f"Nhân vật '{cid}' chưa khai báo.", f"Dùng: {', '.join(char_configs)} hoặc npc_*"))
             if ch.get("pose", "idle") not in valid_poses:
                 rep.errors.append(ValidationIssue("error", sid, inst_id, "pose", f"{spath}.characters[{c_idx}].pose", ch.get("pose"), "Pose không hỗ trợ.", f"Dùng: {', '.join(sorted(valid_poses))}"))
             if ch.get("expression", "neutral") not in valid_exprs:

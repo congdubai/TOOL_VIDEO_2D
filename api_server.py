@@ -275,8 +275,19 @@ def api_start_render(req: RenderRequest) -> dict[str, Any]:
                                 _RENDER_JOBS[job_id]["progress"] = round(min(100.0, count * 100.0 / max(1, total_frames)), 1)
                         yield s_idx, fr
 
+                raw_audio = req.timeline.get("audio")
+                v4_audio = None
+                if raw_audio:
+                    ap = Path(str(raw_audio))
+                    v4_audio = str(ap if ap.is_absolute() else (config.BASE_DIR / ap).resolve())
+                rs = req.timeline.get("render_settings", {})
                 out_file = renderer.render_video(
-                    timeline=tl_proxy, frames=_tracked(), total_frames=total_frames, audio_path=None
+                    timeline=tl_proxy,
+                    frames=_tracked(),
+                    total_frames=total_frames,
+                    audio_path=v4_audio,
+                    quality=str(rs.get("quality", "standard")),
+                    bitrate=rs.get("bitrate"),
                 )
                 with _JOBS_LOCK:
                     _RENDER_JOBS[job_id]["status"] = "done"

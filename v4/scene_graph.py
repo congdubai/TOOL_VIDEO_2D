@@ -315,8 +315,12 @@ def render_v4_scene_frame(
             expression=expr,
             distance_px=dist_px,
             scene_u=u,
+            speaking=bool(ch.get("speaking", False)),
             hold=ch.get("hold"),
-            is_sitting=bool(ch.get("sit_at")),
+            is_sitting=bool(ch.get("sit_at") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating")),
+            idle_config=ch.get("idle_config"),
+            joint_overrides=ov.get("joint_overrides") or ch.get("joint_overrides"),
+            shirt_color_override=ch.get("shirt_color"),
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))

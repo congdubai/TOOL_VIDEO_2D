@@ -1,0 +1,32 @@
+{
+  "schema_version": "5.0",
+  "title": "Scientific Brain Dopamine Example",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "assets": {
+    "brain_svg": {
+      "type": "svg",
+      "width": 0.40,
+      "height": 0.40,
+      "svg": "<svg viewBox='0 0 200 180'><path d='M60 130 C30 130 20 95 36 72 C24 50 48 25 78 34 C94 18 126 22 138 42 C166 40 182 70 166 94 C178 118 156 142 126 134 C112 148 82 146 60 130 Z' fill='#f4a6b8' stroke='#111111' stroke-width='6'/><path d='M98 34 C96 72 102 102 98 134' fill='none' stroke='#111111' stroke-width='5'/></svg>"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s1_brain",
+      "start": 0.0,
+      "end": 8.0,
+      "background_color": "#161b28",
+      "objects": [
+        { "id": "title", "type": "text", "text": "Dopamine Reward Pathway", "x": 0.5, "y": 0.12, "font_size": 48, "fill": "#ffffff" },
+        { "id": "brain", "asset_id": "brain_svg", "x": 0.68, "y": 0.54 },
+        { "id": "flow", "type": "flow_particles", "points": [[0.14, 0.72], [0.36, 0.56], [0.54, 0.54]], "count": 10, "speed": 0.7, "fill": "#f6ce4e" },
+        { "id": "arr", "type": "arrow", "x1": 0.16, "y1": 0.42, "x2": 0.46, "y2": 0.50, "stroke": "#f6ce4e", "stroke_width": 6 }
+      ],
+      "animations": [
+        { "target_id": "brain", "property": "scale", "ping_pong": true, "keyframes": [{ "t": 0.0, "value": 0.96 }, { "t": 1.2, "value": 1.07 }] }
+      ]
+    }
+  ]
+}
+

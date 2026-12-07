@@ -141,6 +141,19 @@ def render_v4_storyboard(v4_doc: dict[str, Any], out_path: Path | None = None) -
     return target
 
 
+def _resolve_audio_path(raw_audio: str | None, json_path: Path | None = None) -> str | None:
+    if not raw_audio:
+        return None
+    p = Path(raw_audio)
+    if p.is_absolute():
+        return str(p)
+    if json_path is not None:
+        cand = (json_path.parent / p).resolve()
+        if cand.exists():
+            return str(cand)
+    return str((config.BASE_DIR / p).resolve())
+
+
 def run_v4_pipeline(
     json_path: Path,
     *,
@@ -151,6 +164,7 @@ def run_v4_pipeline(
     regen: bool = False,
     quality: str | None = None,
     bitrate: str | None = None,
+    audio_override: str | None = None,
 ) -> tuple[int, ValidationReport]:
     """Chạy toàn bộ luồng V4: validate -> storyboard hoặc render MP4 không âm thanh."""
     v4_doc = json.loads(json_path.read_text(encoding="utf-8"))
@@ -177,14 +191,15 @@ def run_v4_pipeline(
     rs = v4_doc.get("render_settings", {})
     eff_quality = quality or str(rs.get("quality", "standard"))
     eff_bitrate = bitrate or rs.get("bitrate")
+    eff_audio = _resolve_audio_path(audio_override or v4_doc.get("audio"), json_path=json_path)
     out_file = renderer.render_video(
         timeline=tl_proxy,
         frames=frames_iter,
         total_frames=total_frames,
-        audio_path=None,  # Xuất MP4 không âm thanh theo phạm vi V4
+        audio_path=eff_audio,
         quality=eff_quality,
         bitrate=eff_bitrate,
     )
-    print(f"[HOÀN TẤT] Đã xuất video V4 (MP4 không âm thanh): {out_file}")
+    print(f"[HOÀN TẤT] Đã xuất video ({'có âm thanh' if eff_audio else 'không âm thanh'}): {out_file}")
     return 0, report
 
