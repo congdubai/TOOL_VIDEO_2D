@@ -27,6 +27,15 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [jsonText, setJsonText] = useState('')
+  const [notifications, setNotifications] = useState([])
+
+  const notify = (type, message, description = '') => {
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+    setNotifications((prev) => [...prev, { id, type, message, description }])
+    setTimeout(() => {
+      setNotifications((prev) => prev.filter((n) => n.id !== id))
+    }, 4000)
+  }
 
   useEffect(() => {
     apiJson('/api/catalog')
@@ -55,9 +64,11 @@ export default function App() {
         if (status.status === 'done') {
           setVideoUrl(status.video_url)
           setPreviewTab('video')
+          notify('success', 'Xuất Video MP4 thành công', 'Video đã sẵn sàng để xem và tải xuống.')
           clearInterval(timer)
         } else if (status.status === 'error') {
           setError(status.error || 'Render thất bại')
+          notify('error', 'Render thất bại', status.error || 'Có lỗi xảy ra khi xuất MP4.')
           clearInterval(timer)
         }
       } catch (err) {
@@ -134,6 +145,7 @@ export default function App() {
       await fn()
     } catch (err) {
       setError(err.message)
+      notify('error', 'Thao tác thất bại', err.message)
     } finally {
       setBusy(false)
     }
@@ -148,6 +160,7 @@ export default function App() {
       })
       setPreviewUrl(data.image_url)
       setPreviewTab('preview')
+      notify('success', 'Đã tạo ảnh xem trước cảnh', `Cảnh ${selectedScene + 1}`)
     })
 
   const handleStoryboard = () =>
@@ -158,6 +171,7 @@ export default function App() {
       })
       setPreviewUrl(data.image_url)
       setPreviewTab('preview')
+      notify('success', 'Tạo Storyboard thành công', `${timeline.scenes.length} cảnh`)
     })
 
   const handleGallery = () =>
@@ -165,6 +179,7 @@ export default function App() {
       const data = await apiJson('/api/scene-gallery')
       setGalleryUrl(data.image_url)
       setPreviewTab('gallery')
+      notify('success', 'Đã tạo Scene Gallery')
     })
 
   const handleSheet = (kind, charId) =>
@@ -179,6 +194,7 @@ export default function App() {
       const data = await apiJson('/api/export-catalog', { method: 'POST' })
       setCatalogMd(data.content)
       setPreviewTab('catalog')
+      notify('success', 'Đã xuất Catalog ChatGPT')
     })
 
   const handleRender = (previewSeconds = null) =>
@@ -194,6 +210,7 @@ export default function App() {
         total_frames: data.total_frames,
         progress: 0,
       })
+      notify('info', previewSeconds ? `Đang render Preview ${previewSeconds}s...` : 'Đang xuất Video MP4...', `Tổng ${data.total_frames} frames`)
     })
 
   const handleUploadAudio = async (e) => {
@@ -209,8 +226,10 @@ export default function App() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Upload audio lỗi')
       updateTimeline({ ...timeline, audio: data.audio_path })
+      notify('success', 'Nạp Audio thành công', file.name)
     } catch (err) {
       setError(err.message)
+      notify('error', 'Upload Audio thất bại', err.message)
     }
   }
 
@@ -220,8 +239,10 @@ export default function App() {
       const parsed = JSON.parse(jsonText)
       setTimeline(parsed)
       setSelectedScene(0)
+      notify('success', 'Áp dụng JSON thành công', `${parsed.scenes?.length || 0} cảnh`)
     } catch (err) {
       setError(`JSON không hợp lệ: ${err.message}`)
+      notify('error', 'JSON không hợp lệ', err.message)
     }
   }
 
@@ -253,8 +274,10 @@ export default function App() {
       })
       setPreviewUrl(data.image_url)
       setPreviewTab('preview')
+      notify('success', 'Import JSON thành công', `${file.name} (${parsed.scenes.length} cảnh)`)
     } catch (err) {
       setError(`Lỗi import JSON: ${err.message}`)
+      notify('error', 'Lỗi import JSON', err.message)
     } finally {
       setBusy(false)
     }
@@ -268,6 +291,7 @@ export default function App() {
     a.download = `${(timeline.title || 'timeline').replace(/[^\w\-]+/g, '_')}.json`
     a.click()
     URL.revokeObjectURL(url)
+    notify('success', 'Đã tải xuống file JSON')
   }
 
   if (!catalog || !timeline) {
@@ -286,6 +310,60 @@ export default function App() {
 
   return (
     <div>
+      {/* Ant Design-style Notification Toast Stack (Góc phải trên) */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 16,
+          right: 16,
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          maxWidth: 360,
+          pointerEvents: 'none',
+        }}
+      >
+        {notifications.map((n) => {
+          const colors = {
+            success: { border: '#10b981', icon: '✅' },
+            info: { border: '#3b82f6', icon: 'ℹ️' },
+            warning: { border: '#f59e0b', icon: '⚠️' },
+            error: { border: '#ef4444', icon: '❌' },
+          }[n.type] || { border: '#3b82f6', icon: 'ℹ️' }
+          return (
+            <div
+              key={n.id}
+              style={{
+                pointerEvents: 'auto',
+                background: '#171d27',
+                color: '#e6edf7',
+                border: '1px solid #283244',
+                borderLeft: `4px solid ${colors.border}`,
+                borderRadius: 8,
+                padding: '12px 14px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                minWidth: 280,
+              }}
+            >
+              <span style={{ fontSize: 16, lineHeight: '20px' }}>{colors.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: n.description ? 3 : 0 }}>{n.message}</div>
+                {n.description && <div style={{ fontSize: 12, color: '#9aa4b8' }}>{n.description}</div>}
+              </div>
+              <button
+                onClick={() => setNotifications((prev) => prev.filter((x) => x.id !== n.id))}
+                style={{ background: 'none', border: 'none', color: '#9aa4b8', cursor: 'pointer', fontSize: 14 }}
+              >
+                ✕
+              </button>
+            </div>
+          )
+        })}
+      </div>
       <header className="topbar">
         <div className="brand">
           <span>TOOL_VIDEO_2D</span>

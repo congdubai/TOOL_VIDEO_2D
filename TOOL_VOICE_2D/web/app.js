@@ -7,7 +7,31 @@ const state = {
   presets: [],
   selectedSentences: new Set(),
   ws: null,
+  wasRunning: false,
 };
+
+function notify(type, title, desc = "") {
+  let stack = document.getElementById("toastStack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.id = "toastStack";
+    stack.className = "toast-stack";
+    document.body.appendChild(stack);
+  }
+  const icons = { success: "✅", info: "ℹ️", warning: "⚠️", error: "❌" };
+  const el = document.createElement("div");
+  el.className = `toast-item toast-${type}`;
+  el.innerHTML = `
+    <span style="font-size:16px;line-height:20px">${icons[type] || "ℹ️"}</span>
+    <div style="flex:1">
+      <div class="toast-title">${title}</div>
+      ${desc ? `<div class="toast-desc">${desc}</div>` : ""}
+    </div>
+    <button class="toast-close">✕</button>`;
+  el.querySelector(".toast-close").onclick = () => el.remove();
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
 
 const QUICK_TAGS = [
   "[curious]", "[serious]", "[surprised]", "[dramatic]", "[calm]",
@@ -308,6 +332,14 @@ function connectWS() {
         state.project = await api(`/api/projects/${encodeURIComponent(state.projectId)}`);
         renderSentenceTable();
       }
+      if (state.wasRunning && !msg.data.running) {
+        if (msg.data.failed > 0) {
+          notify("warning", "Hàng đợi hoàn tất có lỗi", `Thành công: ${msg.data.completed}/${msg.data.total}, lỗi: ${msg.data.failed}`);
+        } else if (msg.data.completed > 0) {
+          notify("success", "Tạo giọng đọc hoàn tất", `Đã xong ${msg.data.completed}/${msg.data.total} câu.`);
+        }
+      }
+      state.wasRunning = Boolean(msg.data.running);
       if (!msg.data.running && msg.data.completed > 0) {
         await refreshSystemStatus();
       }
@@ -347,6 +379,7 @@ function bindEvents() {
     });
     state.projectId = proj.project_id;
     logMsg(`Đã tạo project: ${proj.project_name}`);
+    notify("success", "Đã tạo Project mới", proj.project_name);
     await loadProjects();
   };
 
@@ -365,6 +398,7 @@ function bindEvents() {
     fd.append("file", file);
     const prof = await api("/api/voices/clone", { method: "POST", body: fd });
     logMsg(`Đã tạo hồ sơ giọng clone: ${prof.voice_name}`);
+    notify("success", "Đã tạo hồ sơ giọng clone", prof.voice_name);
     await loadVoices();
   };
 
@@ -377,6 +411,7 @@ function bindEvents() {
     if (!f) return;
     document.getElementById("scriptInput").value = await f.text();
     await previewScriptParse();
+    notify("success", "Đã nhập kịch bản", f.name);
   };
 
   document.getElementById("btnApplyScript").onclick = async () => {
@@ -389,6 +424,7 @@ function bindEvents() {
       body: JSON.stringify({ script_with_emotions: text, line_mode: lineMode }),
     });
     logMsg(`Đã phân tích ${state.project.sentences.length} câu.`);
+    notify("success", "Phân tích kịch bản thành công", `${state.project.sentences.length} câu sẵn sàng.`);
     renderSentenceTable();
     await refreshWaveform();
   };
@@ -404,6 +440,7 @@ function bindEvents() {
         release_vram_on_done: document.getElementById("chkReleaseAfter").checked,
       }),
     });
+    notify("info", "Đã bắt đầu tạo giọng đọc", `Project: ${state.projectId}`);
   };
 
   document.getElementById("btnGenSelected").onclick = async () => {
@@ -439,6 +476,7 @@ function bindEvents() {
   document.getElementById("btnReleaseVram").onclick = async () => {
     await api("/api/system/release-vram", { method: "POST" });
     logMsg("Đã giải phóng model và VRAM.");
+    notify("success", "Đã giải phóng VRAM");
     await refreshSystemStatus();
   };
 
@@ -447,6 +485,7 @@ function bindEvents() {
     try {
       const res = await api(`/api/projects/${encodeURIComponent(state.projectId)}/export`, { method: "POST" });
       logMsg(`Xuất thành công! Thời lượng: ${res.duration}s (${res.total_samples} samples).`);
+      notify("success", "Xuất Audio & Timeline thành công", `Thời lượng: ${res.duration}s`);
       const links = document.getElementById("exportLinks");
       const files = [
         "narration.wav", "narration.mp3", "timeline.json",
@@ -459,7 +498,7 @@ function bindEvents() {
       player.src = `${API_BASE}/api/projects/${encodeURIComponent(state.projectId)}/narration.wav?t=${Date.now()}`;
       await refreshWaveform();
     } catch (e) {
-      alert(e.message);
+      notify("error", "Xuất file thất bại", e.message);
     }
   };
 
