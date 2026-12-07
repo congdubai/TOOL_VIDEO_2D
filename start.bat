@@ -18,3 +18,4 @@ start "" /b cmd /c "timeout /t 2 /nobreak >nul & (start chrome http://127.0.0.1:
 
 "%PY%" api_server.py
 pause
+

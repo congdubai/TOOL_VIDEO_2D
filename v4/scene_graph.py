@@ -12,12 +12,19 @@ from PIL import Image
 import animator
 import character
 import config
+import gpu_compositor
 import style as style_lib
 import subtitles
 from scene_builder import SceneBuildResult
 from v4.animation import evaluate_scene_animations, expand_animation_tracks
 from v4.graphics import draw_v4_object, to_px
 from v4.svg_renderer import parse_color
+from v5.perf_cache import (
+    COMPILED_SCENE_CACHE,
+    SUBTITLE_OVERLAY_CACHE,
+    CompiledScene,
+    stable_hash,
+)
 
 
 def _resolve_safe_svg_file(svg_file: str) -> str:
@@ -157,8 +164,7 @@ def compute_world_transforms(
     return ordered_results, world_map
 
 
-def _apply_v4_camera(
-    frame_img: Image.Image,
+def _compute_v4_camera_box(
     camera_cfg: Any,
     anim_state: dict[str, dict[str, Any]],
     world_map: dict[str, dict[str, Any]],
@@ -166,25 +172,23 @@ def _apply_v4_camera(
     u: float,
     out_w: int,
     out_h: int,
-) -> Image.Image:
-    """Áp dụng camera (preset V3, shot wide/medium/close_up, focus_target theo ID, hoặc keyframe camera_x/y/zoom)."""
+) -> tuple[float, float, float, float] | None:
+    """Tính khung crop camera (None nếu static/không zoom)."""
     shot_zooms = {"wide": 1.0, "wide_shot": 1.0, "medium": 1.35, "medium_shot": 1.35, "close_up": 1.85}
     cam_anim = anim_state.get("camera", {})
     if isinstance(camera_cfg, str) and not cam_anim:
         if camera_cfg == "static":
-            return frame_img
+            return None
         e = animator.ease_in_out(u)
         if camera_cfg in ("slow_zoom_in", "slow_zoom_out"):
             z = 1.0 + (config.CAMERA_ZOOM_FACTOR - 1.0) * (e if camera_cfg == "slow_zoom_in" else (1.0 - e))
             cw, ch = out_w / z, out_h / z
-            box = ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
-            return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+            return ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
         if camera_cfg in shot_zooms and shot_zooms[camera_cfg] > 1.0:
             z = shot_zooms[camera_cfg]
             cw, ch = out_w / z, out_h / z
-            box = ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
-            return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
-        return frame_img
+            return ((out_w - cw) * 0.5, (out_h - ch) * 0.5, (out_w + cw) * 0.5, (out_h + ch) * 0.5)
+        return None
 
     cx_norm = float(cam_anim.get("camera_x", cam_anim.get("x", 0.5)))
     cy_norm = float(cam_anim.get("camera_y", cam_anim.get("y", 0.5)))
@@ -206,7 +210,7 @@ def _apply_v4_camera(
             cy_norm = float(cam_anim.get("camera_y", camera_cfg.get("y", cy_norm)))
 
     if zoom <= 1.001 and abs(cx_norm - 0.5) < 1e-3 and abs(cy_norm - 0.5) < 1e-3:
-        return frame_img
+        return None
 
     cw = out_w / zoom
     ch = out_h / zoom
@@ -214,7 +218,157 @@ def _apply_v4_camera(
     cy = cy_norm * out_h
     x0 = max(0.0, min(out_w - cw, cx - cw * 0.5))
     y0 = max(0.0, min(out_h - ch, cy - ch * 0.5))
-    return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+    return (x0, y0, x0 + cw, y0 + ch)
+
+
+def _apply_v4_camera(
+    frame_img: Image.Image,
+    camera_cfg: Any,
+    anim_state: dict[str, dict[str, Any]],
+    world_map: dict[str, dict[str, Any]],
+    char_world_map: dict[str, tuple[float, float]],
+    u: float,
+    out_w: int,
+    out_h: int,
+) -> Image.Image:
+    """Áp dụng camera (preset V3, shot wide/medium/close_up, focus_target theo ID, hoặc keyframe camera_x/y/zoom)."""
+    box = _compute_v4_camera_box(camera_cfg, anim_state, world_map, char_world_map, u, out_w, out_h)
+    if box is None:
+        return frame_img
+    return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
+
+
+def compile_v4_scene(
+    v4_doc: dict[str, Any],
+    scene: dict[str, Any],
+    bg_res: SceneBuildResult | None,
+    out_w: int,
+    out_h: int,
+) -> CompiledScene:
+    """Biên dịch scene 1 lần: tách static/dynamic objects, dựng sẵn static layer và upload lên GPU."""
+    st = style_lib.load_style()
+    theme_cfg = v4_doc.get("theme", {})
+    palette_name = theme_cfg.get("palette") or (scene.get("background", {}) or {}).get("palette") or st.default_palette
+    palette = dict(st.get_palette(palette_name))
+    if isinstance(theme_cfg.get("colors"), dict):
+        for ck, cv in theme_cfg["colors"].items():
+            parsed = parse_color(cv, palette)
+            if parsed is not None:
+                palette[ck] = (parsed[0], parsed[1], parsed[2])
+
+    presets = v4_doc.get("animation_presets", {})
+    tracks = expand_animation_tracks(scene.get("animations", []), presets)
+    animated_ids: set[str] = {str(tr.get("target_id", "")) for tr in tracks if tr.get("target_id")}
+
+    assets = v4_doc.get("assets", {})
+    flat_objs = flatten_scene_objects(scene.get("objects", []), assets)
+
+    parent_map = {str(o.get("id", "")): str(o.get("parent", "")) for o in flat_objs if o.get("parent")}
+    changed = True
+    while changed:
+        changed = False
+        for oid, pid in parent_map.items():
+            if pid in animated_ids and oid not in animated_ids:
+                animated_ids.add(oid)
+                changed = True
+
+    def _is_dynamic_obj(o: dict[str, Any]) -> bool:
+        oid = str(o.get("id", ""))
+        otype = str(o.get("type", "")).lower()
+        if oid in animated_ids or o.get("attach") is not None:
+            return True
+        if otype in ("flow_particles", "counter"):
+            return True
+        if o.get("parent") and str(o.get("parent")) in animated_ids:
+            return True
+        return False
+
+    static_under_objs: list[dict[str, Any]] = []
+    dynamic_under_objs: list[dict[str, Any]] = []
+    static_over_objs: list[dict[str, Any]] = []
+    dynamic_over_objs: list[dict[str, Any]] = []
+
+    for o in sorted(flat_objs, key=lambda x: int(x.get("z_index", 0))):
+        z = int(o.get("z_index", 0))
+        if _is_dynamic_obj(o):
+            if z < 100:
+                dynamic_under_objs.append(o)
+            else:
+                dynamic_over_objs.append(o)
+        else:
+            if z < 100:
+                static_under_objs.append(o)
+            else:
+                static_over_objs.append(o)
+
+    if bg_res is not None:
+        base_rgba = Image.new("RGBA", (bg_res.width, bg_res.height), (255, 255, 255, 255))
+        for ln in ("backdrop", "floor", "windows_decor", "mid"):
+            base_rgba = Image.alpha_composite(base_rgba, bg_res.layers[ln])
+        static_under = base_rgba.resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
+        ground_y_norm = bg_res.ground_y_norm
+    else:
+        bg_col = parse_color(scene.get("background_color", theme_cfg.get("background_color", "theme:wall")), palette, (242, 244, 248, 1.0))
+        assert bg_col is not None
+        static_under = Image.new("RGBA", (out_w, out_h), (bg_col[0], bg_col[1], bg_col[2], 255))
+        ground_y_norm = 0.85
+
+    if static_under_objs:
+        _, wmap = compute_world_transforms(static_under_objs, {}, {}, out_w, out_h, 0.0)
+        for o in static_under_objs:
+            oid = str(o.get("id", ""))
+            tf = wmap.get(oid)
+            if tf:
+                static_under = draw_v4_object(static_under, o, tf, out_w, out_h, palette, st)
+
+    static_over: Image.Image | None = None
+    if bg_res is not None or static_over_objs:
+        over = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+        if bg_res is not None:
+            over = Image.alpha_composite(over, bg_res.layers["foreground"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS))
+            over = Image.alpha_composite(over, bg_res.layers["lighting"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS))
+        if static_over_objs:
+            _, wmap_o = compute_world_transforms(static_over_objs, {}, {}, out_w, out_h, 0.0)
+            for o in static_over_objs:
+                oid = str(o.get("id", ""))
+                tf = wmap_o.get(oid)
+                if tf:
+                    over = draw_v4_object(over, o, tf, out_w, out_h, palette, st)
+        if over.getbbox() is not None:
+            static_over = over
+
+    under_gpu = None
+    over_gpu = None
+    if gpu_compositor.is_gpu_available():
+        under_gpu = gpu_compositor.upload_rgb_to_gpu(static_under)
+        if static_over is not None:
+            over_gpu = gpu_compositor.upload_rgba_to_gpu(static_over)
+
+    return CompiledScene(
+        scene_id=str(scene.get("id", "scene")),
+        out_w=out_w,
+        out_h=out_h,
+        ground_y_norm=ground_y_norm,
+        palette=palette,
+        tracks=tracks,
+        dynamic_under_objs=dynamic_under_objs,
+        dynamic_over_objs=dynamic_over_objs,
+        static_under_rgba=static_under,
+        static_over_rgba=static_over,
+        static_under_gpu=under_gpu,
+        static_over_gpu=over_gpu,
+        has_dynamic_camera=("camera" in animated_ids) or (scene.get("camera", "static") != "static"),
+    )
+
+
+def _get_cached_subtitle_overlay(sub_text: str, out_w: int, out_h: int, sub_settings: dict[str, Any]) -> Image.Image:
+    skey = (sub_text, out_w, out_h, stable_hash(sub_settings))
+    cached = SUBTITLE_OVERLAY_CACHE.get(skey)
+    if cached is not None:
+        return cached
+    ov = subtitles.render_subtitle_overlay(sub_text, out_w, out_h, settings=sub_settings)
+    SUBTITLE_OVERLAY_CACHE.put(skey, ov)
+    return ov
 
 
 def render_v4_scene_frame(
@@ -228,40 +382,31 @@ def render_v4_scene_frame(
     u: float,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Render 1 frame hoàn chỉnh của scene V4 (nền động hoặc template + nhân vật + SVG/primitives + camera)."""
+    """Render 1 frame hoàn chỉnh của scene V4 (Compiled Scene + Multi-Level Cache + GPU Acceleration)."""
     st = style_lib.load_style()
-    theme_cfg = v4_doc.get("theme", {})
-    palette_name = theme_cfg.get("palette") or (scene.get("background", {}) or {}).get("palette") or st.default_palette
-    palette = dict(st.get_palette(palette_name))
-    # Cho phép theme toàn cục ghi đè màu palette
-    if isinstance(theme_cfg.get("colors"), dict):
-        for ck, cv in theme_cfg["colors"].items():
-            parsed = parse_color(cv, palette)
-            if parsed is not None:
-                palette[ck] = (parsed[0], parsed[1], parsed[2])
+    ckey = (
+        id(v4_doc),
+        str(scene.get("id", "")),
+        float(scene.get("start", 0.0)),
+        out_w,
+        out_h,
+        id(bg_res),
+    )
+    compiled: CompiledScene | None = COMPILED_SCENE_CACHE.get(ckey)
+    if compiled is None:
+        compiled = compile_v4_scene(v4_doc, scene, bg_res, out_w, out_h)
+        COMPILED_SCENE_CACHE.put(ckey, compiled)
 
-    # 1. Nền cơ sở (SceneBuildResult nếu dùng template, hoặc nền phẳng/dynamic LEGO)
-    if bg_res is not None:
-        base_rgba = Image.new("RGBA", (bg_res.width, bg_res.height), (255, 255, 255, 255))
-        for ln in ("backdrop", "floor", "windows_decor", "mid"):
-            base_rgba = Image.alpha_composite(base_rgba, bg_res.layers[ln])
-        canvas_rgba = base_rgba.resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
-        ground_y_norm = bg_res.ground_y_norm
-    else:
-        bg_col = parse_color(scene.get("background_color", theme_cfg.get("background_color", "theme:wall")), palette, (242, 244, 248, 1.0))
-        assert bg_col is not None
-        canvas_rgba = Image.new("RGBA", (out_w, out_h), (bg_col[0], bg_col[1], bg_col[2], 255))
-        ground_y_norm = 0.85
+    palette = compiled.palette
+    ground_y_norm = compiled.ground_y_norm
 
-    # 2. Đánh giá Keyframe Animations
-    presets = v4_doc.get("animation_presets", {})
-    tracks = expand_animation_tracks(scene.get("animations", []), presets)
-    anim_state = evaluate_scene_animations(tracks, local_t, global_t)
+    anim_state = evaluate_scene_animations(compiled.tracks, local_t, global_t)
 
-    # 3. Vẽ nhân vật & thu thập tọa độ khớp (l_hand, r_hand, head, hip, foot) để attachment bám theo
     char_anchors: dict[str, dict[str, tuple[float, float]]] = {}
     char_world_centers: dict[str, tuple[float, float]] = {}
+    char_patches: list[tuple[Image.Image, tuple[float, float]]] = []
 
+    char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
     for cidx, ch in enumerate(scene.get("characters", [])):
         cid = str(ch.get("id", "hero"))
         key_id = str(ch.get("instance_id", cid))
@@ -274,7 +419,6 @@ def render_v4_scene_frame(
         facing = str(ov.get("facing", ch.get("facing", "right")))
         scale = float(ov.get("scale", ch.get("scale", 1.0)))
 
-        # Hỗ trợ tọa độ anchor hoặc position/move_to/keyframe x, y
         if "x" in ov or "y" in ov:
             fx = to_px(float(ov.get("x", 0.5)), out_w)
             fy = to_px(float(ov.get("y", ground_y_norm)), out_h)
@@ -305,7 +449,6 @@ def render_v4_scene_frame(
                 fx, fy = start_xy
                 dist_px = 0.0
 
-        char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
         resolved_design = ch.get("design") or (char_defs.get(cid) if isinstance(char_defs, dict) else None)
         char_rgba = character.draw_character(
             char_id=cid,
@@ -330,41 +473,28 @@ def render_v4_scene_frame(
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))
-        canvas_rgba = character.paste_character(canvas_rgba.convert("RGB"), char_rgba, (fx, fy)).convert("RGBA")
+        char_patches.append((char_rgba, (fx, fy)))
 
-    # 4. Vẽ các đối tượng V4 (SVG, hình học, biểu đồ, text, mũi tên, hạt chuyển động) theo z_index
-    assets = v4_doc.get("assets", {})
-    flat_objs = flatten_scene_objects(scene.get("objects", []), assets)
-    sorted_objs, world_map = compute_world_transforms(flat_objs, anim_state, char_anchors, out_w, out_h, local_t)
+    dyn_all = compiled.dynamic_under_objs + compiled.dynamic_over_objs
+    world_map: dict[str, dict[str, Any]] = {}
+    dyn_under_patch: Image.Image | None = None
+    dyn_over_patch: Image.Image | None = None
 
-    for obj, tf in sorted_objs:
-        if int(obj.get("z_index", 0)) < 100:
-            canvas_rgba = draw_v4_object(canvas_rgba, obj, tf, out_w, out_h, palette, st)
+    if dyn_all:
+        sorted_dyn, world_map = compute_world_transforms(dyn_all, anim_state, char_anchors, out_w, out_h, local_t)
+        under_items = [(o, tf) for o, tf in sorted_dyn if int(o.get("z_index", 0)) < 100]
+        over_items = [(o, tf) for o, tf in sorted_dyn if int(o.get("z_index", 0)) >= 100]
+        if under_items:
+            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+            for o, tf in under_items:
+                p = draw_v4_object(p, o, tf, out_w, out_h, palette, st)
+            dyn_under_patch = p
+        if over_items:
+            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+            for o, tf in over_items:
+                p = draw_v4_object(p, o, tf, out_w, out_h, palette, st)
+            dyn_over_patch = p
 
-    if bg_res is not None:
-        fg_resized = bg_res.layers["foreground"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
-        canvas_rgba = Image.alpha_composite(canvas_rgba, fg_resized)
-        lt_resized = bg_res.layers["lighting"].resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
-        canvas_rgba = Image.alpha_composite(canvas_rgba, lt_resized)
-
-    for obj, tf in sorted_objs:
-        if int(obj.get("z_index", 0)) >= 100:
-            canvas_rgba = draw_v4_object(canvas_rgba, obj, tf, out_w, out_h, palette, st)
-
-    # 5. Camera (focus_target, zoom, pan)
-    cam_img = _apply_v4_camera(
-        canvas_rgba.convert("RGB"),
-        scene.get("camera", "static"),
-        anim_state,
-        world_map,
-        char_world_centers,
-        u,
-        out_w,
-        out_h,
-    )
-
-    # 6. Hậu kỳ & Phụ đề (ưu tiên scene.subtitle -> subtitles/subtitle_file/audio_timeline)
-    frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
     sub_settings = v4_doc.get("subtitle_settings", {})
     sub_text = scene.get("subtitle")
     if not sub_text:
@@ -374,13 +504,69 @@ def render_v4_scene_frame(
             v4_doc["_resolved_subtitle_cues"] = cues
         sub_text = subtitles.get_subtitle_at_time(cues, global_t)
 
+    sub_overlay: Image.Image | None = None
     if sub_text and str(sub_text).strip():
-        frame_img = subtitles.apply_subtitle(
-            Image.fromarray(frame_arr, mode="RGB"),
-            str(sub_text),
-            settings=sub_settings,
-        )
-        frame_arr = np.asarray(frame_img, dtype=np.uint8)
+        sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
 
+    cam_box = _compute_v4_camera_box(
+        scene.get("camera", "static"),
+        anim_state,
+        world_map,
+        char_world_centers,
+        u,
+        out_w,
+        out_h,
+    )
+
+    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available():
+        dst_rgb = compiled.static_under_gpu.clone()
+        for char_rgba, foot_xy in char_patches:
+            dst_rgb = gpu_compositor.paste_character_gpu(dst_rgb, char_rgba, foot_xy, (255.0, 255.0, 255.0), 0.0)
+        if dyn_under_patch is not None:
+            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, dyn_under_patch)
+        if compiled.static_over_gpu is not None:
+            dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, compiled.static_over_gpu)
+        if dyn_over_patch is not None:
+            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, dyn_over_patch)
+        if cam_box is not None:
+            dst_rgb = gpu_compositor.crop_resize_rgb_gpu(dst_rgb, cam_box, out_w, out_h)
+
+        grain_str = (
+            config.FILM_GRAIN_STRENGTH
+            if config.ENABLE_FILM_GRAIN
+            else (st.paper_grain_strength if st.paper_grain_enabled else 0.0)
+        )
+        return gpu_compositor.finalize_frame_gpu(
+            dst_rgb=dst_rgb,
+            contrast=config.COLOR_GRADE_CONTRAST,
+            saturation=config.COLOR_GRADE_SATURATION,
+            enable_color_grade=config.ENABLE_COLOR_GRADE,
+            vignette_strength=(config.VIGNETTE_STRENGTH if config.ENABLE_VIGNETTE else None),
+            grain_strength=grain_str,
+            subtitle_overlay=sub_overlay,
+        )
+
+    canvas_rgba = compiled.static_under_rgba.copy()
+    for char_rgba, foot_xy in char_patches:
+        ax, ay = char_rgba.info.get("anchor", (char_rgba.width // 2, int(char_rgba.height * 0.88)))
+        px = int(round(foot_xy[0] - ax))
+        py = int(round(foot_xy[1] - ay))
+        canvas_rgba.alpha_composite(char_rgba, dest=(px, py))
+    if dyn_under_patch is not None:
+        canvas_rgba = Image.alpha_composite(canvas_rgba, dyn_under_patch)
+    if compiled.static_over_rgba is not None:
+        canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
+    if dyn_over_patch is not None:
+        canvas_rgba = Image.alpha_composite(canvas_rgba, dyn_over_patch)
+
+    cam_img = canvas_rgba.convert("RGB")
+    if cam_box is not None:
+        cam_img = cam_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=cam_box)
+
+    frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
+    if sub_overlay is not None:
+        frame_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+        frame_img.alpha_composite(sub_overlay)
+        return np.asarray(frame_img.convert("RGB"), dtype=np.uint8)
     return frame_arr
 

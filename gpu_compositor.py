@@ -35,10 +35,64 @@ def is_gpu_available() -> bool:
 def _pil_to_gpu_rgba(img: Image.Image) -> Any:
     import torch
 
-    arr = np.array(img.convert("RGBA"), dtype=np.uint8, copy=True)
+    rgba = img if img.mode == "RGBA" else img.convert("RGBA")
+    arr = np.array(rgba, dtype=np.uint8, copy=True)
     # (1, 4, H, W) float16 trong [0, 1]
     t = torch.from_numpy(arr).to(device="cuda", non_blocking=False).permute(2, 0, 1).unsqueeze(0).half()
     return t * (1.0 / 255.0)
+
+
+def upload_rgb_to_gpu(img: Image.Image) -> Any:
+    """Đưa ảnh RGB/RGBA lên GPU dưới dạng tensor (3, H, W) float16."""
+    import torch
+
+    rgb = img if img.mode == "RGB" else img.convert("RGB")
+    arr = np.array(rgb, dtype=np.uint8, copy=True)
+    t = torch.from_numpy(arr).to(device="cuda", non_blocking=False).permute(2, 0, 1).half()
+    return t * (1.0 / 255.0)
+
+
+def upload_rgba_to_gpu(img: Image.Image) -> Any:
+    """Đưa ảnh RGBA lên GPU dưới dạng tensor (4, H, W) float16."""
+    return _pil_to_gpu_rgba(img).squeeze(0)
+
+
+def alpha_over_bbox_gpu(dst_rgb: Any, patch_rgba: Image.Image) -> Any:
+    """Chỉ upload vùng bounding box có nội dung (getbbox) lên GPU và alpha-blend."""
+    import torch
+
+    bbox = patch_rgba.getbbox()
+    if bbox is None:
+        return dst_rgb
+    x0, y0, x1, y1 = bbox
+    crop = patch_rgba.crop(bbox)
+    arr = np.array(crop, dtype=np.uint8, copy=True)
+    patch = torch.from_numpy(arr).to(device="cuda").permute(2, 0, 1).half() * (1.0 / 255.0)
+    a = patch[3:4]
+    dst_rgb[:, y0:y1, x0:x1] = dst_rgb[:, y0:y1, x0:x1] * (1.0 - a) + patch[:3] * a
+    return dst_rgb
+
+
+def crop_resize_rgb_gpu(dst_rgb: Any, box: tuple[float, float, float, float], out_w: int, out_h: int) -> Any:
+    """Zoom/pan camera trực tiếp trên tensor (3, H, W) trên GPU."""
+    import torch
+    import torch.nn.functional as F
+
+    _, src_h, src_w = dst_rgb.shape
+    key = (out_w, out_h)
+    if key not in _GRID_BASE_CACHE:
+        xs = torch.linspace(0.5 / out_w, 1.0 - 0.5 / out_w, out_w, device="cuda", dtype=torch.float32)
+        ys = torch.linspace(0.5 / out_h, 1.0 - 0.5 / out_h, out_h, device="cuda", dtype=torch.float32)
+        grid_y, grid_x = torch.meshgrid(ys, xs, indexing="ij")
+        _GRID_BASE_CACHE[key] = (grid_x, grid_y)
+
+    base_x, base_y = _GRID_BASE_CACHE[key]
+    x0, y0, x1, y1 = box
+    nx = ((x0 + base_x * (x1 - x0)) / src_w) * 2.0 - 1.0
+    ny = ((y0 + base_y * (y1 - y0)) / src_h) * 2.0 - 1.0
+    grid = torch.stack((nx, ny), dim=-1).unsqueeze(0).half()
+    sampled = F.grid_sample(dst_rgb.unsqueeze(0), grid, mode="bilinear", padding_mode="border", align_corners=False)
+    return sampled.squeeze(0)
 
 
 @dataclass

@@ -460,3 +460,4 @@ Hãy duy trì toàn bộ quy trình và nguyên tắc trên trong suốt cuộc 
 Mục tiêu cuối cùng là xây dựng một dây chuyền sản xuất video hoạt hình 2D tự động, chất lượng cao, chi phí thấp, có khả năng mở rộng và không phụ thuộc vào AI sinh ảnh hoặc AI sinh video.
 
 Nếu đã hiểu toàn bộ nhiệm vụ, hãy xác nhận ngắn gọn và yêu cầu tôi cung cấp chủ đề video đầu tiên.
+

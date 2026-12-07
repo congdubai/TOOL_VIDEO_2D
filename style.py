@@ -213,12 +213,11 @@ def draw_line(
 
 
 def surface_to_pil(surface: cairo.ImageSurface) -> Image.Image:
-    """Chuyển Cairo ARGB32 surface (premultiplied BGRA) sang PIL RGBA."""
-    buf = bytes(surface.get_data())
+    """Chuyển Cairo ARGB32 surface (premultiplied BGRA) sang PIL RGBA (1 lần copy thay vì 2)."""
     return Image.frombuffer(
         "RGBA",
         (surface.get_width(), surface.get_height()),
-        buf,
+        surface.get_data(),
         "raw",
         "BGRA",
     ).copy()

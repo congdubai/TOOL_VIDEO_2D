@@ -712,6 +712,44 @@ def draw_character(
 ) -> Image.Image:
     """Vẽ nhân vật V3/V5: HERO ('main_character'), Dynamic Code-Defined ('design'), và NPC ('npc_*')."""
     del mode, allow_draft_placeholder
+    from v5.perf_cache import CHARACTER_FRAME_CACHE, stable_hash
+
+    _DYNAMIC_TIME_POSES = {
+        "walking", "running", "jumping", "standing_up", "waving", "hand_waving",
+        "talking", "standing_talk", "sitting_talk", "typing", "writing", "looking_around",
+    }
+    icfg = idle_config or {}
+    is_static = (pose == "static") or (icfg.get("idle_enabled") is False)
+    is_cacheable = (
+        (pose not in _DYNAMIC_TIME_POSES or is_static)
+        and (not prev_pose or prev_pose == pose or pose_blend >= 1.0)
+    )
+    cache_key = None
+    if is_cacheable:
+        blink_en = bool(icfg.get("blink_enabled", True)) and not is_static
+        default_intv = 3.6 if char_id == "main_character" else 3.9
+        blink_intv = max(0.5, float(icfg.get("blink_interval", default_intv)))
+        is_blinking = blink_en and ((t % blink_intv) >= max(0.0, blink_intv - 0.14))
+        mouth_q = None if (is_static or mouth_open_override is None) else round(float(mouth_open_override), 2)
+        if not is_static and expression == "talking" and mouth_q is None:
+            is_cacheable = False
+        if is_cacheable:
+            cache_key = (
+                char_id, pose, expression, round(float(scale), 3), facing,
+                is_blinking, mouth_q, bool(is_sitting), shirt_color_override,
+                clothing_style, bool(debug_skeleton), role,
+                stable_hash(hold), stable_hash(joint_overrides),
+                stable_hash(npc_config), stable_hash(design),
+            )
+            cached = CHARACTER_FRAME_CACHE.get(cache_key)
+            if cached is not None:
+                return cached
+
+    def _finish(out_img: Image.Image) -> Image.Image:
+        if cache_key is not None:
+            CHARACTER_FRAME_CACHE.put(cache_key, out_img)
+        return out_img
+
     if char_id != "main_character" and isinstance(design, dict) and (
         "body" in design or "head" in design or "limbs" in design or "accessories" in design
     ):
@@ -740,7 +778,7 @@ def draw_character(
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
-        return img
+        return _finish(img)
 
     if char_id == "main_character":
         from v5.main_character_rig import draw_main_character
@@ -767,7 +805,7 @@ def draw_character(
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
-        return img
+        return _finish(img)
 
     if char_id.startswith("npc_") or role == "npc":
         from v5.npc_rig import draw_npc_character
@@ -796,7 +834,7 @@ def draw_character(
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
-        return img
+        return _finish(img)
 
     icfg = idle_config or {}
     is_static = (pose == "static") or (icfg.get("idle_enabled") is False)

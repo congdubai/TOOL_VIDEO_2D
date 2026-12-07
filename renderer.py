@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import queue
 import re
 import subprocess
+import threading
+import time
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -13,6 +16,7 @@ from tqdm import tqdm
 
 import config
 from timeline import TimelineConfig
+from v5.perf_dashboard import RenderDashboard
 
 
 def _sanitize_filename(name: str) -> str:
@@ -249,23 +253,64 @@ def render_video(
         cmd,
         stdin=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        bufsize=16 * 1024 * 1024,
     )
 
     if proc.stdin is None:
         raise RuntimeError("Không thể mở stdin của tiến trình FFmpeg.")
 
     total_scenes = len(timeline.scenes)
+    dashboard = RenderDashboard(total_frames=total_frames, encoder_status=encoder, perf_mode=quality)
+    frame_queue: queue.Queue[np.ndarray | None] = queue.Queue(maxsize=16)
+    writer_error: list[BaseException] = []
+
+    def _ffmpeg_writer() -> None:
+        try:
+            while True:
+                item = frame_queue.get()
+                if item is None:
+                    break
+                t_enc0 = time.perf_counter()
+                buf = memoryview(np.ascontiguousarray(item))
+                proc.stdin.write(buf)
+                dashboard.add_stage_time("ffmpeg_write", (time.perf_counter() - t_enc0) * 1000.0)
+        except BaseException as exc:
+            writer_error.append(exc)
+        finally:
+            try:
+                proc.stdin.close()
+            except Exception:
+                pass
+
+    writer_thread = threading.Thread(target=_ffmpeg_writer, daemon=True)
+    writer_thread.start()
+
     try:
         with tqdm(total=total_frames, unit="frame", desc="Render") as pbar:
             for scene_idx, frame in frames:
+                if writer_error:
+                    raise writer_error[0]
                 pbar.set_description(f"Cảnh {scene_idx + 1}/{total_scenes}")
-                proc.stdin.write(frame.tobytes())
+                frame_queue.put(frame)
+                dashboard.step(1)
                 pbar.update(1)
+        frame_queue.put(None)
+        writer_thread.join()
+        if writer_error:
+            raise writer_error[0]
     except (BrokenPipeError, OSError) as exc:
+        frame_queue.put(None)
+        writer_thread.join(timeout=2.0)
         stderr_out = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
         raise RuntimeError(f"FFmpeg dừng đột ngột khi nhận frame:\n{stderr_out}") from exc
     finally:
-        proc.stdin.close()
+        if proc.stdin and not proc.stdin.closed:
+            try:
+                proc.stdin.close()
+            except Exception:
+                pass
+
+    print(dashboard.format_line())
 
     stderr_data = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
     return_code = proc.wait()
