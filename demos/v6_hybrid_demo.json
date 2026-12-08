@@ -1,0 +1,224 @@
+{
+  "schema_version": "6.0",
+  "title": "V6 Hybrid AI + Vector Demo (24s)",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 606,
+  "style_direction": {
+    "color_palette": "warm pastel cozy 2D animation palette",
+    "outline_style": "clean dark ink outlines matching 2D vector cartoon characters",
+    "cartoon_style": "2D flat vector cartoon animation background, clean cel-shaded shapes",
+    "lighting": "soft warm diffused daylight",
+    "perspective": "2D eye-level side-3/4 view with clear flat floor plane",
+    "detail_level": "medium-clean, uncluttered space for foreground characters",
+    "character_compatibility": "compatible with white-skinned 2D cartoon vector characters"
+  },
+  "ai_assets": [
+    {
+      "asset_id": "v6_bg_bedroom",
+      "category": "backgrounds",
+      "prompt": "cozy 2D cartoon bedroom interior with wooden bed on left, window with morning sunlight, clean wall",
+      "model_profile": "sdxl_standard",
+      "width": 1344,
+      "height": 768,
+      "seed": 6101,
+      "background_removal": false
+    },
+    {
+      "asset_id": "v6_bg_cafe",
+      "category": "backgrounds",
+      "prompt": "cozy 2D cartoon coffee shop interior, warm wooden counter in background, clean flat floor",
+      "model_profile": "sdxl_standard",
+      "width": 1344,
+      "height": 768,
+      "seed": 6102,
+      "background_removal": false
+    },
+    {
+      "asset_id": "v6_prop_cafe_chair",
+      "category": "transparent_props",
+      "prompt": "single 2D cartoon wooden cafe chair facing right, clean side-3/4 view",
+      "model_profile": "sdxl_standard",
+      "width": 768,
+      "height": 768,
+      "seed": 6103,
+      "background_removal": true,
+      "anchors": {
+        "pivot": [0.5, 1.0],
+        "seat_anchor": [0.52, 0.58],
+        "ground_contact": [0.5, 0.94]
+      }
+    },
+    {
+      "asset_id": "v6_prop_cafe_table",
+      "category": "transparent_props",
+      "prompt": "single 2D cartoon small round wooden coffee table with a coffee cup on top",
+      "model_profile": "sdxl_standard",
+      "width": 768,
+      "height": 768,
+      "seed": 6104,
+      "background_removal": true,
+      "anchors": {
+        "pivot": [0.5, 1.0],
+        "surface_anchor": [0.5, 0.42],
+        "ground_contact": [0.5, 0.95]
+      }
+    },
+    {
+      "asset_id": "v6_bg_street",
+      "category": "backgrounds",
+      "prompt": "2D cartoon city sidewalk street daytime, trees and cute shopfronts, flat paved sidewalk at bottom",
+      "model_profile": "sdxl_standard",
+      "width": 1344,
+      "height": 768,
+      "seed": 6105,
+      "background_removal": false
+    },
+    {
+      "asset_id": "v6_bg_studio_tech",
+      "category": "backgrounds",
+      "prompt": "2D cartoon minimalist modern pastel blue studio room background, clean uncluttered wall and floor",
+      "model_profile": "sdxl_standard",
+      "width": 1344,
+      "height": 768,
+      "seed": 6106,
+      "background_removal": false
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_01_bedroom",
+      "start": 0.0,
+      "end": 6.0,
+      "render_mode": "ai_background",
+      "background": {
+        "ai_asset": { "asset_id": "v6_bg_bedroom" },
+        "ground_y_norm": 0.86
+      },
+      "subtitle": "Cảnh 1: Phòng ngủ AI — HERO thức dậy và ngồi trên giường",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.34, 0.72],
+          "scale": 0.95,
+          "facing": "right",
+          "actions": [
+            { "t": 0.0, "pose": "sitting", "expression": "sleepy" },
+            { "t": 2.5, "pose": "sitting_talk", "expression": "happy", "transition": 0.45 }
+          ]
+        }
+      ],
+      "camera": { "zoom": 1.04 }
+    },
+    {
+      "id": "scene_02_cafe",
+      "start": 6.0,
+      "end": 12.0,
+      "render_mode": "hybrid",
+      "background": {
+        "ai_asset": { "asset_id": "v6_bg_cafe" },
+        "ground_y_norm": 0.87
+      },
+      "ai_props": [
+        {
+          "id": "cafe_chair_prop",
+          "asset_id": "v6_prop_cafe_chair",
+          "x": 0.42,
+          "y": 0.87,
+          "width": 0.19,
+          "height": 0.34,
+          "z_index": 20
+        },
+        {
+          "id": "cafe_table_prop",
+          "asset_id": "v6_prop_cafe_table",
+          "x": 0.56,
+          "y": 0.88,
+          "width": 0.22,
+          "height": 0.32,
+          "z_index": 25,
+          "split_front_y_ratio": 0.52
+        }
+      ],
+      "subtitle": "Cảnh 2: Quán cà phê Hybrid — Ngồi đúng anchor ghế & bị bàn che chân",
+      "characters": [
+        {
+          "id": "main_character",
+          "interaction": "sit_on_chair",
+          "interact_with": "cafe_chair_prop",
+          "facing": "right",
+          "pose": "sitting_talk",
+          "expression": "happy"
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "scene_03_street",
+      "start": 12.0,
+      "end": 18.0,
+      "render_mode": "ai_background",
+      "background": {
+        "ai_asset": { "asset_id": "v6_bg_street" },
+        "ground_y_norm": 0.88
+      },
+      "subtitle": "Cảnh 3: Đường phố AI — Đi bộ 8 pha đồng bộ tỷ lệ phối cảnh",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.16, 0.88],
+          "move_to": [0.82, 0.88],
+          "scale": 0.82,
+          "facing": "right",
+          "pose": "walking",
+          "walk_speed": "normal",
+          "expression": "happy"
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "scene_04_phone_motion",
+      "start": 18.0,
+      "end": 24.0,
+      "render_mode": "hybrid",
+      "background": {
+        "ai_asset": { "asset_id": "v6_bg_studio_tech" },
+        "ground_y_norm": 0.87
+      },
+      "subtitle": "Cảnh 4: Hybrid — Cầm điện thoại + AI Background + Vector Motion Graphics",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.32, 0.87],
+          "scale": 1.0,
+          "facing": "right",
+          "interaction": "hold_phone",
+          "pose": "holding_phone",
+          "expression": "happy"
+        }
+      ],
+      "objects": [
+        {
+          "id": "chart_card",
+          "type": "bar_chart",
+          "x": 0.68,
+          "y": 0.45,
+          "width": 0.34,
+          "height": 0.32,
+          "values": [35, 62, 88, 96],
+          "z_index": 120
+        },
+        {
+          "id": "data_flow",
+          "type": "flow_particles",
+          "points": [[0.38, 0.58], [0.51, 0.45]],
+          "count": 5,
+          "z_index": 125
+        }
+      ],
+      "camera": "static"
+    }
+  ]
+}
+

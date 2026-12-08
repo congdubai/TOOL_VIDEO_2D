@@ -269,7 +269,25 @@ def compile_v4_scene(
     animated_ids: set[str] = {str(tr.get("target_id", "")) for tr in tracks if tr.get("target_id")}
 
     assets = v4_doc.get("assets", {})
-    flat_objs = flatten_scene_objects(scene.get("objects", []), assets)
+    raw_objs = list(scene.get("objects", []))
+    for pkey in ("ai_props", "interactive_props"):
+        if isinstance(scene.get(pkey), list):
+            for pr in scene[pkey]:
+                if isinstance(pr, dict):
+                    p_copy = {**pr, "type": pr.get("type", "ai_prop")}
+                    p_copy.setdefault("z_index", 20)
+                    raw_objs.append(p_copy)
+                    if pr.get("split_front_y_ratio") is not None:
+                        split_r = float(pr["split_front_y_ratio"])
+                        raw_objs.append({
+                            **p_copy,
+                            "id": f"{pr.get('id', pr.get('asset_id', 'prop'))}__front",
+                            "crop_top_ratio": split_r,
+                            "crop_bottom_ratio": 1.0,
+                            "z_index": max(110, int(p_copy.get("z_index", 20)) + 100),
+                            "pivot": [float((pr.get("pivot") or [0.5, 1.0])[0]), 1.0],
+                        })
+    flat_objs = flatten_scene_objects(raw_objs, assets)
 
     parent_map = {str(o.get("id", "")): str(o.get("parent", "")) for o in flat_objs if o.get("parent")}
     changed = True
@@ -316,10 +334,28 @@ def compile_v4_scene(
         static_under = base_rgba.resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
         ground_y_norm = bg_res.ground_y_norm
     else:
-        bg_col = parse_color(scene.get("background_color", theme_cfg.get("background_color", "theme:wall")), palette, (242, 244, 248, 1.0))
-        assert bg_col is not None
-        static_under = Image.new("RGBA", (out_w, out_h), (bg_col[0], bg_col[1], bg_col[2], 255))
-        ground_y_norm = 0.85
+        ai_bg_img: Image.Image | None = None
+        bg_cfg = scene.get("background")
+        render_mode = str(scene.get("render_mode") or ("ai_background" if isinstance(bg_cfg, dict) and (bg_cfg.get("ai_asset") or bg_cfg.get("prompt") or bg_cfg.get("image_path")) else "vector_only")).lower()
+        if render_mode in ("ai_background", "hybrid") and isinstance(bg_cfg, dict):
+            from v6.asset_library import find_existing_asset_image
+            bg_path_str = bg_cfg.get("image_path")
+            if not bg_path_str:
+                bg_aid = str((bg_cfg.get("ai_asset") or {}).get("asset_id") or bg_cfg.get("asset_id") or f"bg_{scene.get('id', 'scene')}")
+                found_bg = find_existing_asset_image(bg_aid, category="backgrounds")
+                if found_bg is not None:
+                    bg_path_str = str(found_bg)
+            if bg_path_str and Path(str(bg_path_str)).exists():
+                with Image.open(str(bg_path_str)) as bim:
+                    ai_bg_img = bim.convert("RGBA").resize((out_w, out_h), resample=Image.Resampling.LANCZOS)
+        if ai_bg_img is not None:
+            static_under = ai_bg_img
+            ground_y_norm = float(bg_cfg.get("ground_y_norm", 0.85)) if isinstance(bg_cfg, dict) else 0.85
+        else:
+            bg_col = parse_color(scene.get("background_color", theme_cfg.get("background_color", "theme:wall")), palette, (242, 244, 248, 1.0))
+            assert bg_col is not None
+            static_under = Image.new("RGBA", (out_w, out_h), (bg_col[0], bg_col[1], bg_col[2], 255))
+            ground_y_norm = 0.85
 
     if static_under_objs:
         _, wmap = compute_world_transforms(static_under_objs, {}, {}, out_w, out_h, 0.0)
@@ -416,6 +452,12 @@ def render_v4_scene_frame(
 
     scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
+    scene_props_by_id: dict[str, dict[str, Any]] = {}
+    for src_list in (scene.get("objects", []), scene.get("ai_props", []), scene.get("interactive_props", [])):
+        if isinstance(src_list, list):
+            for item in src_list:
+                if isinstance(item, dict) and (item.get("id") or item.get("asset_id")):
+                    scene_props_by_id[str(item.get("id") or item.get("asset_id"))] = item
     for cidx, ch in enumerate(scene.get("characters", [])):
         cid = str(ch.get("id", "hero"))
         key_id = str(ch.get("instance_id", cid))
@@ -423,10 +465,25 @@ def render_v4_scene_frame(
         if not bool(ov.get("visible", ch.get("visible", True))):
             continue
 
+        interaction_res: dict[str, Any] = {}
+        if ch.get("interaction"):
+            from v6.asset_library import load_asset_metadata
+            from v6.interaction import resolve_character_interaction
+            target_pid = str(ch.get("interact_with") or ch.get("target_prop") or "")
+            prop_obj = scene_props_by_id.get(target_pid, {})
+            if prop_obj:
+                p_aid = str(prop_obj.get("asset_id") or prop_obj.get("id") or target_pid)
+                p_px = {
+                    **prop_obj,
+                    "x": to_px(float(prop_obj.get("x", 0.5)), out_w),
+                    "y": to_px(float(prop_obj.get("y", ground_y_norm)), out_h),
+                }
+                interaction_res = resolve_character_interaction(ch, p_px, load_asset_metadata(p_aid))
+
         # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
         prev_pose = ov.get("_prev_pose")
         pose_blend = float(ov.get("_pose_blend", 1.0))
-        pose = str(ov.get("pose", ch.get("pose", "idle")))
+        pose = str(ov.get("pose", ch.get("pose", interaction_res.get("pose", "idle"))))
         expr = str(ov.get("expression", ch.get("expression", "neutral")))
         seq = ch.get("actions") or ch.get("pose_sequence")
         if isinstance(seq, list) and seq and "pose" not in ov:
@@ -439,7 +496,7 @@ def render_v4_scene_frame(
                     expr = str(skf["expression"])
 
         facing = str(ov.get("facing", ch.get("facing", "right")))
-        scale = float(ov.get("scale", ch.get("scale", 1.0)))
+        scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
 
         if isinstance(ch.get("movement_path"), list) and ch["movement_path"] and "x" not in ov and "y" not in ov:
@@ -454,6 +511,10 @@ def render_v4_scene_frame(
             fy = to_px(float(ov.get("y", ground_y_norm)), out_h)
             start_x_px = to_px(float(ch.get("position", [ch.get("x", 0.5), ground_y_norm])[0] if isinstance(ch.get("position"), list) else ch.get("x", 0.5)), out_w)
             dist_px = abs(fx - start_x_px)
+        elif "x" in interaction_res and "y" in interaction_res and "x" not in ch and "position" not in ch and ch.get("move_to") is None:
+            fx = float(interaction_res["x"])
+            fy = float(interaction_res["y"])
+            dist_px = 0.0
         elif ch.get("sit_at") and bg_res is not None:
             seat = next((s for s in bg_res.seat_anchors if s.id == ch["sit_at"]), None)
             if seat is None:
@@ -542,8 +603,8 @@ def render_v4_scene_frame(
             prev_pose=prev_pose,
             pose_blend=pose_blend,
             speaking=bool(ch.get("speaking", False)),
-            hold=ch.get("hold"),
-            is_sitting=bool(ch.get("sit_at") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating")),
+            hold=ch.get("hold") or interaction_res.get("hold"),
+            is_sitting=bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating")),
             idle_config=ch.get("idle_config"),
             joint_overrides=merged_joints or None,
             shirt_color_override=ch.get("shirt_color"),

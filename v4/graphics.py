@@ -38,7 +38,12 @@ SUPPORTED_OBJECT_TYPES: tuple[str, ...] = (
     "donut_chart",
     "group",
     "prop",
+    "ai_prop",
+    "image_layer",
+    "occlusion_mask",
 )
+
+_IMAGE_LAYER_CACHE: dict[str, Image.Image] = {}
 
 
 def to_px(val: float, span: int) -> float:
@@ -189,6 +194,49 @@ def draw_v4_object(
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * 0.5)), int(round(cy - patch.height * 0.5))))
         return canvas_rgba
 
+    if otype in ("ai_prop", "image_layer", "occlusion_mask"):
+        from v6.asset_library import find_existing_asset_image, load_asset_metadata
+        img_path_str = obj.get("image_path") or obj.get("path")
+        aid = str(obj.get("asset_id") or "")
+        meta = load_asset_metadata(aid) if aid else {}
+        if not img_path_str and aid:
+            found = find_existing_asset_image(aid)
+            if found is not None:
+                img_path_str = str(found)
+            elif meta.get("image_path"):
+                img_path_str = str(meta["image_path"])
+        if not img_path_str:
+            return canvas_rgba
+        ckey = str(img_path_str)
+        patch = _IMAGE_LAYER_CACHE.get(ckey)
+        if patch is None:
+            with Image.open(ckey) as im:
+                patch = im.convert("RGBA")
+            _IMAGE_LAYER_CACHE[ckey] = patch
+        patch = patch.copy()
+        top_r = float(obj.get("crop_top_ratio", 0.0))
+        bot_r = float(obj.get("crop_bottom_ratio", 1.0))
+        if top_r > 0.0 or bot_r < 1.0:
+            y0 = max(0, min(patch.height - 1, int(round(patch.height * top_r))))
+            y1 = max(y0 + 1, min(patch.height, int(round(patch.height * bot_r))))
+            patch = patch.crop((0, y0, patch.width, y1))
+        if obj.get("width") and obj.get("height"):
+            tw = max(4, int(round(to_px(float(obj["width"]), out_w))))
+            th = max(4, int(round(to_px(float(obj["height"]), out_h))))
+            patch = patch.resize((tw, th), Image.Resampling.LANCZOS)
+        if abs(sx - 1.0) > 1e-3 or abs(sy - 1.0) > 1e-3:
+            patch = patch.resize((max(4, int(patch.width * sx)), max(4, int(patch.height * sy))), Image.Resampling.LANCZOS)
+        if abs(rot) > 0.1:
+            patch = patch.rotate(-rot, resample=Image.Resampling.BICUBIC, expand=True)
+        if opacity < 0.999:
+            alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
+            patch.putalpha(alpha)
+        piv = obj.get("pivot") or meta.get("pivot") or ([0.5, 1.0] if otype == "ai_prop" else [0.5, 0.5])
+        px_off = patch.width * float(piv[0])
+        py_off = patch.height * float(piv[1])
+        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - px_off)), int(round(cy - py_off))))
+        return canvas_rgba
+
     if otype in ("text", "counter"):
         patch = _draw_text_pil(obj, out_w, out_h, palette, opacity)
         if abs(sx - 1.0) > 0.01 or abs(sy - 1.0) > 0.01:
@@ -196,6 +244,49 @@ def draw_v4_object(
         if abs(rot) > 0.1:
             patch = patch.rotate(-rot, resample=Image.Resampling.BICUBIC, expand=True)
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * 0.5)), int(round(cy - patch.height * 0.5))))
+        return canvas_rgba
+
+    if otype in ("ai_prop", "image_layer", "occlusion_mask"):
+        from v6.asset_library import find_existing_asset_image, load_asset_metadata
+        img_path_str = obj.get("image_path") or obj.get("path")
+        aid = str(obj.get("asset_id") or "")
+        meta = load_asset_metadata(aid) if aid else {}
+        if not img_path_str and aid:
+            found = find_existing_asset_image(aid)
+            if found is not None:
+                img_path_str = str(found)
+            elif meta.get("image_path"):
+                img_path_str = str(meta["image_path"])
+        if not img_path_str:
+            return canvas_rgba
+        ckey = str(img_path_str)
+        patch = _IMAGE_LAYER_CACHE.get(ckey)
+        if patch is None:
+            with Image.open(ckey) as im:
+                patch = im.convert("RGBA")
+            _IMAGE_LAYER_CACHE[ckey] = patch
+        patch = patch.copy()
+        top_r = float(obj.get("crop_top_ratio", 0.0))
+        bot_r = float(obj.get("crop_bottom_ratio", 1.0))
+        if top_r > 0.0 or bot_r < 1.0:
+            y0 = max(0, min(patch.height - 1, int(round(patch.height * top_r))))
+            y1 = max(y0 + 1, min(patch.height, int(round(patch.height * bot_r))))
+            patch = patch.crop((0, y0, patch.width, y1))
+        if obj.get("width") and obj.get("height"):
+            tw = max(4, int(round(to_px(float(obj["width"]), out_w))))
+            th = max(4, int(round(to_px(float(obj["height"]), out_h))))
+            patch = patch.resize((tw, th), Image.Resampling.LANCZOS)
+        if abs(sx - 1.0) > 1e-3 or abs(sy - 1.0) > 1e-3:
+            patch = patch.resize((max(4, int(patch.width * sx)), max(4, int(patch.height * sy))), Image.Resampling.LANCZOS)
+        if abs(rot) > 0.1:
+            patch = patch.rotate(-rot, resample=Image.Resampling.BICUBIC, expand=True)
+        if opacity < 0.999:
+            alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
+            patch.putalpha(alpha)
+        piv = obj.get("pivot") or meta.get("pivot") or ([0.5, 1.0] if otype == "ai_prop" else [0.5, 0.5])
+        px_off = patch.width * float(piv[0])
+        py_off = patch.height * float(piv[1])
+        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - px_off)), int(round(cy - py_off))))
         return canvas_rgba
 
     # Các đối tượng vector vẽ trực tiếp bằng pycairo

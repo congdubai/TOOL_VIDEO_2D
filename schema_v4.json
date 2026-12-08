@@ -1,7 +1,42 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "TOOL_VIDEO_2D V4 Timeline Schema",
-  "version": "4.0",
+  "title": "TOOL_VIDEO_2D V4/V5/V6 Hybrid Timeline Schema",
+  "version": "6.0",
+  "supported_render_modes": [
+    "vector_only",
+    "ai_background",
+    "hybrid"
+  ],
+  "supported_model_profiles": [
+    "sdxl_standard",
+    "lightning_8step",
+    "lightning_4step"
+  ],
+  "supported_interactions": [
+    "sit_on_chair",
+    "sit_on_sofa",
+    "lie_on_bed",
+    "stand_beside_table",
+    "hold_phone",
+    "hold_book",
+    "pick_up_object",
+    "put_down_object",
+    "open_door",
+    "walk_behind_object",
+    "walk_in_front_of_object"
+  ],
+  "supported_layers": [
+    "background",
+    "rear_environment",
+    "rear_props",
+    "characters",
+    "interactive_props",
+    "foreground_objects",
+    "occlusion_masks",
+    "lighting",
+    "effects",
+    "subtitles"
+  ],
   "supported_object_types": [
     "rect",
     "rounded_rect",
@@ -27,7 +62,10 @@
     "pie_chart",
     "donut_chart",
     "group",
-    "prop"
+    "prop",
+    "ai_prop",
+    "image_layer",
+    "occlusion_mask"
   ],
   "supported_animation_properties": [
     "x",
@@ -50,7 +88,30 @@
     "zoom",
     "pose",
     "expression",
-    "facing"
+    "facing",
+    "walk_speed",
+    "speed",
+    "head_rotation",
+    "torso_rotation",
+    "head_angle",
+    "torso_angle",
+    "head",
+    "torso",
+    "l_arm",
+    "r_arm",
+    "l_elbow",
+    "r_elbow",
+    "l_leg",
+    "r_leg",
+    "l_knee",
+    "r_knee",
+    "l_hand_target",
+    "r_hand_target",
+    "l_foot_target",
+    "r_foot_target",
+    "hand_gesture",
+    "l_hand_gesture",
+    "r_hand_gesture"
   ],
   "supported_easings": [
     "linear",
@@ -109,32 +170,6 @@
     "classroom",
     "rooftop",
     "empty_void"
-  ],
-  "supported_hand_gestures": [
-    "relaxed",
-    "open_palm",
-    "fist",
-    "pointing",
-    "holding",
-    "grabbing",
-    "thumbs_up",
-    "waving"
-  ],
-  "supported_walk_speeds": {
-    "slow": 0.72,
-    "normal": 1.45,
-    "fast": 1.90,
-    "hurry": 2.35,
-    "run": 3.00
-  },
-  "supported_anim_properties": [
-    "x", "y", "scale", "scale_x", "scale_y", "rotation", "opacity", "visible",
-    "color", "fill", "stroke", "stroke_width", "path_reveal", "value",
-    "camera_x", "camera_y", "camera_zoom", "zoom", "pose", "expression", "facing",
-    "walk_speed", "speed", "head_rotation", "torso_rotation",
-    "l_arm", "r_arm", "l_elbow", "r_elbow", "l_leg", "r_leg", "l_knee", "r_knee",
-    "l_hand_target", "r_hand_target", "l_foot_target", "r_foot_target",
-    "hand_gesture", "l_hand_gesture", "r_hand_gesture"
   ],
   "required": [
     "schema_version",

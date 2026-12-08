@@ -122,25 +122,13 @@ def load_sdxl_pipeline():
         if hasattr(pipe, "fuse_lora"):
             pipe.fuse_lora(lora_scale=config.SDXL_LORA_SCALE)
 
-    # Tối ưu VRAM: nếu VRAM trống < 10.0GB dùng sequential_cpu_offload để tránh tràn sang RAM trên GPU 6-8GB
+    # Tối ưu VRAM đã kiểm chứng: dùng sequential_cpu_offload + PyTorch SDPA thuần (không bật attention_slicing
+    # vì sẽ tắt fused SDPA và làm chậm ~1.7x), kết hợp VAE slicing/tiling.
+    from v6.sdxl_profiles import apply_vram_optimization
     free_vram_gb = torch.cuda.mem_get_info()[0] / (1024**3)
-    if free_vram_gb < 10.0 and hasattr(pipe, "enable_sequential_cpu_offload"):
-        print(f"[SDXL] VRAM trống {free_vram_gb:.1f}GB < 10.0GB -> bật sequential_cpu_offload")
-        pipe.enable_sequential_cpu_offload()
-    else:
-        pipe.enable_model_cpu_offload()
-
-    if hasattr(pipe, "enable_attention_slicing"):
-        pipe.enable_attention_slicing("max")
-    if hasattr(pipe, "enable_vae_slicing"):
-        pipe.enable_vae_slicing()
-    elif hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
-        pipe.vae.enable_slicing()
-
-    if hasattr(pipe, "enable_vae_tiling"):
-        pipe.enable_vae_tiling()
-    elif hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
-        pipe.vae.enable_tiling()
+    mode = "sequential_cpu_offload" if free_vram_gb < 10.0 else "model_cpu_offload"
+    print(f"[SDXL] VRAM trống {free_vram_gb:.1f}GB -> áp dụng {mode} + SDPA")
+    apply_vram_optimization(pipe, mode)
     return pipe, torch
 
 

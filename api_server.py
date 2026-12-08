@@ -777,6 +777,137 @@ def favicon() -> Response:
     return Response(status_code=204)
 
 
+_V6_PREPARE_JOBS: dict[str, dict[str, Any]] = {}
+_V6_LOCK = threading.Lock()
+
+
+@app.get("/api/v6/profiles")
+def api_v6_profiles() -> dict[str, Any]:
+    from v6.interaction import LAYER_ORDER, SUPPORTED_INTERACTIONS
+    from v6.sdxl_profiles import VRAM_OPTIMIZATION_MODES, list_model_profiles
+
+    gpu_info: dict[str, Any] = {"cuda_available": False}
+    try:
+        import torch
+        if torch.cuda.is_available():
+            free_b, total_b = torch.cuda.mem_get_info()
+            gpu_info = {
+                "cuda_available": True,
+                "device_name": torch.cuda.get_device_name(0),
+                "free_vram_gb": round(free_b / (1024**3), 2),
+                "total_vram_gb": round(total_b / (1024**3), 2),
+            }
+    except Exception:
+        pass
+    return {
+        "profiles": list_model_profiles(),
+        "vram_modes": list(VRAM_OPTIMIZATION_MODES),
+        "interactions": list(SUPPORTED_INTERACTIONS),
+        "layers": list(LAYER_ORDER),
+        "gpu": gpu_info,
+    }
+
+
+@app.get("/api/v6/library")
+def api_v6_library() -> dict[str, Any]:
+    from v6.asset_library import list_v6_library
+    return {"library": list_v6_library()}
+
+
+@app.get("/api/v6/library/file/{category}/{filename}")
+def api_v6_library_file(category: str, filename: str) -> FileResponse:
+    from v6.asset_library import V6_LIBRARY_DIR, V6_CATEGORIES
+    if category not in V6_CATEGORIES:
+        raise HTTPException(status_code=404, detail="Danh mục V6 không hợp lệ.")
+    target = (V6_LIBRARY_DIR / category / Path(filename).name).resolve()
+    if not target.exists() or not target.is_file():
+        raise HTTPException(status_code=404, detail="Không tìm thấy file asset.")
+    return FileResponse(target)
+
+
+@app.post("/api/v6/library/metadata/{asset_id}")
+def api_v6_save_metadata(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    from v6.asset_library import load_asset_metadata, save_asset_metadata
+    p = save_asset_metadata(asset_id, payload)
+    return {"ok": True, "path": str(p), "metadata": load_asset_metadata(asset_id)}
+
+
+@app.post("/api/v6/library/mask/{asset_id}")
+def api_v6_apply_mask(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    import base64
+    import io
+    from v6.asset_library import apply_custom_mask_to_asset
+    b64 = str(payload.get("mask_png_base64") or "")
+    if "," in b64:
+        b64 = b64.split(",", 1)[1]
+    if not b64:
+        raise HTTPException(status_code=400, detail="Thiếu mask_png_base64.")
+    raw = base64.b64decode(b64)
+    mask_img = Image.open(io.BytesIO(raw))
+    out_p = apply_custom_mask_to_asset(asset_id, mask_img)
+    return {"ok": True, "path": str(out_p)}
+
+
+@app.delete("/api/v6/library/cache")
+def api_v6_clear_cache(asset_id: str | None = None) -> dict[str, Any]:
+    from v6.asset_library import delete_asset_cache
+    removed = delete_asset_cache(asset_id)
+    return {"ok": True, "removed": removed}
+
+
+@app.post("/api/v6/prepare")
+def api_v6_prepare(payload: dict[str, Any]) -> dict[str, Any]:
+    from v6.hybrid_assets import prepare_project_assets
+    doc = payload.get("timeline") or payload
+    regen = bool(payload.get("regen", False))
+    only_missing = bool(payload.get("only_missing", True))
+    vram_mode = payload.get("vram_mode")
+    job_id = f"v6prep_{uuid.uuid4().hex[:10]}"
+    with _V6_LOCK:
+        _V6_PREPARE_JOBS[job_id] = {
+            "job_id": job_id,
+            "status": "running",
+            "stage": "asset_generation",
+            "current": 0,
+            "total": 1,
+            "message": "Đang khởi tạo Stage 1: Chuẩn bị tài nguyên V6...",
+            "resolved": {},
+            "error": "",
+        }
+
+    def _run() -> None:
+        try:
+            def _cb(ev: dict[str, Any]) -> None:
+                with _V6_LOCK:
+                    _V6_PREPARE_JOBS[job_id].update(ev)
+            res = prepare_project_assets(
+                doc,
+                regen=regen,
+                only_missing=only_missing,
+                preferred_vram_mode=vram_mode,
+                progress_cb=_cb,
+            )
+            with _V6_LOCK:
+                _V6_PREPARE_JOBS[job_id]["status"] = "done"
+                _V6_PREPARE_JOBS[job_id]["resolved"] = res
+        except Exception as exc:
+            with _V6_LOCK:
+                _V6_PREPARE_JOBS[job_id]["status"] = "error"
+                _V6_PREPARE_JOBS[job_id]["error"] = str(exc)
+
+    threading.Thread(target=_run, daemon=True).start()
+    return {"job_id": job_id, "status": "running"}
+
+
+@app.get("/api/v6/prepare/{job_id}")
+def api_v6_prepare_status(job_id: str) -> dict[str, Any]:
+    with _V6_LOCK:
+        job = _V6_PREPARE_JOBS.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Không tìm thấy job Stage 1.")
+        return dict(job)
+
+
 # Phục vụ bản build React (web/dist) nếu đã build
 _WEB_DIST = config.BASE_DIR / "web" / "dist"
 if _WEB_DIST.exists():

@@ -1,0 +1,136 @@
+"""Hệ thống tương tác Nhân vật <-> Đồ vật AI (Anchors, Scale alignment, Pose & Occlusion)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+INTERACTION_TO_POSE: dict[str, str] = {
+    "sit_on_chair": "sitting",
+    "sit_on_sofa": "sitting",
+    "lie_on_bed": "lying",
+    "stand_beside_table": "standing",
+    "hold_phone": "holding_phone",
+    "hold_book": "holding_book",
+    "pick_up_object": "pointing",
+    "put_down_object": "pointing",
+    "open_door": "pointing",
+    "walk_behind_object": "walking",
+    "walk_in_front_of_object": "walking",
+}
+
+SUPPORTED_INTERACTIONS: tuple[str, ...] = tuple(INTERACTION_TO_POSE.keys())
+
+LAYER_ORDER: tuple[str, ...] = (
+    "background",
+    "rear_environment",
+    "rear_props",
+    "characters",
+    "interactive_props",
+    "foreground_objects",
+    "occlusion_masks",
+    "lighting",
+    "effects",
+    "subtitles",
+)
+
+
+def _norm_anchor_to_world(
+    anchor: list[float] | tuple[float, float] | None,
+    prop_x: float,
+    prop_y: float,
+    prop_w: float,
+    prop_h: float,
+    pivot: list[float] | tuple[float, float] | None = None,
+) -> tuple[float, float]:
+    ax, ay = (float(anchor[0]), float(anchor[1])) if (anchor and len(anchor) >= 2) else (0.5, 0.5)
+    px, py = (float(pivot[0]), float(pivot[1])) if (pivot and len(pivot) >= 2) else (0.5, 1.0)
+    # Hỗ trợ cả tọa độ chuẩn hóa [0..1] lẫn pixel tuyệt đối > 1.5
+    if 0.0 <= ax <= 1.5 and 0.0 <= ay <= 1.5:
+        left = prop_x - px * prop_w
+        top = prop_y - py * prop_h
+        return (left + ax * prop_w, top + ay * prop_h)
+    return (prop_x + ax, prop_y + ay)
+
+
+def resolve_character_interaction(
+    char_obj: dict[str, Any],
+    prop_obj: dict[str, Any],
+    prop_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Căn chỉnh vị trí, tỷ lệ, pose và lớp che khuất giữa nhân vật và đồ vật qua anchor."""
+    interaction = str(char_obj.get("interaction") or "").strip().lower()
+    if interaction not in INTERACTION_TO_POSE:
+        return {}
+
+    meta = prop_meta or {}
+    prop_x = float(prop_obj.get("x", 960.0))
+    prop_y = float(prop_obj.get("y", 950.0))
+    prop_scale = float(prop_obj.get("scale", 1.0))
+    raw_w = float(prop_obj.get("width") or meta.get("width") or 400.0) * prop_scale
+    raw_h = float(prop_obj.get("height") or meta.get("height") or 400.0) * prop_scale
+    pivot = prop_obj.get("pivot") or meta.get("pivot") or [0.5, 1.0]
+
+    target_pose = INTERACTION_TO_POSE[interaction]
+    out: dict[str, Any] = {
+        "pose": char_obj.get("pose") or target_pose,
+        "interaction": interaction,
+    }
+
+    if interaction in ("sit_on_chair", "sit_on_sofa"):
+        seat_pt = _norm_anchor_to_world(
+            prop_obj.get("seat_anchor") or meta.get("seat_anchor"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        ground_pt = _norm_anchor_to_world(
+            prop_obj.get("ground_contact") or meta.get("ground_contact"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        # Đặt chân/hông khớp mặt ghế (không lơ lửng) và tỷ lệ theo chiều cao ghế
+        seat_height = max(60.0, ground_pt[1] - seat_pt[1])
+        auto_scale = max(0.65, min(1.35, seat_height / 145.0))
+        out["x"] = seat_pt[0]
+        out["y"] = ground_pt[1]
+        out["is_sitting"] = True
+        if "scale" not in char_obj or char_obj.get("auto_scale_from_prop", False):
+            out["scale"] = round(auto_scale, 3)
+        out["layer"] = "characters"
+        out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
+
+    elif interaction == "lie_on_bed":
+        surf_pt = _norm_anchor_to_world(
+            prop_obj.get("surface_anchor") or meta.get("surface_anchor"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        out["x"] = surf_pt[0]
+        out["y"] = surf_pt[1] + 28.0
+        out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
+
+    elif interaction == "stand_beside_table":
+        ground_pt = _norm_anchor_to_world(
+            prop_obj.get("ground_contact") or meta.get("ground_contact"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        out["x"] = ground_pt[0] - raw_w * 0.42
+        out["y"] = ground_pt[1]
+        out["z_index"] = int(prop_obj.get("z_index", 20)) - 1
+
+    elif interaction in ("hold_phone", "hold_book"):
+        out["hold"] = {"right": "phone" if interaction == "hold_phone" else "book"}
+
+    elif interaction in ("pick_up_object", "put_down_object", "open_door"):
+        hand_pt = _norm_anchor_to_world(
+            prop_obj.get("hand_anchor") or meta.get("hand_anchor"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        out["ik_targets"] = {"r_hand": hand_pt}
+
+    elif interaction == "walk_behind_object":
+        out["z_index"] = int(prop_obj.get("z_index", 20)) - 2
+        out["layer"] = "characters"
+
+    elif interaction == "walk_in_front_of_object":
+        out["z_index"] = int(prop_obj.get("z_index", 20)) + 5
+        out["layer"] = "characters"
+
+    return out
+

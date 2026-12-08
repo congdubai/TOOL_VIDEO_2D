@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import ChibiStudio from './ChibiStudio'
 import CloudAssetLibrary from './CloudAssetLibrary'
+import HybridStudio from './HybridStudio'
 
 async function apiJson(url, options = {}) {
   const res = await fetch(url, {
@@ -399,6 +400,13 @@ export default function App() {
             🎬 Vector Animation
           </button>
           <button
+            className={`btn ${studioMode === 'hybrid' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('hybrid')}
+            style={{ fontWeight: 700 }}
+          >
+            ✨ V6 Hybrid
+          </button>
+          <button
             className={`btn ${studioMode === 'chibi' ? 'btn-blue' : ''}`}
             onClick={() => setStudioMode('chibi')}
             style={{ fontWeight: 700 }}
@@ -466,6 +474,17 @@ export default function App() {
         )}
       </header>
 
+      {studioMode === 'hybrid' && (
+        <HybridStudio
+          timeline={timeline}
+          setTimeline={updateTimeline}
+          onRender={handleRender}
+          renderJob={renderJob}
+          previewUrl={previewUrl}
+          onPreviewScene={handleScenePreview}
+          notify={notify}
+        />
+      )}
       {studioMode === 'assets' && (
         <CloudAssetLibrary apiJson={apiJson} notify={notify} />
       )}

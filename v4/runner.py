@@ -65,6 +65,11 @@ def generate_v4_frames(
         total_dur = min(total_dur, preview_seconds)
     total_frames = max(1, int(round(total_dur * fps)))
 
+    # Stage 1 (V6 Hybrid): Chuẩn bị ảnh AI còn thiếu & tách nền trước khi render video (giải phóng VRAM SDXL trước Stage 2)
+    from v6.hybrid_assets import _extract_ai_asset_specs, prepare_project_assets
+    if _extract_ai_asset_specs(v4_doc):
+        prepare_project_assets(v4_doc, regen=regen, only_missing=not regen)
+
     bg_map = _build_v4_backgrounds(v4_doc, out_w, out_h, regen=regen)
     tl_proxy = SimpleNamespace(
         title=str(v4_doc.get("title", "video_v4")),
