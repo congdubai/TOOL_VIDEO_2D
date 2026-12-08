@@ -6,24 +6,26 @@ from dataclasses import dataclass
 from typing import Any
 
 DEFAULT_ART_DIRECTION: dict[str, Any] = {
-    "color_palette": "warm pastel and crisp clean flat colors, harmonious 2D animation palette",
-    "outline_style": "clean dark ink outlines matching 2D vector cartoon characters",
-    "cartoon_style": "2D flat vector cartoon animation background, clean cel-shaded shapes, Studio Ghibli / Kurzgesagt / modern 2D explainer clarity",
-    "lighting": "soft diffused ambient daylight, gentle warm key light, no harsh realistic shadows",
-    "perspective": "2D side-view or slight 3/4 eye-level camera, clear horizontal floor plane",
-    "detail_level": "medium-clean, uncluttered background with clear readable shapes behind foreground characters",
-    "character_compatibility": "designed to pair seamlessly with white-skinned 2D vector stickman/chibi characters with bold black outlines",
+    "quality_mode": "sharp_line_art",  # "ai_background_quality" | "sharp_line_art"
+    "color_palette": "clean flat cel-shaded colors, balanced warm tones",
+    "outline_style": "crisp dark ink outlines, consistent line weight",
+    "cartoon_style": "clean 2D cartoon animation background, sharp line art, flat cel shading",
+    "lighting": "even clear daylight, crisp cel shadows",
+    "perspective": "2D eye-level side-3/4 view, flat floor plane",
+    "detail_level": "clean uncluttered shapes",
+    "character_compatibility": "2D vector cartoon style",
 }
 
 _ANTI_REALISM_NEGATIVE = (
-    "photorealistic, realistic photo, 3d render, unreal engine, octane render, blender cycles, "
-    "hyperdetailed skin, photographic grain, bokeh depth of field blur, watermark, text, signature, "
-    "extra limbs, distorted perspective, cluttered messy background"
+    "blurry, blur, soft focus, out of focus, watercolor, painterly, oil painting, smear, smudged, "
+    "washed out, low detail, broken lines, sketchy, noisy, jpeg artifacts, artifact blocks, "
+    "photorealistic, 3d render, octane render, bokeh, depth of field, text, watermark"
 )
 
 
 @dataclass(frozen=True)
 class StyleDirection:
+    quality_mode: str
     color_palette: str
     outline_style: str
     cartoon_style: str
@@ -36,6 +38,7 @@ class StyleDirection:
     def from_dict(cls, raw: dict[str, Any] | None) -> "StyleDirection":
         src = raw if isinstance(raw, dict) else {}
         return cls(
+            quality_mode=str(src.get("quality_mode") or DEFAULT_ART_DIRECTION["quality_mode"]),
             color_palette=str(src.get("color_palette") or DEFAULT_ART_DIRECTION["color_palette"]),
             outline_style=str(src.get("outline_style") or DEFAULT_ART_DIRECTION["outline_style"]),
             cartoon_style=str(src.get("cartoon_style") or DEFAULT_ART_DIRECTION["cartoon_style"]),
@@ -53,22 +56,15 @@ class StyleDirection:
         camera_perspective: str | None = None,
         is_prop: bool = False,
     ) -> str:
-        parts = [base_prompt.strip()]
-        if art_style:
-            parts.append(art_style.strip())
-        else:
-            parts.append(self.cartoon_style)
-        parts.append(self.outline_style)
-        parts.append(self.color_palette)
-        parts.append(self.lighting)
-        if camera_perspective:
-            parts.append(camera_perspective.strip())
-        else:
-            parts.append(self.perspective)
+        # Giữ prompt gọn dưới 77 token của CLIP để không bị cắt mất từ khóa sắc nét
+        style_tag = art_style.strip() if art_style else self.cartoon_style
+        persp_tag = camera_perspective.strip() if camera_perspective else self.perspective
+        sharp_tag = "crisp ink outlines, sharp edges, flat cel shading, no blur"
+        if self.quality_mode == "sharp_line_art":
+            sharp_tag = "bold crisp dark ink line art, sharp vector-like edges, clean flat colors, no blur"
+        parts = [base_prompt.strip(), style_tag, sharp_tag, persp_tag]
         if is_prop:
-            parts.append("isolated single object centered on pure solid white #FFFFFF background, no cast shadow, clean silhouette for cutout")
-        else:
-            parts.append(self.detail_level)
+            parts.append("single isolated object on pure solid white #FFFFFF background")
         return ", ".join(p for p in parts if p)
 
     def build_negative_prompt(self, extra_negative: str | None = None, *, is_prop: bool = False) -> str:

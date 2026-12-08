@@ -269,12 +269,23 @@ def compile_v4_scene(
     animated_ids: set[str] = {str(tr.get("target_id", "")) for tr in tracks if tr.get("target_id")}
 
     assets = v4_doc.get("assets", {})
-    raw_objs = list(scene.get("objects", []))
+    raw_objs: list[dict[str, Any]] = []
+    for o in scene.get("objects", []):
+        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table") and not o.get("part"):
+            raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
+            raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
+        else:
+            raw_objs.append(o)
     for pkey in ("ai_props", "interactive_props"):
         if isinstance(scene.get(pkey), list):
             for pr in scene[pkey]:
                 if isinstance(pr, dict):
-                    p_copy = {**pr, "type": pr.get("type", "ai_prop")}
+                    ptype = pr.get("type", "vector_prop" if pr.get("prop_kind") else "ai_prop")
+                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table") and not pr.get("part"):
+                        raw_objs.append({**pr, "type": "vector_prop", "part": "rear", "z_index": int(pr.get("z_index", 20))})
+                        raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(pr.get("z_index", 20)) + 95)})
+                        continue
+                    p_copy = {**pr, "type": ptype}
                     p_copy.setdefault("z_index", 20)
                     raw_objs.append(p_copy)
                     if pr.get("split_front_y_ratio") is not None:
@@ -469,16 +480,20 @@ def render_v4_scene_frame(
         if ch.get("interaction"):
             from v6.asset_library import load_asset_metadata
             from v6.interaction import resolve_character_interaction
+            from v6.vector_props import get_vector_prop_metadata
             target_pid = str(ch.get("interact_with") or ch.get("target_prop") or "")
             prop_obj = scene_props_by_id.get(target_pid, {})
             if prop_obj:
                 p_aid = str(prop_obj.get("asset_id") or prop_obj.get("id") or target_pid)
+                p_meta = get_vector_prop_metadata(str(prop_obj["prop_kind"])) if prop_obj.get("prop_kind") else load_asset_metadata(p_aid)
                 p_px = {
                     **prop_obj,
                     "x": to_px(float(prop_obj.get("x", 0.5)), out_w),
                     "y": to_px(float(prop_obj.get("y", ground_y_norm)), out_h),
+                    "width": to_px(float(prop_obj.get("width", p_meta.get("width", 200))), out_w),
+                    "height": to_px(float(prop_obj.get("height", p_meta.get("height", 200))), out_h),
                 }
-                interaction_res = resolve_character_interaction(ch, p_px, load_asset_metadata(p_aid))
+                interaction_res = resolve_character_interaction(ch, p_px, p_meta)
 
         # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
         prev_pose = ov.get("_prev_pose")
@@ -664,10 +679,20 @@ def render_v4_scene_frame(
         out_h,
     )
 
+    is_ai_scene = str(scene.get("render_mode") or "").lower() in ("ai_background", "hybrid")
+    bg_tint_rgb = (255.0, 255.0, 255.0)
+    bg_tint_str = 0.0
+    if is_ai_scene:
+        # Lấy màu trung bình của nền để hòa sắc nhẹ (hết cảm giác dán sticker)
+        small = compiled.static_under_rgba.convert("RGB").resize((16, 16), Image.Resampling.BILINEAR)
+        arr_sm = np.asarray(small, dtype=np.float32)
+        bg_tint_rgb = (float(arr_sm[:, :, 0].mean()), float(arr_sm[:, :, 1].mean()), float(arr_sm[:, :, 2].mean()))
+        bg_tint_str = 0.08
+
     if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available():
         dst_rgb = compiled.static_under_gpu.clone()
         for char_rgba, foot_xy in char_patches:
-            dst_rgb = gpu_compositor.paste_character_gpu(dst_rgb, char_rgba, foot_xy, (255.0, 255.0, 255.0), 0.0)
+            dst_rgb = gpu_compositor.paste_character_gpu(dst_rgb, char_rgba, foot_xy, bg_tint_rgb, bg_tint_str)
         if dyn_under_patch is not None:
             dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, dyn_under_patch)
         if compiled.static_over_gpu is not None:

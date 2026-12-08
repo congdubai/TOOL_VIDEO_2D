@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Callable
 
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 import config
 from v6.art_direction import StyleDirection
@@ -148,7 +148,7 @@ def prepare_project_assets(
             steps=steps,
             guidance_scale=guidance_scale,
             background_removal=is_prop,
-            art_style=str(spec.get("art_style") or ""),
+            art_style=f"{spec.get('art_style') or ''}|{style_dir.quality_mode}",
             camera_perspective=str(spec.get("camera_perspective") or ""),
             reference_image=str(spec.get("reference_image") or ""),
         )
@@ -243,6 +243,14 @@ def prepare_project_assets(
 
             if generated_img is None:
                 raise RuntimeError(f"Không thể sinh ảnh '{job['asset_id']}' sau các bước fallback OOM: {last_err}")
+
+            if not job["is_prop"]:
+                # Làm sắc nét line-art và cân bằng tương phản nhẹ để không bị mềm/nhòe painterly
+                if style_dir.quality_mode == "sharp_line_art":
+                    generated_img = generated_img.filter(ImageFilter.UnsharpMask(radius=1.5, percent=155, threshold=2))
+                    generated_img = ImageEnhance.Contrast(generated_img).enhance(1.06)
+                else:
+                    generated_img = generated_img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=120, threshold=3))
 
             job["target_path"].parent.mkdir(parents=True, exist_ok=True)
             generated_img.save(job["target_path"], format="PNG")

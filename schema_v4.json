@@ -15,6 +15,7 @@
   "supported_interactions": [
     "sit_on_chair",
     "sit_on_sofa",
+    "sit_on_bed",
     "lie_on_bed",
     "stand_beside_table",
     "hold_phone",
@@ -63,6 +64,7 @@
     "donut_chart",
     "group",
     "prop",
+    "vector_prop",
     "ai_prop",
     "image_layer",
     "occlusion_mask"

@@ -7,6 +7,7 @@ from typing import Any
 INTERACTION_TO_POSE: dict[str, str] = {
     "sit_on_chair": "sitting",
     "sit_on_sofa": "sitting",
+    "sit_on_bed": "sitting",
     "lie_on_bed": "lying",
     "stand_beside_table": "standing",
     "hold_phone": "holding_phone",
@@ -76,7 +77,7 @@ def resolve_character_interaction(
         "interaction": interaction,
     }
 
-    if interaction in ("sit_on_chair", "sit_on_sofa"):
+    if interaction in ("sit_on_chair", "sit_on_sofa", "sit_on_bed"):
         seat_pt = _norm_anchor_to_world(
             prop_obj.get("seat_anchor") or meta.get("seat_anchor"),
             prop_x, prop_y, raw_w, raw_h, pivot,
@@ -85,11 +86,12 @@ def resolve_character_interaction(
             prop_obj.get("ground_contact") or meta.get("ground_contact"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
-        # Đặt chân/hông khớp mặt ghế (không lơ lửng) và tỷ lệ theo chiều cao ghế
-        seat_height = max(60.0, ground_pt[1] - seat_pt[1])
-        auto_scale = max(0.65, min(1.35, seat_height / 145.0))
+        # Đặt hông ngồi khớp chính xác lên mặt ghế/giường (shin_len+sole ≈ 66*scale) để không lơ lửng
+        seat_height = max(50.0, ground_pt[1] - seat_pt[1])
+        auto_scale = max(0.75, min(1.25, seat_height / 78.0))
+        eff_scale = float(char_obj.get("scale", auto_scale))
         out["x"] = seat_pt[0]
-        out["y"] = ground_pt[1]
+        out["y"] = seat_pt[1] + 66.0 * eff_scale
         out["is_sitting"] = True
         if "scale" not in char_obj or char_obj.get("auto_scale_from_prop", False):
             out["scale"] = round(auto_scale, 3)

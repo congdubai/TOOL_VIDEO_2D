@@ -147,6 +147,15 @@ class TestV6HybridSystem(unittest.TestCase):
             res = resolve_character_interaction({"id": "hero", "interaction": action}, prop)
             self.assertIn("pose", res)
 
+    def test_vector_props_render_and_split_occlusion_layers(self) -> None:
+        from v6.vector_props import render_vector_prop
+        for kind in ("vector_bed", "vector_chair", "vector_table"):
+            img = render_vector_prop(kind, 240, 200, part="full")
+            self.assertEqual(img.mode, "RGBA")
+            self.assertEqual(img.size, (240, 200))
+        front = render_vector_prop("vector_table", 240, 200, part="front")
+        self.assertIsNotNone(front.getbbox())
+
     def test_v6_api_endpoints_and_schema_export(self) -> None:
         schema_path = export_v4_json_schema()
         schema_data = json.loads(schema_path.read_text(encoding="utf-8"))
