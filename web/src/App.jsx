@@ -427,11 +427,7 @@ export default function App() {
             ⚙️ Settings
           </button>
         </div>
-        {studioMode === 'assets' && (
-        <CloudAssetLibrary apiJson={apiJson} notify={notify} />
-      )}
-
-      {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
+        {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
           <div className="actions-row">
             <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
               Import JSON
