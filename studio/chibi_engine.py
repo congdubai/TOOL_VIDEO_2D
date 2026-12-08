@@ -192,6 +192,12 @@ class ChibiEngine(AnimationEngine):
         if asset_manager is not None:
             self.assets = asset_manager
             self.char_renderer = ChibiCharacterRenderer(self.assets)
+        # Pre-fetch toàn bộ tài nguyên R2 còn thiếu trước khi render offline
+        if getattr(self.assets, "cloud_library", None) is not None and self._project:
+            try:
+                self.assets.cloud_library.prefetch_for_project(self._project)
+            except Exception:  # noqa: BLE001
+                pass
         # Preload cảnh đầu
         if self._project.get("scenes"):
             self.prepare_scene(0)

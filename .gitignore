@@ -20,4 +20,8 @@ Thumbs.db
 # Frontend dependencies
 web/node_modules/
 
+# Secrets & local cloud config
+.env
+
+
 

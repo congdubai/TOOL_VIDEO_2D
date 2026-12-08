@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import ChibiStudio from './ChibiStudio'
+import CloudAssetLibrary from './CloudAssetLibrary'
 
 async function apiJson(url, options = {}) {
   const res = await fetch(url, {
@@ -405,6 +406,13 @@ export default function App() {
             🎨 Chibi Animation
           </button>
           <button
+            className={`btn ${studioMode === 'assets' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('assets')}
+            style={{ fontWeight: 700 }}
+          >
+            ☁️ Asset Library
+          </button>
+          <button
             className={`btn ${studioMode === 'project' ? 'btn-blue' : ''}`}
             onClick={() => setStudioMode('project')}
             style={{ fontWeight: 700 }}
@@ -419,7 +427,11 @@ export default function App() {
             ⚙️ Settings
           </button>
         </div>
-        {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
+        {studioMode === 'assets' && (
+        <CloudAssetLibrary apiJson={apiJson} notify={notify} />
+      )}
+
+      {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
           <div className="actions-row">
             <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
               Import JSON
@@ -457,6 +469,10 @@ export default function App() {
         </div>
         )}
       </header>
+
+      {studioMode === 'assets' && (
+        <CloudAssetLibrary apiJson={apiJson} notify={notify} />
+      )}
 
       {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
         <ChibiStudio

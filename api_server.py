@@ -419,12 +419,15 @@ def api_render_status(job_id: str) -> dict[str, Any]:
 from studio.asset_catalog import build_asset_catalog, export_asset_catalog_file
 from studio.asset_manager import AssetManager
 from studio.character_engine import list_character_manifests, load_character_manifest, save_character_manifest
+from studio.cloud_library import CloudAssetLibrary
 from studio.engine_base import detect_engine_from_json, get_engine, list_engines
 import studio.chibi_engine  # noqa: F401
 import studio.vector_engine  # noqa: F401
 from studio.project_manager import list_projects, load_project, package_project_zip, save_project
+from studio.storage_provider import create_storage_provider
 
-_ASSET_MANAGER = AssetManager()
+_CLOUD_LIBRARY = CloudAssetLibrary()
+_ASSET_MANAGER = AssetManager(cloud_library=_CLOUD_LIBRARY)
 
 # Phục vụ file ảnh/video kết quả trong output/
 app.mount("/output", StaticFiles(directory=str(config.OUTPUT_DIR)), name="output")
@@ -598,6 +601,174 @@ def api_open_output() -> dict[str, Any]:
         return {"ok": True, "path": str(config.OUTPUT_DIR)}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "path": str(config.OUTPUT_DIR), "detail": str(exc)}
+
+
+@app.get("/api/cloud/assets")
+def api_cloud_list_assets(category: str = "all", q: str = "", tag: str | None = None, refresh: bool = False) -> dict[str, Any]:
+    if refresh:
+        _CLOUD_LIBRARY.refresh_catalog(force_remote=True)
+    return {
+        "assets": _CLOUD_LIBRARY.list_cloud_assets(category=category, query=q, tag=tag),
+        "usage": _CLOUD_LIBRARY.get_usage_and_cost_status(),
+        "cache": _CLOUD_LIBRARY.get_cache_stats(),
+    }
+
+
+@app.post("/api/cloud/refresh")
+def api_cloud_refresh() -> dict[str, Any]:
+    cat = _CLOUD_LIBRARY.refresh_catalog(force_remote=True)
+    return {"ok": True, "catalog_version": cat.get("catalog_version", 0), "usage": _CLOUD_LIBRARY.get_usage_and_cost_status()}
+
+
+@app.post("/api/cloud/upload")
+async def api_cloud_upload(
+    request: Request,
+    filename: str = Query("asset.png"),
+    category: str = Query("props"),
+    subpath: str = Query(""),
+    asset_id: str | None = Query(None),
+    name: str | None = Query(None),
+    tags: str = Query(""),
+    allow_duplicate: bool = Query(False),
+) -> dict[str, Any]:
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="File rỗng.")
+    tag_list = [t.strip() for t in tags.split(",") if t.strip()]
+    try:
+        entry = _CLOUD_LIBRARY.upload_asset(
+            filename=filename,
+            data=data,
+            category=category,
+            asset_id=asset_id,
+            name=name,
+            tags=tag_list,
+            subpath=subpath,
+            allow_duplicate=allow_duplicate,
+        )
+        return {"ok": True, "asset": entry, "usage": _CLOUD_LIBRARY.get_usage_and_cost_status()}
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/cloud/replace/{asset_id}")
+async def api_cloud_replace(asset_id: str, request: Request, filename: str = Query("asset.png")) -> dict[str, Any]:
+    data = await request.body()
+    try:
+        entry = _CLOUD_LIBRARY.replace_asset(asset_id, filename=filename, data=data)
+        return {"ok": True, "asset": entry}
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.patch("/api/cloud/assets/{asset_id}")
+def api_cloud_update_meta(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        entry = _CLOUD_LIBRARY.update_asset_metadata(asset_id, payload)
+        return {"ok": True, "asset": entry}
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/cloud/assets/{asset_id}")
+def api_cloud_delete(asset_id: str) -> dict[str, Any]:
+    ok = _CLOUD_LIBRARY.delete_asset(asset_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Không tìm thấy asset.")
+    return {"ok": True}
+
+
+@app.post("/api/cloud/download/{asset_id}")
+def api_cloud_download_to_cache(asset_id: str) -> dict[str, Any]:
+    try:
+        lp = _CLOUD_LIBRARY.get_local_asset_path(asset_id)
+        if lp is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy asset trong catalog.")
+        return {"ok": True, "local_path": str(lp), "cache": _CLOUD_LIBRARY.get_cache_stats()}
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/cloud/thumbnail/{asset_id}")
+def api_cloud_thumbnail(asset_id: str) -> Any:
+    tp = _CLOUD_LIBRARY.get_thumbnail_path(asset_id)
+    if tp and tp.exists():
+        return FileResponse(tp)
+    return Response(status_code=404)
+
+
+@app.post("/api/cloud/pin/{asset_id}")
+def api_cloud_pin(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    pins = _CLOUD_LIBRARY.set_pinned_offline(asset_id, bool(payload.get("pinned", True)))
+    return {"ok": True, "pinned": pins}
+
+
+@app.post("/api/cloud/prefetch")
+def api_cloud_prefetch(payload: dict[str, Any]) -> dict[str, Any]:
+    return _CLOUD_LIBRARY.prefetch_for_project(payload.get("timeline", {}))
+
+
+@app.get("/api/cloud/settings")
+def api_cloud_get_settings() -> dict[str, Any]:
+    import os
+    return {
+        "storage_provider": os.getenv("STORAGE_PROVIDER", "r2"),
+        "account_id": os.getenv("R2_ACCOUNT_ID", ""),
+        "access_key_id": os.getenv("R2_ACCESS_KEY_ID", ""),
+        "secret_access_key_masked": "********" if os.getenv("R2_SECRET_ACCESS_KEY") else "",
+        "bucket_name": os.getenv("R2_BUCKET_NAME", "animation-assets"),
+        "endpoint": os.getenv("R2_ENDPOINT", ""),
+        "region": os.getenv("R2_REGION", "auto"),
+        "local_cache_path": str(_CLOUD_LIBRARY.cache_dir),
+        "max_cache_mb": _CLOUD_LIBRARY.max_cache_mb,
+        "max_upload_gb": _CLOUD_LIBRARY.max_upload_gb,
+        "usage": _CLOUD_LIBRARY.get_usage_and_cost_status(),
+        "cache": _CLOUD_LIBRARY.get_cache_stats(),
+    }
+
+
+@app.post("/api/cloud/settings")
+def api_cloud_save_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    import os
+    global _CLOUD_LIBRARY
+    env_map = {
+        "STORAGE_PROVIDER": str(payload.get("storage_provider", os.getenv("STORAGE_PROVIDER", "r2"))),
+        "R2_ACCOUNT_ID": str(payload.get("account_id", os.getenv("R2_ACCOUNT_ID", ""))),
+        "R2_ACCESS_KEY_ID": str(payload.get("access_key_id", os.getenv("R2_ACCESS_KEY_ID", ""))),
+        "R2_BUCKET_NAME": str(payload.get("bucket_name", os.getenv("R2_BUCKET_NAME", "animation-assets"))),
+        "R2_ENDPOINT": str(payload.get("endpoint", os.getenv("R2_ENDPOINT", ""))),
+        "R2_REGION": str(payload.get("region", os.getenv("R2_REGION", "auto"))),
+        "R2_MAX_CACHE_MB": str(payload.get("max_cache_mb", _CLOUD_LIBRARY.max_cache_mb)),
+        "R2_MAX_UPLOAD_GB": str(payload.get("max_upload_gb", _CLOUD_LIBRARY.max_upload_gb)),
+        "R2_CACHE_DIR": str(payload.get("local_cache_path", _CLOUD_LIBRARY.cache_dir)),
+    }
+    raw_sec = str(payload.get("secret_access_key", ""))
+    if raw_sec and raw_sec != "********":
+        env_map["R2_SECRET_ACCESS_KEY"] = raw_sec
+    elif os.getenv("R2_SECRET_ACCESS_KEY"):
+        env_map["R2_SECRET_ACCESS_KEY"] = os.getenv("R2_SECRET_ACCESS_KEY", "")
+
+    for k, v in env_map.items():
+        os.environ[k] = v
+    env_file = config.BASE_DIR / ".env"
+    env_file.write_text("\n".join(f"{k}={v}" for k, v in env_map.items()) + "\n", encoding="utf-8")
+
+    _CLOUD_LIBRARY = CloudAssetLibrary(provider=create_storage_provider(env_map["STORAGE_PROVIDER"]))
+    _ASSET_MANAGER.cloud_library = _CLOUD_LIBRARY
+    return {"ok": True}
+
+
+@app.post("/api/cloud/test-connection")
+def api_cloud_test_connection() -> dict[str, Any]:
+    return _CLOUD_LIBRARY.provider.test_connection()
+
+
+@app.post("/api/cloud/clear-cache")
+def api_cloud_clear_cache(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    keep_pinned = True if payload is None else bool(payload.get("keep_pinned", True))
+    return _CLOUD_LIBRARY.clear_cache(keep_pinned=keep_pinned)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

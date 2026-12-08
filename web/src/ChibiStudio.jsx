@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { CloudSettingsPanel } from './CloudAssetLibrary'
 
 const ASSET_CATS = ['characters', 'backgrounds', 'props', 'effects', 'audio', 'fonts']
 const EMOTIONS = ['normal', 'happy', 'smile', 'laugh', 'sad', 'cry', 'angry', 'shocked', 'thinking', 'sleepy']
@@ -265,6 +266,7 @@ export default function ChibiStudio({
             </select>
           </div>
         </div>
+        <CloudSettingsPanel apiJson={apiJson} notify={notify} />
       </div>
     )
   }

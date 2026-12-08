@@ -43,7 +43,7 @@ def _slugify(name: str) -> str:
 class AssetManager:
     """Quản lý thư viện asset tập trung tại `assets/library/` với manifest JSON và cache RAM."""
 
-    def __init__(self, library_dir: Path | None = None) -> None:
+    def __init__(self, library_dir: Path | None = None, cloud_library: Any | None = None) -> None:
         self.library_dir = (library_dir or (config.ASSETS_DIR / "library")).resolve()
         self.library_dir.mkdir(parents=True, exist_ok=True)
         for cat in ASSET_CATEGORIES:
@@ -51,6 +51,7 @@ class AssetManager:
         self.thumb_dir = (config.CACHE_DIR / "thumbnails").resolve()
         self.thumb_dir.mkdir(parents=True, exist_ok=True)
         self.manifest_path = self.library_dir / "manifest.json"
+        self.cloud_library = cloud_library
         self._assets: dict[str, dict[str, Any]] = {}
         self._duplicate_warnings: list[str] = []
         self._image_cache: BoundedLRUCache[Image.Image] = BoundedLRUCache(max_items=256)
@@ -82,6 +83,8 @@ class AssetManager:
     def resolve_path(self, asset_id: str) -> Path | None:
         item = self._assets.get(asset_id)
         if not item:
+            if self.cloud_library is not None:
+                return self.cloud_library.get_local_asset_path(asset_id)
             return None
         rel = item.get("relative_path")
         if not rel:
