@@ -80,6 +80,42 @@ class TestMultiEngineChibiStudio(unittest.TestCase):
         self.assertTrue(mp4.exists())
         self.assertGreater(mp4.stat().st_size, 1000)
 
+    def test_chibi_hand_visibility_rules_and_prop_auto_activation(self) -> None:
+        """Bàn tay mặc định ẩn trong idle/walk/talk, chỉ hiện khi hold_item/give_item/receive_item/use_item hoặc override."""
+        eng = get_engine("chibi")
+        eng.initialize(asset_manager=self.am)
+        doc = {
+            "engine": "chibi",
+            "schema_version": "1.0",
+            "project": {"title": "Hand Rule Test", "width": 640, "height": 360, "fps": 30},
+            "scenes": [{
+                "id": "s_hand",
+                "duration": 6.0,
+                "background": {"asset": "temple_courtyard", "fit": "cover"},
+                "characters": [{"id": "m1", "asset": "chibi_monk", "position": [0.5, 0.88], "height": 0.55}],
+                "timeline": [
+                    {"time": 0.0, "target": "m1", "action": "idle", "duration": 1.0},
+                    {"time": 1.0, "target": "m1", "action": "use_item", "hand": "both", "duration": 1.5},
+                    {"time": 3.0, "target": "m1", "action": "talk", "duration": 1.5},
+                ],
+            }],
+        }
+        eng.load_project(doc)
+        eng.load_assets(self.am)
+        ev = doc["scenes"][0]["timeline"]
+
+        st_idle = eng._evaluate_timeline_for_target(ev, "m1", 0.5, {"x": 0.5, "y": 0.88, "facing": "right", "emotion": "normal", "z_index": 10})
+        self.assertNotIn("left_hand", st_idle["layer_overrides"])
+        self.assertNotIn("right_hand", st_idle["layer_overrides"])
+
+        st_use = eng._evaluate_timeline_for_target(ev, "m1", 1.5, {"x": 0.5, "y": 0.88, "facing": "right", "emotion": "normal", "z_index": 10})
+        self.assertTrue(st_use["layer_overrides"]["left_hand"]["visible"])
+        self.assertTrue(st_use["layer_overrides"]["right_hand"]["visible"])
+
+        st_after = eng._evaluate_timeline_for_target(ev, "m1", 3.5, {"x": 0.5, "y": 0.88, "facing": "right", "emotion": "normal", "z_index": 10})
+        self.assertNotIn("left_hand", st_after["layer_overrides"])
+        self.assertNotIn("right_hand", st_after["layer_overrides"])
+
 
 if __name__ == "__main__":
     unittest.main()

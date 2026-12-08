@@ -84,8 +84,8 @@ def ensure_chibi_demo_assets(am: AssetManager | None = None) -> AssetManager:
                 {"name": "head", "sprite": "chibi_head", "x": 0, "y": -95, "z_index": 10, "parent": "body", "anchor_x": 0.5, "anchor_y": 0.5},
                 {"name": "eyes", "sprite": "chibi_eyes_normal", "x": 0, "y": -5, "z_index": 12, "parent": "head", "anchor_x": 0.5, "anchor_y": 0.5},
                 {"name": "mouth", "sprite": "chibi_mouth_smile", "x": 0, "y": 32, "z_index": 13, "parent": "head", "anchor_x": 0.5, "anchor_y": 0.5},
-                {"name": "left_hand", "sprite": "chibi_round_hand", "x": -62, "y": 10, "z_index": 14, "parent": "body", "anchor_x": 0.5, "anchor_y": 0.5},
-                {"name": "right_hand", "sprite": "chibi_round_hand", "x": 62, "y": 10, "z_index": 14, "parent": "body", "anchor_x": 0.5, "anchor_y": 0.5},
+                {"name": "left_hand", "sprite": "chibi_round_hand", "x": -62, "y": 10, "z_index": 14, "parent": "body", "anchor_x": 0.5, "anchor_y": 0.5, "visible": False},
+                {"name": "right_hand", "sprite": "chibi_round_hand", "x": 62, "y": 10, "z_index": 14, "parent": "body", "anchor_x": 0.5, "anchor_y": 0.5, "visible": False},
             ],
             "expressions": {
                 "normal": {"eyes": {"sprite": "chibi_eyes_normal"}, "mouth": {"sprite": "chibi_mouth_smile"}},

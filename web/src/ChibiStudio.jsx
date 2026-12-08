@@ -45,8 +45,8 @@ export default function ChibiStudio({
       { name: 'head', sprite: '', x: 0, y: -40, z_index: 10, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
       { name: 'eyes', sprite: '', x: 0, y: -5, z_index: 12, parent: 'head', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
       { name: 'mouth', sprite: '', x: 0, y: 26, z_index: 13, parent: 'head', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'left_hand', sprite: '', x: -55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'right_hand', sprite: '', x: 55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
+      { name: 'left_hand', sprite: '', x: -55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1, visible: false },
+      { name: 'right_hand', sprite: '', x: 55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1, visible: false },
     ],
     expressions: {},
   })

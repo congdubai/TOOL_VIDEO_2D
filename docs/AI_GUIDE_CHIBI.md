@@ -14,7 +14,10 @@
 - **Đứng nói**: `{ "time": 1, "target": "monk_a", "action": "talk", "duration": 3 }`
 - **Đi vào/rời cảnh**: `{ "time": 0, "target": "monk_a", "action": "move", "from": [-0.1, 0.88], "to": [0.3, 0.88], "duration": 2.5 }`
 - **Đổi biểu cảm**: `{ "time": 3, "target": "monk_a", "action": "set_emotion", "value": "shocked" }`
-- **Giơ tay tròn**: `{ "time": 3.2, "target": "monk_a", "action": "hand_raise", "hand": "right", "duration": 0.5 }`
+- **Quy tắc hiển thị bàn tay**:
+  - Mặc định nhân vật Chibi chỉ hiện **đầu và thân** (`left_hand` và `right_hand` mặc định `visible: false`). Không hiển thị tay trong `idle`, `walk`, `run`, `talk`, `blink`, `laugh`, `cry`.
+  - Bàn tay chỉ tự động hiện khi có tương tác đạo cụ: `hold_item`, `give_item`, `receive_item`, `use_item` hoặc `props[].attach` / `transfer` đang hoạt động, và tự ẩn khi kết thúc hành động.
+  - Hỗ trợ 1 tay (`"hand": "left" | "right"`) hoặc 2 tay (`"hand": "both"` / `"two_handed": true`), hoặc ghi đè trực tiếp qua `characters[].layers.left_hand.visible = true` / keyframe `left_hand.visible`.
 - **Cầm & chuyển đồ vật**: dùng `props[].attach` hoặc `props[].transfer` (`from_target`, `to_target`, `time`, `duration`).
 - **Camera zoom & follow**: `"camera": { "follow": "monk_a", "keyframes": [{"time": 0, "zoom": 1.0}, {"time": 5, "zoom": 1.35}] }`.
 - **Hiệu ứng & âm thanh**: khai báo trong `effects[]` và `audio[]` của từng scene.

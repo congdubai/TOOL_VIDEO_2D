@@ -190,7 +190,8 @@ class ChibiCharacterRenderer:
             sx = float(cfg.get("scale_x", cfg.get("scale", 1.0)))
             sy = float(cfg.get("scale_y", cfg.get("scale", 1.0)))
             op = float(cfg.get("opacity", 1.0))
-            vis = bool(cfg.get("visible", True))
+            default_vis = False if lname in ("left_hand", "right_hand") else True
+            vis = bool(cfg.get("visible", default_vis))
 
             # Chớp mắt tự nhiên & khẩu hình nói chuyện trên layer eyes/mouth
             if lname == "eyes" and is_blinking:

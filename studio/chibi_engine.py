@@ -415,9 +415,33 @@ class ChibiEngine(AnimationEngine):
             elif action in ("nod", "head_tilt") and active:
                 ang = 8.0 * math.sin(2.0 * math.pi * 2.0 * (local_t - t0))
                 st["layer_overrides"].setdefault("head", {})["rotation"] = ang
-            elif action in ("hand_raise", "hand_wave", "hand_to_chin", "hand_to_mouth", "hand_to_head", "hold_item", "give_item", "receive_item") and active:
+            elif action in ("hold_item", "give_item", "receive_item", "use_item", "hand_show") and active:
+                raw_hand = str(ev.get("hand", "right")).lower()
+                if ev.get("two_handed") or raw_hand in ("both", "two", "all"):
+                    hlist = ["left_hand", "right_hand"]
+                elif isinstance(ev.get("hands"), list):
+                    hlist = ["left_hand" if str(h).lower().startswith("l") else "right_hand" for h in ev["hands"]]
+                else:
+                    hlist = ["left_hand" if raw_hand.startswith("l") else "right_hand"]
+                for hand_name in hlist:
+                    hov = st["layer_overrides"].setdefault(hand_name, {})
+                    hov["visible"] = True
+                    if action == "use_item":
+                        hov["y"] = float(hov.get("y", 0.0)) - 18.0 * eu + 5.0 * math.sin(2.0 * math.pi * 2.5 * (local_t - t0))
+                        hov["x"] = float(hov.get("x", 0.0)) + (10.0 if hand_name == "right_hand" else -10.0) * eu
+                    elif action in ("give_item", "receive_item"):
+                        hov["y"] = float(hov.get("y", 0.0)) - 16.0 * eu
+                        hov["x"] = float(hov.get("x", 0.0)) + (12.0 if hand_name == "right_hand" else -12.0) * eu
+            elif action == "hand_hide" and active:
+                raw_hand = str(ev.get("hand", "both")).lower()
+                hlist = ["left_hand", "right_hand"] if raw_hand in ("both", "all") else [("left_hand" if raw_hand.startswith("l") else "right_hand")]
+                for hand_name in hlist:
+                    st["layer_overrides"].setdefault(hand_name, {})["visible"] = False
+            elif action in ("hand_raise", "hand_wave", "hand_to_chin", "hand_to_mouth", "hand_to_head") and active:
                 hand_name = "left_hand" if str(ev.get("hand", "right")).lower().startswith("l") else "right_hand"
                 hov = st["layer_overrides"].setdefault(hand_name, {})
+                if ev.get("show_hand", False):
+                    hov["visible"] = True
                 if action == "hand_raise":
                     hov["y"] = float(hov.get("y", 0.0)) - 38.0 * eu
                 elif action == "hand_wave":
@@ -525,6 +549,31 @@ class ChibiEngine(AnimationEngine):
         char_centers: dict[str, tuple[float, float]] = {}
         render_items: list[tuple[int, int, Image.Image, tuple[int, int], str]] = []
 
+        # Tự động xác định bàn tay cần hiển thị từ các prop đang attach/transfer tại local_t
+        auto_prop_hands: dict[str, set[str]] = {}
+        for pr in sc.get("props", []):
+            att = pr.get("attach")
+            if isinstance(att, dict):
+                ts, te = att.get("start_time"), att.get("end_time")
+                if (ts is None or local_t >= float(ts)) and (te is None or local_t <= float(te)):
+                    tid = str(att.get("target", ""))
+                    anc = str(att.get("anchor", "right_hand"))
+                    if anc == "both_hands":
+                        auto_prop_hands.setdefault(tid, set()).update(("left_hand", "right_hand"))
+                    elif anc in ("left_hand", "right_hand"):
+                        auto_prop_hands.setdefault(tid, set()).add(anc)
+            xfer = pr.get("transfer")
+            if isinstance(xfer, dict):
+                xt0 = float(xfer.get("time", 0.0))
+                xdur = max(0.05, float(xfer.get("duration", 0.5)))
+                if local_t < xt0:
+                    auto_prop_hands.setdefault(str(xfer.get("from_target", "")), set()).add(str(xfer.get("from_anchor", "right_hand")))
+                elif local_t <= xt0 + xdur:
+                    auto_prop_hands.setdefault(str(xfer.get("from_target", "")), set()).add(str(xfer.get("from_anchor", "right_hand")))
+                    auto_prop_hands.setdefault(str(xfer.get("to_target", "")), set()).add(str(xfer.get("to_anchor", "right_hand")))
+                else:
+                    auto_prop_hands.setdefault(str(xfer.get("to_target", "")), set()).add(str(xfer.get("to_anchor", "right_hand")))
+
         for idx_c, ch in enumerate(sc.get("characters", [])):
             cid = str(ch.get("id", f"char_{idx_c}"))
             pos = ch.get("position", [0.5, 0.88])
@@ -536,6 +585,15 @@ class ChibiEngine(AnimationEngine):
                 "z_index": int(ch.get("z_index", 10)),
             }
             st = self._evaluate_timeline_for_target(events, cid, local_t, base_st)
+            if isinstance(ch.get("layers"), dict):
+                for ln, lov in ch["layers"].items():
+                    if isinstance(lov, dict):
+                        merged = dict(lov)
+                        merged.update(st["layer_overrides"].get(ln, {}))
+                        st["layer_overrides"][ln] = merged
+            for hname in auto_prop_hands.get(cid, set()):
+                if hname in ("left_hand", "right_hand"):
+                    st["layer_overrides"].setdefault(hname, {}).setdefault("visible", True)
             if not st["visible"] or st["opacity"] <= 0.01:
                 continue
 

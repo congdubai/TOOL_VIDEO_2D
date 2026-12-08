@@ -23,7 +23,7 @@ CHIBI_ACTIONS: tuple[str, ...] = (
     # Hand
     "hand_raise", "hand_lower", "hand_move", "hand_wave", "hands_clasp",
     "hand_to_chin", "hand_to_mouth", "hand_to_eye", "hand_to_head", "hand_reach",
-    "hand_hide", "hand_show", "hold_item", "give_item", "receive_item", "drop_item", "throw_item",
+    "hand_hide", "hand_show", "hold_item", "give_item", "receive_item", "use_item", "drop_item", "throw_item",
     # Special
     "surprise", "panic", "faint", "disappear", "appear", "transform",
     "teleport", "magic_cast", "float", "glow", "recoil", "dodge",
