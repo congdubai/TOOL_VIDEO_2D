@@ -190,6 +190,34 @@ def main(argv: list[str] | None = None) -> int:
         except json.JSONDecodeError as exc:
             print(f"[LỖI] File JSON không hợp lệ tại dòng {exc.lineno}: {exc.msg}", file=sys.stderr)
             return 1
+        from studio.engine_base import detect_engine_from_json, get_engine
+        import studio.chibi_engine  # noqa: F401
+        import studio.vector_engine  # noqa: F401
+
+        if isinstance(raw_json, dict) and detect_engine_from_json(raw_json) == "chibi":
+            eng = get_engine("chibi")
+            eng.initialize()
+            rep = eng.validate(raw_json)
+            if not rep.ok:
+                print(rep.summary_text(), file=sys.stderr)
+                return 1
+            if args.validate_only:
+                print(f"[HỢP LỆ] File Chibi JSON '{args.timeline.name}' hợp lệ ({len(raw_json.get('scenes', []))} cảnh).")
+                return 0
+            eng.load_project(raw_json, base_dir=args.timeline.resolve().parent)
+            eng.load_assets()
+            if args.storyboard:
+                sb_path = eng.preview()
+                print(f"[HOÀN TẤT] Đã xuất storyboard Chibi tại: {sb_path}")
+                return 0
+            out_mp4 = eng.export(
+                preview_seconds=args.preview,
+                quality=args.quality or "standard",
+                bitrate=args.bitrate,
+            )
+            print(f"[HOÀN TẤT] Đã xuất video Chibi: {out_mp4}")
+            return 0
+
         from v4.schema_v4 import is_v4_document
 
         if isinstance(raw_json, dict) and is_v4_document(raw_json):

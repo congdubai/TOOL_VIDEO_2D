@@ -147,7 +147,17 @@ def api_catalog() -> dict[str, Any]:
 
 @app.post("/api/storyboard")
 def api_storyboard(req: RenderRequest) -> dict[str, Any]:
-    """Dựng storyboard.png cho toàn bộ timeline V3 hoặc V4 gửi từ UI."""
+    """Dựng storyboard.png cho toàn bộ timeline Vector (V3/V4/V5) hoặc Chibi gửi từ UI."""
+    if detect_engine_from_json(req.timeline) == "chibi":
+        eng = get_engine("chibi")
+        eng.initialize(asset_manager=_ASSET_MANAGER)
+        rep = eng.validate(req.timeline, asset_manager=_ASSET_MANAGER)
+        if not rep.ok:
+            raise HTTPException(status_code=400, detail=rep.summary_text())
+        eng.load_project(req.timeline)
+        eng.load_assets(_ASSET_MANAGER)
+        out_path = eng.preview()
+        return {"ok": True, "image_url": f"/output/{out_path.name}?t={int(time.time() * 1000)}"}
     if is_v4_document(req.timeline):
         rep = validate_v4_document(req.timeline)
         if not rep.ok:
@@ -248,7 +258,49 @@ async def api_upload_audio(request: Request, filename: str = Query("voice.mp3"))
 
 @app.post("/api/render")
 def api_start_render(req: RenderRequest) -> dict[str, Any]:
-    """Khởi chạy job render MP4 chạy nền (hỗ trợ cả V3 và V4) và trả về job_id."""
+    """Khởi chạy job render MP4 chạy nền (hỗ trợ Vector V3/V4/V5 & Chibi) và trả về job_id."""
+    if detect_engine_from_json(req.timeline) == "chibi":
+        eng = get_engine("chibi")
+        eng.initialize(asset_manager=_ASSET_MANAGER)
+        rep = eng.validate(req.timeline, asset_manager=_ASSET_MANAGER)
+        if not rep.ok:
+            raise HTTPException(status_code=400, detail=rep.summary_text())
+        eng.load_project(req.timeline)
+        eng.load_assets(_ASSET_MANAGER)
+        fps_c = int(req.timeline.get("project", {}).get("fps", 30))
+        tot_dur = sum(float(sc.get("duration", 5.0)) for sc in req.timeline.get("scenes", []))
+        if req.preview_seconds is not None:
+            tot_dur = min(tot_dur, float(req.preview_seconds))
+        total_frames = max(1, int(round(tot_dur * fps_c)))
+        job_id = uuid.uuid4().hex[:10]
+        with _JOBS_LOCK:
+            _RENDER_JOBS[job_id] = {
+                "job_id": job_id, "status": "running", "rendered_frames": 0,
+                "total_frames": total_frames, "progress": 0.0, "video_url": None, "error": None,
+            }
+
+        def _chibi_worker() -> None:
+            try:
+                def _prog(done: int, tot: int) -> None:
+                    if done % 5 == 0 or done == tot:
+                        with _JOBS_LOCK:
+                            _RENDER_JOBS[job_id]["rendered_frames"] = done
+                            _RENDER_JOBS[job_id]["progress"] = round(min(100.0, done * 100.0 / max(1, tot)), 1)
+
+                out_file = eng.export(preview_seconds=req.preview_seconds, progress_cb=_prog)
+                with _JOBS_LOCK:
+                    _RENDER_JOBS[job_id]["status"] = "done"
+                    _RENDER_JOBS[job_id]["rendered_frames"] = total_frames
+                    _RENDER_JOBS[job_id]["progress"] = 100.0
+                    _RENDER_JOBS[job_id]["video_url"] = f"/output/{out_file.name}?t={int(time.time() * 1000)}"
+            except Exception as exc:  # noqa: BLE001
+                with _JOBS_LOCK:
+                    _RENDER_JOBS[job_id]["status"] = "error"
+                    _RENDER_JOBS[job_id]["error"] = str(exc)
+
+        threading.Thread(target=_chibi_worker, daemon=True).start()
+        return {"ok": True, "job_id": job_id, "total_frames": total_frames}
+
     if is_v4_document(req.timeline):
         rep = validate_v4_document(req.timeline)
         if not rep.ok:
@@ -364,8 +416,20 @@ def api_render_status(job_id: str) -> dict[str, Any]:
         return dict(job)
 
 
+from studio.asset_catalog import build_asset_catalog, export_asset_catalog_file
+from studio.asset_manager import AssetManager
+from studio.character_engine import list_character_manifests, load_character_manifest, save_character_manifest
+from studio.engine_base import detect_engine_from_json, get_engine, list_engines
+import studio.chibi_engine  # noqa: F401
+import studio.vector_engine  # noqa: F401
+from studio.project_manager import list_projects, load_project, package_project_zip, save_project
+
+_ASSET_MANAGER = AssetManager()
+
 # Phục vụ file ảnh/video kết quả trong output/
 app.mount("/output", StaticFiles(directory=str(config.OUTPUT_DIR)), name="output")
+app.mount("/cache/thumbnails", StaticFiles(directory=str(_ASSET_MANAGER.thumb_dir)), name="thumbnails")
+app.mount("/assets/library", StaticFiles(directory=str(_ASSET_MANAGER.library_dir)), name="asset_library")
 
 # Tích hợp TOOL_VOICE_2D vào cùng server tại /voice
 _VOICE_DIR = config.BASE_DIR / "TOOL_VOICE_2D"
@@ -377,6 +441,164 @@ if (_VOICE_DIR / "app.py").exists():
     from app import app as voice_app  # type: ignore
 
     app.mount("/voice", voice_app)
+
+@app.get("/api/engines")
+def api_engines() -> dict[str, Any]:
+    return {"engines": list_engines()}
+
+
+@app.get("/api/assets")
+def api_list_assets(category: str | None = None, q: str = "", tag: str | None = None) -> dict[str, Any]:
+    return {
+        "assets": _ASSET_MANAGER.list_assets(category=category, query=q, tag=tag),
+        "duplicates": _ASSET_MANAGER.detect_duplicate_ids(),
+        "missing": _ASSET_MANAGER.detect_missing_assets(),
+    }
+
+
+@app.post("/api/assets/upload")
+async def api_upload_asset(
+    request: Request,
+    filename: str = Query("asset.png"),
+    category: str = Query("props"),
+    asset_id: str | None = Query(None),
+    name: str | None = Query(None),
+    tags: str = Query(""),
+) -> dict[str, Any]:
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="File rỗng.")
+    tag_list = [t.strip() for t in tags.split(",") if t.strip()]
+    entry = _ASSET_MANAGER.import_bytes(filename, data, category=category, asset_id=asset_id, name=name, tags=tag_list)
+    return {"ok": True, "asset": entry}
+
+
+@app.post("/api/assets/{asset_id}/rename")
+def api_rename_asset(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        entry = _ASSET_MANAGER.rename_asset_id(asset_id, str(payload.get("new_id", "")))
+        return {"ok": True, "asset": entry}
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.patch("/api/assets/{asset_id}")
+def api_update_asset(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        entry = _ASSET_MANAGER.update_asset_meta(asset_id, payload)
+        return {"ok": True, "asset": entry}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/assets/{asset_id}/replace")
+async def api_replace_asset(asset_id: str, request: Request, filename: str = Query("asset.png")) -> dict[str, Any]:
+    data = await request.body()
+    try:
+        entry = _ASSET_MANAGER.replace_asset_file(asset_id, data=data, filename=filename)
+        return {"ok": True, "asset": entry}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/assets/{asset_id}/usage")
+def api_asset_usage(asset_id: str) -> dict[str, Any]:
+    return {"asset_id": asset_id, "used_in_projects": _ASSET_MANAGER.get_asset_usage(asset_id)}
+
+
+@app.get("/api/chibi/characters")
+def api_list_chibi_chars() -> dict[str, Any]:
+    return {"characters": list_character_manifests()}
+
+
+@app.get("/api/chibi/characters/{char_id}")
+def api_get_chibi_char(char_id: str) -> dict[str, Any]:
+    m = load_character_manifest(char_id)
+    if not m:
+        raise HTTPException(status_code=404, detail="Không tìm thấy nhân vật.")
+    return m
+
+
+@app.post("/api/chibi/characters/{char_id}")
+def api_save_chibi_char(char_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
+    out = save_character_manifest(char_id, manifest)
+    return {"ok": True, "path": str(out), "manifest": load_character_manifest(char_id)}
+
+
+@app.get("/api/asset-catalog")
+def api_get_asset_catalog() -> dict[str, Any]:
+    return build_asset_catalog(_ASSET_MANAGER)
+
+
+@app.post("/api/asset-catalog/export")
+def api_export_asset_catalog_json() -> dict[str, Any]:
+    out = export_asset_catalog_file(asset_manager=_ASSET_MANAGER)
+    return {"ok": True, "url": f"/output/{out.name}?t={int(time.time() * 1000)}", "catalog": build_asset_catalog(_ASSET_MANAGER)}
+
+
+@app.post("/api/validate")
+def api_validate_project(req: RenderRequest) -> dict[str, Any]:
+    eng_id = detect_engine_from_json(req.timeline)
+    eng = get_engine(eng_id)
+    eng.initialize(asset_manager=_ASSET_MANAGER)
+    rep = eng.validate(req.timeline, asset_manager=_ASSET_MANAGER)
+    return rep.to_dict()
+
+
+@app.post("/api/frame-preview")
+def api_frame_preview(payload: dict[str, Any]) -> dict[str, Any]:
+    tl = payload.get("timeline", {})
+    t_sec = float(payload.get("time_sec", 0.0))
+    w = int(payload.get("width", 1280))
+    h = int(payload.get("height", 720))
+    eng_id = detect_engine_from_json(tl)
+    eng = get_engine(eng_id)
+    eng.initialize(asset_manager=_ASSET_MANAGER)
+    eng.load_project(tl)
+    eng.load_assets(_ASSET_MANAGER)
+    fr = eng.render_frame(t_sec, width=w, height=h)
+    out = config.OUTPUT_DIR / "studio_frame_preview.png"
+    Image.fromarray(fr, mode="RGB").save(out, format="PNG")
+    return {"ok": True, "image_url": f"/output/{out.name}?t={int(time.time() * 1000)}", "time_sec": t_sec}
+
+
+@app.get("/api/projects")
+def api_list_projects() -> dict[str, Any]:
+    return {"projects": list_projects()}
+
+
+@app.post("/api/projects/save")
+def api_save_project(payload: dict[str, Any]) -> dict[str, Any]:
+    name = str(payload.get("name", "untitled"))
+    data = payload.get("timeline", {})
+    is_auto = bool(payload.get("autosave", False))
+    p = save_project(name, data, is_autosave=is_auto)
+    return {"ok": True, "path": str(p)}
+
+
+@app.get("/api/projects/load/{name}")
+def api_load_project(name: str) -> dict[str, Any]:
+    try:
+        return {"ok": True, "timeline": load_project(name)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/projects/package/{name}")
+def api_package_project(name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    out_zip = package_project_zip(name, payload.get("timeline", {}), _ASSET_MANAGER)
+    return {"ok": True, "zip_url": f"/output/{out_zip.name}?t={int(time.time() * 1000)}"}
+
+
+@app.post("/api/open-output")
+def api_open_output() -> dict[str, Any]:
+    import os
+    try:
+        os.startfile(str(config.OUTPUT_DIR))
+        return {"ok": True, "path": str(config.OUTPUT_DIR)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "path": str(config.OUTPUT_DIR), "detail": str(exc)}
+
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon() -> Response:

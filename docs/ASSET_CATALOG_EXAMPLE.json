@@ -1,0 +1,34 @@
+{
+  "catalog_version": "1.0",
+  "engines": ["vector", "chibi"],
+  "chibi": {
+    "characters": [
+      {
+        "id": "chibi_monk",
+        "name": "Nhà sư Chibi",
+        "type": "layered",
+        "supported_emotions": ["normal", "happy", "sad", "shocked", "thinking"],
+        "controllable_layers": ["body", "head", "eyes", "mouth", "left_hand", "right_hand"],
+        "attach_points": ["left_hand", "right_hand", "head", "body", "foot"]
+      },
+      {
+        "id": "chibi_villager",
+        "name": "Dân làng Chibi",
+        "type": "layered",
+        "supported_emotions": ["normal", "happy", "sad", "shocked"],
+        "controllable_layers": ["body", "head", "eyes", "mouth", "left_hand", "right_hand"],
+        "attach_points": ["left_hand", "right_hand", "head", "body", "foot"]
+      }
+    ],
+    "backgrounds": [{ "id": "temple_courtyard", "name": "Sân chùa cổ", "kind": "png", "width": 1920, "height": 1080 }],
+    "props": [{ "id": "ancient_book", "name": "Cuốn sách cổ", "kind": "png" }],
+    "effects": [
+      { "id": "fire_fx", "name": "Lửa", "kind": "sequence", "frame_count": 4 },
+      { "id": "rain_fx", "name": "Mưa", "kind": "sequence", "frame_count": 4 },
+      { "id": "magic_aura_fx", "name": "Hào quang", "kind": "sequence", "frame_count": 4 }
+    ],
+    "audio": [{ "id": "chibi_bgm", "name": "Nhạc nền cổ trang", "duration": 60.0 }],
+    "actions": ["idle", "move", "walk", "talk", "hand_raise", "hand_wave", "set_emotion", "fall", "sleep", "magic_cast", "keyframe"]
+  }
+}
+

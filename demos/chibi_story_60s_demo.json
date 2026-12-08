@@ -1,0 +1,144 @@
+{
+  "engine": "chibi",
+  "schema_version": "1.0",
+  "project": {
+    "title": "Chibi Temple Story 60s Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "scene_01_temple_intro",
+      "duration": 6.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [],
+      "props": [],
+      "effects": [],
+      "texts": [{ "text": "Ngôi Chùa Cổ", "position": [0.5, 0.16], "font_size": 58, "time": 0.5, "duration": 5.0 }],
+      "timeline": [],
+      "camera": { "keyframes": [{ "time": 0.0, "zoom": 1.0 }, { "time": 6.0, "zoom": 1.18 }] },
+      "audio": [{ "asset": "chibi_bgm", "offset": 0.0, "volume": 0.6, "fade_in": 0.5 }]
+    },
+    {
+      "id": "scene_02_monk_enter",
+      "duration": 7.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [-0.08, 0.88], "height": 0.55, "facing": "right", "emotion": "normal", "z_index": 10 }
+      ],
+      "timeline": [
+        { "time": 0.0, "target": "monk_a", "action": "move", "from": [-0.08, 0.88], "to": [0.35, 0.88], "duration": 4.5, "easing": "ease_in_out" },
+        { "time": 4.5, "target": "monk_a", "action": "idle", "duration": 2.5 }
+      ],
+      "camera": { "keyframes": [{ "time": 0.0, "zoom": 1.0 }] }
+    },
+    {
+      "id": "scene_03_dialogue",
+      "duration": 8.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.32, 0.88], "height": 0.55, "facing": "right", "emotion": "normal", "z_index": 10 },
+        { "id": "villager_a", "asset": "chibi_villager", "position": [0.68, 0.88], "height": 0.52, "facing": "left", "emotion": "sad", "z_index": 11 }
+      ],
+      "texts": [
+        { "text": "Thưa sư thầy, quyển sách này thật kỳ lạ!", "style": "speech_bubble", "position": [0.68, 0.25], "time": 1.0, "duration": 3.5, "word_by_word": true }
+      ],
+      "timeline": [
+        { "time": 1.0, "target": "villager_a", "action": "talk", "duration": 3.5 },
+        { "time": 1.2, "target": "villager_a", "action": "hand_raise", "hand": "right", "duration": 1.5 },
+        { "time": 4.5, "target": "monk_a", "action": "talk", "duration": 3.0 },
+        { "time": 4.8, "target": "monk_a", "action": "set_emotion", "value": "happy" }
+      ],
+      "camera": { "keyframes": [{ "time": 0.0, "zoom": 1.05 }] }
+    },
+    {
+      "id": "scene_04_transfer_book",
+      "duration": 8.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.35, 0.88], "height": 0.55, "facing": "right", "emotion": "normal", "z_index": 10 },
+        { "id": "villager_a", "asset": "chibi_villager", "position": [0.65, 0.88], "height": 0.52, "facing": "left", "emotion": "normal", "z_index": 11 }
+      ],
+      "props": [
+        {
+          "id": "book_1",
+          "asset": "ancient_book",
+          "position": [0.5, 0.65],
+          "scale": 1.0,
+          "z_index": 20,
+          "transfer": { "time": 2.0, "duration": 2.0, "from_target": "villager_a", "to_target": "monk_a", "from_anchor": "right_hand", "to_anchor": "right_hand" }
+        }
+      ],
+      "timeline": [
+        { "time": 1.5, "target": "villager_a", "action": "give_item", "hand": "right", "duration": 1.5 },
+        { "time": 3.0, "target": "monk_a", "action": "receive_item", "hand": "right", "duration": 1.5 }
+      ],
+      "camera": { "keyframes": [{ "time": 0.0, "zoom": 1.1 }] }
+    },
+    {
+      "id": "scene_05_fire_smoke_shock",
+      "duration": 8.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.32, 0.88], "height": 0.55, "facing": "right", "emotion": "normal", "z_index": 10 },
+        { "id": "villager_a", "asset": "chibi_villager", "position": [0.70, 0.88], "height": 0.52, "facing": "left", "emotion": "normal", "z_index": 11 }
+      ],
+      "effects": [
+        { "id": "fx_fire", "asset": "fire_fx", "position": [0.50, 0.72], "time": 1.0, "duration": 6.5, "scale": 1.4, "blend_mode": "add", "z_index": 30 },
+        { "id": "fx_smoke", "asset": "smoke_fx", "position": [0.50, 0.55], "time": 1.2, "duration": 6.0, "scale": 1.6, "opacity": 0.8, "z_index": 31 }
+      ],
+      "timeline": [
+        { "time": 1.0, "target": "villager_a", "action": "set_emotion", "value": "shocked" },
+        { "time": 1.0, "target": "villager_a", "action": "shake", "duration": 2.0 },
+        { "time": 1.2, "target": "monk_a", "action": "set_emotion", "value": "shocked" }
+      ],
+      "camera": { "shake": 0.005, "keyframes": [{ "time": 0.0, "zoom": 1.05 }] }
+    },
+    {
+      "id": "scene_06_fall_react",
+      "duration": 7.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.35, 0.88], "height": 0.55, "facing": "right", "emotion": "shocked", "z_index": 10 },
+        { "id": "villager_a", "asset": "chibi_villager", "position": [0.68, 0.88], "height": 0.52, "facing": "left", "emotion": "shocked", "z_index": 11 }
+      ],
+      "timeline": [
+        { "time": 0.5, "target": "villager_a", "action": "fall", "duration": 0.8 },
+        { "time": 1.2, "target": "monk_a", "action": "hand_to_mouth", "hand": "right", "duration": 3.0 }
+      ],
+      "camera": { "keyframes": [{ "time": 0.0, "zoom": 1.1 }] }
+    },
+    {
+      "id": "scene_07_magic_aura",
+      "duration": 9.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.50, 0.88], "height": 0.58, "facing": "right", "emotion": "happy", "z_index": 10 }
+      ],
+      "effects": [
+        { "id": "fx_aura", "asset": "magic_aura_fx", "position": [0.50, 0.65], "time": 0.5, "duration": 8.0, "scale": 1.8, "blend_mode": "screen", "z_index": 5 }
+      ],
+      "timeline": [
+        { "time": 0.5, "target": "monk_a", "action": "float", "duration": 7.5 },
+        { "time": 1.0, "target": "monk_a", "action": "hand_raise", "hand": "right", "duration": 5.0 }
+      ],
+      "camera": { "follow": "monk_a", "keyframes": [{ "time": 0.0, "zoom": 1.0 }, { "time": 8.0, "zoom": 1.45 }] }
+    },
+    {
+      "id": "scene_08_outro",
+      "duration": 7.0,
+      "background": { "asset": "temple_courtyard", "fit": "cover" },
+      "characters": [
+        { "id": "monk_a", "asset": "chibi_monk", "position": [0.42, 0.88], "height": 0.55, "facing": "right", "emotion": "happy", "z_index": 10 },
+        { "id": "villager_a", "asset": "chibi_villager", "position": [0.58, 0.88], "height": 0.52, "facing": "left", "emotion": "happy", "z_index": 11 }
+      ],
+      "texts": [{ "text": "Hết Tập 1 – Chibi Studio", "position": [0.5, 0.2], "font_size": 56, "time": 0.5, "duration": 6.0 }],
+      "timeline": [
+        { "time": 0.5, "target": "monk_a", "action": "hand_wave", "hand": "right", "duration": 5.0 }
+      ],
+      "transition_out": { "type": "fade", "duration": 0.5 }
+    }
+  ]
+}
+

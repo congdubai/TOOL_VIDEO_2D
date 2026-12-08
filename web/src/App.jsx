@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import ChibiStudio from './ChibiStudio'
 
 async function apiJson(url, options = {}) {
   const res = await fetch(url, {
@@ -17,7 +18,15 @@ export default function App() {
   const [timeline, setTimeline] = useState(null)
   const [selectedScene, setSelectedScene] = useState(0)
   const [previewTab, setPreviewTab] = useState('preview') // preview | sheets | gallery | json | catalog
-  const [studioMode, setStudioMode] = useState('voice') // voice | video
+  const [studioMode, setStudioMode] = useState('voice') // voice | video | chibi | project | settings
+  const [chibiProject, setChibiProject] = useState({
+    engine: 'chibi',
+    schema_version: '1.0',
+    project: { title: 'Chibi Story Demo', width: 1920, height: 1080, fps: 30 },
+    scenes: [
+      { id: 'scene_001', duration: 6, background: { asset: '', fit: 'cover' }, characters: [], props: [], effects: [], texts: [], timeline: [], camera: { keyframes: [{ time: 0, zoom: 1 }] }, audio: [] },
+    ],
+  })
   const [previewUrl, setPreviewUrl] = useState('')
   const [sheetUrl, setSheetUrl] = useState('')
   const [galleryUrl, setGalleryUrl] = useState('')
@@ -258,6 +267,12 @@ export default function App() {
       if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
         throw new Error('File JSON không có danh sách scenes hợp lệ.')
       }
+      if (String(parsed.engine || '').toLowerCase() === 'chibi') {
+        setChibiProject(parsed)
+        setStudioMode('chibi')
+        notify('success', 'Import Chibi JSON thành công', `${file.name} (${parsed.scenes.length} cảnh)`)
+        return
+      }
       // Chuẩn hóa nhẹ nếu file dùng key v2 `character`
       parsed.scenes = parsed.scenes.map((sc) => {
         if (!sc.characters && sc.character) {
@@ -380,9 +395,38 @@ export default function App() {
             onClick={() => setStudioMode('video')}
             style={{ fontWeight: 700 }}
           >
-            🎬 Tab 2: Video
+            🎬 Vector Animation
+          </button>
+          <button
+            className={`btn ${studioMode === 'chibi' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('chibi')}
+            style={{ fontWeight: 700 }}
+          >
+            🎨 Chibi Animation
+          </button>
+          <button
+            className={`btn ${studioMode === 'project' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('project')}
+            style={{ fontWeight: 700 }}
+          >
+            📁 Project
+          </button>
+          <button
+            className={`btn ${studioMode === 'settings' ? 'btn-blue' : ''}`}
+            onClick={() => setStudioMode('settings')}
+            style={{ fontWeight: 700 }}
+          >
+            ⚙️ Settings
           </button>
         </div>
+        {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
+          <div className="actions-row">
+            <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
+              Import JSON
+              <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportJson} />
+            </label>
+          </div>
+        )}
         {studioMode === 'video' && (
         <div className="actions-row">
           <label className="btn btn-blue" style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -413,6 +457,16 @@ export default function App() {
         </div>
         )}
       </header>
+
+      {(studioMode === 'chibi' || studioMode === 'project' || studioMode === 'settings') && (
+        <ChibiStudio
+          apiJson={apiJson}
+          notify={notify}
+          chibiProject={chibiProject}
+          setChibiProject={setChibiProject}
+          studioTab={studioMode}
+        />
+      )}
 
       <main className="layout" style={{ display: studioMode === 'video' ? undefined : 'none' }}>
         {/* Cột trái: Chỉnh sửa Timeline */}

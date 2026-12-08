@@ -1,10 +1,5 @@
-# Hướng dẫn nâng cấp & Tương thích ngược V3 -> V4
+# MIGRATION GUIDE (VECTOR -> MULTI-ENGINE STUDIO)
 
-1. **Tương thích ngược hoàn toàn:** Mọi file JSON V3 (không có `"schema_version": "4.0"`) tiếp tục chạy qua `timeline.py` + `animator.py` + `gpu_compositor.py` mà không cần sửa gì.
-2. **Khi muốn dùng tính năng V4** (SVG tùy chỉnh, biểu đồ động, keyframe tự do, `focus_target`, nền LEGO không dùng template): thêm `"schema_version": "4.0"` ở gốc JSON.
-3. **Render MP4 không âm thanh:** Ở V4, `audio` là tùy chọn (`audio: null` hoặc bỏ qua hoàn toàn) — `main.py` tự động xuất MP4 không có audio stream khi không truyền audio.
-4. **Kiểm tra file trước khi render:**
-   ```powershell
-   D:\Python311\python.exe main.py my_video.json --validate-only
-   ```
-
+- **File JSON Vector cũ (V3/V4/V5)**: Không có trường `"engine"`. Hệ thống tự động nhận diện là `"vector"` và giữ nguyên 100% hành vi cũ.
+- **File JSON Chibi mới**: Bổ sung `"engine": "chibi"`, `"schema_version": "1.0"`, và cấu trúc `project` + `scenes` theo `docs/CHIBI_JSON_SCHEMA.json`.
+- **Quản lý tài nguyên**: Import ảnh/âm thanh vào `Asset Manager` (Tab Chibi Animation) thay vì dùng đường dẫn tuyệt đối để project có thể đóng gói `.zip` chuyển sang máy khác.

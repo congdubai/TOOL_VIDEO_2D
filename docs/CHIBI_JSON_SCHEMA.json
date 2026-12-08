@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chibi Engine Project Schema v1.0",
+  "type": "object",
+  "required": ["engine", "schema_version", "project", "scenes"],
+  "properties": {
+    "engine": { "type": "string", "const": "chibi" },
+    "schema_version": { "type": "string", "const": "1.0" },
+    "project": {
+      "type": "object",
+      "required": ["title", "width", "height", "fps"],
+      "properties": {
+        "title": { "type": "string" },
+        "width": { "type": "integer", "minimum": 320 },
+        "height": { "type": "integer", "minimum": 240 },
+        "fps": { "type": "integer", "enum": [24, 30, 60] }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "duration"],
+        "properties": {
+          "id": { "type": "string" },
+          "duration": { "type": "number", "exclusiveMinimum": 0 },
+          "background": {
+            "type": "object",
+            "properties": {
+              "asset": { "type": "string" },
+              "fit": { "type": "string", "enum": ["cover", "contain", "stretch", "crop"] },
+              "layers": { "type": "array" }
+            }
+          },
+          "foreground": { "type": "object" },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "asset"],
+              "properties": {
+                "id": { "type": "string" },
+                "asset": { "type": "string" },
+                "position": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+                "height": { "type": "number", "minimum": 0.05, "maximum": 2.0 },
+                "facing": { "type": "string", "enum": ["left", "right"] },
+                "emotion": { "type": "string" },
+                "z_index": { "type": "integer" }
+              }
+            }
+          },
+          "props": { "type": "array" },
+          "effects": { "type": "array" },
+          "texts": { "type": "array" },
+          "timeline": { "type": "array" },
+          "camera": { "type": "object" },
+          "audio": { "type": "array" },
+          "transition_out": { "type": "object" }
+        }
+      }
+    }
+  }
+}
+
