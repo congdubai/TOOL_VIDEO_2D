@@ -666,7 +666,7 @@ def render_v4_scene_frame(
         sub_text = subtitles.get_subtitle_at_time(cues, global_t)
 
     sub_overlay: Image.Image | None = None
-    if sub_text and str(sub_text).strip():
+    if sub_text and str(sub_text).strip() and bool(sub_settings.get("burn_in", True)):
         sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
 
     cam_box = _compute_v4_camera_box(

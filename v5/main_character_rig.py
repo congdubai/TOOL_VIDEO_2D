@@ -212,11 +212,16 @@ def draw_main_character(
     outline_w = 3.6 * s
 
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
+        # Chân vector semi-flat mượt (Bezier qua khớp gối, viền ngoài + lõi sắc nét)
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(12.0 * s)
+        ctx.set_line_width(14.0 * s)
         ctx.move_to(*hip_pt)
-        ctx.line_to(*knee_pt)
-        ctx.line_to(*foot_pt)
+        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
+        ctx.stroke()
+        ctx.set_source_rgb(0.20, 0.22, 0.28)
+        ctx.set_line_width(7.2 * s)
+        ctx.move_to(*hip_pt)
+        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
         ctx.stroke()
 
         # Giày đen đế trắng
@@ -248,14 +253,18 @@ def draw_main_character(
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
     r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    arm_w = 9.0 * s
+    arm_w = 11.2 * s
 
     def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(arm_w)
         ctx.move_to(*sh_pt)
-        ctx.line_to(*el_pt)
-        ctx.line_to(*ha_pt)
+        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
+        ctx.stroke()
+        ctx.set_source_rgb(0.20, 0.22, 0.28)
+        ctx.set_line_width(5.2 * s)
+        ctx.move_to(*sh_pt)
+        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
         ctx.stroke()
 
     def _draw_hand(ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:

@@ -120,11 +120,14 @@ def render_vector_prop(
             _fill_and_outline(ctx, wood_light, 4.2)
 
         if part in ("full", "front"):
-            # Lớp chăn/mép nệm phía trước để che phần chân dưới khi ngồi/nằm trên giường
+            # Lớp chăn/mép nệm phía trước kèm highlight semi-flat tinh tế
             _rounded_rect(ctx, 185, 136, 234, 52, 14)
-            _fill_and_outline(ctx, blanket, 4.0)
+            _fill_and_outline(ctx, blanket, 3.8)
+            _rounded_rect(ctx, 194, 141, 214, 10, 5)
+            ctx.set_source_rgba(1.0, 0.88, 0.80, 0.45)
+            ctx.fill()
             _rounded_rect(ctx, 185, 136, 26, 52, 8)
-            _fill_and_outline(ctx, blanket_dark, 3.6)
+            _fill_and_outline(ctx, blanket_dark, 3.4)
 
     elif prop_kind == "vector_chair":
         # Bóng tiếp xúc sàn
@@ -169,18 +172,23 @@ def render_vector_prop(
             _fill_and_outline(ctx, wood_dark, 4.0)
 
         if part in ("full", "front"):
-            # Mặt bàn gỗ + cốc cà phê (vẽ ở lớp front z>=110 để che chân nhân vật ngồi bàn)
+            # Mặt bàn gỗ semi-flat có bevel highlight + cốc cà phê & đĩa lót (z>=110 che chân)
             _rounded_rect(ctx, 14, 58, 222, 22, 8)
-            _fill_and_outline(ctx, wood_light, 4.2)
+            _fill_and_outline(ctx, wood_light, 3.8)
+            _rounded_rect(ctx, 20, 61, 210, 6, 3)
+            ctx.set_source_rgba(1.0, 0.96, 0.88, 0.45)
+            ctx.fill()
             _rounded_rect(ctx, 22, 74, 206, 10, 4)
-            _fill_and_outline(ctx, wood_mid, 3.6)
+            _fill_and_outline(ctx, wood_mid, 3.4)
 
-            # Cốc cà phê trên mặt bàn
-            _rounded_rect(ctx, 148, 34, 26, 24, 5)
-            _fill_and_outline(ctx, (0.98, 0.98, 0.99), 3.4)
-            ctx.arc(176, 46, 6, -1.57, 1.57)
+            # Đĩa lót & cốc cà phê trên mặt bàn
+            _rounded_rect(ctx, 142, 52, 38, 6, 3)
+            _fill_and_outline(ctx, (0.90, 0.92, 0.95), 2.8)
+            _rounded_rect(ctx, 148, 30, 26, 24, 5)
+            _fill_and_outline(ctx, (0.98, 0.98, 0.99), 3.2)
+            ctx.arc(176, 42, 6, -1.57, 1.57)
             ctx.set_source_rgb(0.10, 0.11, 0.14)
-            ctx.set_line_width(3.2)
+            ctx.set_line_width(3.0)
             ctx.stroke()
 
     ctx.restore()

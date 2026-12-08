@@ -135,10 +135,20 @@ def draw_torso_with_clothing(
     _trace_body_base(ctx, spec, th)
     ctx.clip()
 
-    # Cel shading nhẹ cạnh phải
-    ctx.rectangle(spec.hem_x * 0.38, -4.0, spec.hem_x * 0.9, th * 1.15)
+    # Semi-flat editorial shading: highlight nhẹ cạnh trái + bóng khối cạnh phải + gấu áo tinh tế
+    ctx.rectangle(-spec.hem_x * 0.95, -4.0, spec.hem_x * 0.42, th * 1.15)
+    ctx.set_source_rgb(*light_rgb)
+    ctx.fill()
+
+    ctx.rectangle(spec.hem_x * 0.36, -4.0, spec.hem_x * 0.9, th * 1.15)
     ctx.set_source_rgb(*shade_rgb)
     ctx.fill()
+
+    ctx.set_source_rgba(outline_rgb[0], outline_rgb[1], outline_rgb[2], 0.28)
+    ctx.set_line_width(1.8)
+    ctx.move_to(-spec.hem_x, th * 0.89)
+    ctx.line_to(spec.hem_x, th * 0.89)
+    ctx.stroke()
 
     # B. Clothing Overlay
     if style == "tshirt":

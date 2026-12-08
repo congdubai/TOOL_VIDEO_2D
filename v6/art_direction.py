@@ -7,19 +7,19 @@ from typing import Any
 
 DEFAULT_ART_DIRECTION: dict[str, Any] = {
     "quality_mode": "sharp_line_art",  # "ai_background_quality" | "sharp_line_art"
-    "color_palette": "clean flat cel-shaded colors, balanced warm tones",
-    "outline_style": "crisp dark ink outlines, consistent line weight",
-    "cartoon_style": "clean 2D cartoon animation background, sharp line art, flat cel shading",
-    "lighting": "even clear daylight, crisp cel shadows",
-    "perspective": "2D eye-level side-3/4 view, flat floor plane",
-    "detail_level": "clean uncluttered shapes",
-    "character_compatibility": "2D vector cartoon style",
+    "color_palette": "modern harmonious editorial palette, clean warm and cool balance",
+    "outline_style": "clean crisp vector outlines, consistent line weight",
+    "cartoon_style": "clean vector illustration, semi-flat vector style, premium editorial explainer, crisp shapes, subtle depth and soft shadows",
+    "lighting": "clean soft ambient daylight, subtle flat shadow depth",
+    "perspective": "2D eye-level editorial view, flat floor plane",
+    "detail_level": "structured modern vector objects, clean uncluttered shapes",
+    "character_compatibility": "2D semi-flat vector explainer style",
 }
 
 _ANTI_REALISM_NEGATIVE = (
-    "blurry, blur, soft focus, out of focus, watercolor, painterly, oil painting, smear, smudged, "
-    "washed out, low detail, broken lines, sketchy, noisy, jpeg artifacts, artifact blocks, "
-    "photorealistic, 3d render, octane render, bokeh, depth of field, text, watermark"
+    "anime, manga, cel-shaded anime look, chibi anime, painterly, watercolor, oil painting, "
+    "blurry, blur, soft focus, overly soft blurry background, smear, washed out, sketchy, "
+    "photorealistic, 3d render, octane render, bokeh, depth of field, artifact blocks, text, watermark"
 )
 
 

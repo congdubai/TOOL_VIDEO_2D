@@ -489,13 +489,17 @@ def draw_npc_character(
     ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
     ctx.fill()
 
-    # 2. Chân stickman đơn giản + giày
+    # 2. Chân vector semi-flat mượt + giày
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(9.0 * s)
+        ctx.set_line_width(12.2 * s)
         ctx.move_to(*hip_pt)
-        ctx.line_to(*knee_pt)
-        ctx.line_to(*foot_pt)
+        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
+        ctx.stroke()
+        ctx.set_source_rgb(0.20, 0.22, 0.28)
+        ctx.set_line_width(6.2 * s)
+        ctx.move_to(*hip_pt)
+        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
         ctx.stroke()
 
         ctx.save()
@@ -515,14 +519,18 @@ def draw_npc_character(
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
     r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
 
-    arm_w = 8.5 * s
+    arm_w = 10.6 * s
 
     def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(arm_w)
         ctx.move_to(*sh_pt)
-        ctx.line_to(*el_pt)
-        ctx.line_to(*ha_pt)
+        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
+        ctx.stroke()
+        ctx.set_source_rgb(0.20, 0.22, 0.28)
+        ctx.set_line_width(4.8 * s)
+        ctx.move_to(*sh_pt)
+        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
         ctx.stroke()
 
     default_r = "pointing" if pose in ("pointing", "thinking", "observing") else ("waving" if pose in ("hand_waving", "waving") else ("open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand", "r") == "r") or pose in ("holding_phone", "holding_book", "phone_call") else "relaxed")))

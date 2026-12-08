@@ -1,13 +1,13 @@
 {
   "version": "3.0",
-  "outline_main": 4.0,
-  "outline_detail": 2.2,
-  "outline_color": [20, 22, 28, 255],
+  "outline_main": 3.4,
+  "outline_detail": 1.8,
+  "outline_color": [22, 25, 32, 255],
   "corner_radius": 10.0,
   "shading": {
-    "mode": "flat_cel",
+    "mode": "semi_flat",
     "shadow_darken": 0.16,
-    "highlight_lighten": 0.14
+    "highlight_lighten": 0.16
   },
   "wobble": {
     "enabled": false,
@@ -15,8 +15,8 @@
     "segment_len": 16.0
   },
   "paper_grain": {
-    "enabled": true,
-    "strength": 0.015
+    "enabled": false,
+    "strength": 0.0
   },
   "default_palette": "modern_comic",
   "palettes": {
