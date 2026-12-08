@@ -271,7 +271,7 @@ def compile_v4_scene(
     assets = v4_doc.get("assets", {})
     raw_objs: list[dict[str, Any]] = []
     for o in scene.get("objects", []):
-        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table") and not o.get("part"):
+        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk") and not o.get("part"):
             raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
             raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
         else:
@@ -281,7 +281,7 @@ def compile_v4_scene(
             for pr in scene[pkey]:
                 if isinstance(pr, dict):
                     ptype = pr.get("type", "vector_prop" if pr.get("prop_kind") else "ai_prop")
-                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table") and not pr.get("part"):
+                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk") and not pr.get("part"):
                         raw_objs.append({**pr, "type": "vector_prop", "part": "rear", "z_index": int(pr.get("z_index", 20))})
                         raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(pr.get("z_index", 20)) + 95)})
                         continue

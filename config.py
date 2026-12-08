@@ -33,23 +33,8 @@ BACKGROUND_OVERSCAN: float = 1.20
 CAMERA_ZOOM_FACTOR: float = 1.12  # Mức zoom tối đa khi slow_zoom_in / slow_zoom_out
 CAMERA_PAN_CROP_SCALE: float = 1.05  # Tỉ lệ khung crop khi pan so với đầu ra
 
-# Cấu hình sinh ảnh SDXL (sử dụng ở Mốc 2)
-SDXL_MODEL_PATH: Path = MODELS_DIR / "sdxl_base_1.0.safetensors"
-SDXL_LORA_PATH: Path | None = None
-SDXL_LORA_SCALE: float = 0.8
-SDXL_GEN_WIDTH: int = 1344
-SDXL_GEN_HEIGHT: int = 768
-SDXL_STEPS: int = 25
-SDXL_GUIDANCE_SCALE: float = 7.5
-
-# Cấu hình sinh sprite nhân vật Hybrid (sprite_gen.py)
+# Cấu hình nhân vật Vector V7 (character.py + pycairo)
 CHARACTERS_FILE: Path = BASE_DIR / "characters.json"
-SPRITE_GEN_SIZE: int = 768
-SPRITE_GEN_STEPS: int = 25
-SPRITE_HEAD_HEIGHT_RATIO: float = 0.34
-SPRITE_TORSO_HEIGHT_RATIO: float = 0.28
-
-# Cấu hình nhân vật Hybrid (character.py + pycairo)
 POSES_FILE: Path = BASE_DIR / "poses.json"
 CHARACTER_LINE_COLOR: tuple[int, int, int, int] = (20, 22, 28, 255)
 CHARACTER_LIMB_WIDTH: float = 8.0

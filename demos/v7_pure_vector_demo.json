@@ -1,0 +1,191 @@
+{
+  "schema_version": "7.0",
+  "title": "V7 Pure Vector Demo",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 700,
+  "scenes": [
+    {
+      "id": "scene_1_living_room",
+      "start": 0.0,
+      "end": 8.0,
+      "render_mode": "vector_only",
+      "background": {
+        "template": "living_room",
+        "palette": "warm_home",
+        "time_of_day": "day",
+        "mood": "warm"
+      },
+      "subtitle": "Cảnh 1: Phòng khách Vector — HERO đi vào và ngồi xuống sofa",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.16, 0.85],
+          "scale": 1.0,
+          "facing": "right",
+          "actions": [
+            { "t": 0.0, "pose": "walking", "expression": "happy" },
+            { "t": 3.4, "pose": "sitting", "expression": "happy", "transition": 0.45 },
+            { "t": 4.2, "pose": "sitting_talk", "expression": "happy", "transition": 0.3 }
+          ]
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "main_character",
+          "property": "x",
+          "keyframes": [
+            { "t": 0.0, "value": 0.16, "easing": "linear" },
+            { "t": 3.2, "value": 0.44, "easing": "ease_out" }
+          ]
+        },
+        {
+          "target_id": "main_character",
+          "property": "y",
+          "keyframes": [
+            { "t": 0.0, "value": 0.85, "easing": "linear" },
+            { "t": 3.2, "value": 0.85, "easing": "linear" },
+            { "t": 3.8, "value": 0.80, "easing": "ease_in_out" }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "curtain_left",
+          "type": "rounded_rect",
+          "x": 0.19,
+          "y": 0.30,
+          "width": 0.04,
+          "height": 0.25,
+          "gradient": { "type": "linear", "stops": [[0, "#e29578"], [1, "#c87256"]] },
+          "stroke": "#161920",
+          "stroke_width": 3.0,
+          "z_index": 5
+        },
+        {
+          "id": "curtain_right",
+          "type": "rounded_rect",
+          "x": 0.39,
+          "y": 0.30,
+          "width": 0.04,
+          "height": 0.25,
+          "gradient": { "type": "linear", "stops": [[0, "#e29578"], [1, "#c87256"]] },
+          "stroke": "#161920",
+          "stroke_width": 3.0,
+          "z_index": 5
+        }
+      ],
+      "camera": { "zoom": 1.04 }
+    },
+    {
+      "id": "scene_2_office",
+      "start": 8.0,
+      "end": 16.0,
+      "render_mode": "vector_only",
+      "background": {
+        "template": "office",
+        "palette": "cool_office",
+        "time_of_day": "day"
+      },
+      "interactive_props": [
+        {
+          "id": "office_chair_v7",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.34,
+          "y": 0.86,
+          "width": 0.14,
+          "height": 0.30
+        },
+        {
+          "id": "office_desk_v7",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.48,
+          "y": 0.86,
+          "width": 0.26,
+          "height": 0.30
+        }
+      ],
+      "subtitle": "Cảnh 2: Văn phòng Vector — Ngồi bàn làm việc tương tác & đồ họa số liệu",
+      "characters": [
+        {
+          "id": "main_character",
+          "interaction": "sit_on_chair",
+          "interact_with": "office_chair_v7",
+          "facing": "right",
+          "actions": [
+            { "t": 0.0, "pose": "typing", "expression": "focused" },
+            { "t": 3.5, "pose": "sitting_talk", "expression": "happy", "transition": 0.4 }
+          ]
+        },
+        {
+          "id": "npc_commuter",
+          "position": [0.76, 0.86],
+          "scale": 1.0,
+          "facing": "left",
+          "pose": "pointing",
+          "expression": "happy",
+          "outfit_style": "blazer"
+        }
+      ],
+      "objects": [
+        {
+          "id": "kpi_chart",
+          "type": "bar_chart",
+          "x": 0.78,
+          "y": 0.34,
+          "width": 0.24,
+          "height": 0.24,
+          "values": [40, 68, 86, 100],
+          "z_index": 120
+        },
+        {
+          "id": "kpi_curve",
+          "type": "quadratic_bezier",
+          "points": [[0.67, 0.42], [0.78, 0.22], [0.89, 0.28]],
+          "stroke": "#10b981",
+          "stroke_width": 4.5,
+          "z_index": 125
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "scene_3_street",
+      "start": 16.0,
+      "end": 24.0,
+      "render_mode": "vector_only",
+      "background": {
+        "template": "street",
+        "palette": "modern_comic",
+        "time_of_day": "day"
+      },
+      "subtitle": "Cảnh 3: Đường phố Vector — Di chuyển 8 pha tự nhiên qua kiến trúc phố",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.14, 0.87],
+          "move_to": [0.84, 0.87],
+          "scale": 0.92,
+          "facing": "right",
+          "pose": "walking",
+          "walk_speed": "normal",
+          "expression": "happy"
+        },
+        {
+          "id": "npc_student",
+          "position": [0.76, 0.87],
+          "move_to": [0.22, 0.87],
+          "scale": 0.88,
+          "facing": "left",
+          "pose": "walking",
+          "walk_speed": "slow",
+          "expression": "happy"
+        }
+      ],
+      "camera": "static"
+    }
+  ]
+}
+

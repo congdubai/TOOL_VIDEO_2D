@@ -12,7 +12,6 @@ async function apiJson(url, options = {}) {
 
 const SUBTABS = [
   { id: 'project', label: '📁 Project' },
-  { id: 'imggen', label: '🖼️ Image Generation' },
   { id: 'bglib', label: '🏞️ Background Library' },
   { id: 'proplib', label: '🪑 Prop Library' },
   { id: 'editor', label: '🎯 Interaction Editor' },
@@ -22,13 +21,10 @@ const SUBTABS = [
 
 export default function HybridStudio({ timeline, setTimeline, onRender, renderJob, previewUrl, onPreviewScene, notify }) {
   const [subTab, setSubTab] = useState('project')
-  const [profilesData, setProfilesData] = useState({ profiles: [], vram_modes: [], interactions: [], gpu: {} })
+  const [capsData, setCapsData] = useState({ vector_props: [], interactions: [], layers: [], gpu: {} })
   const [library, setLibrary] = useState({ backgrounds: [], transparent_props: [], vector_objects: [], characters: [], effects: [], masks: [], interaction_metadata: [] })
-  const [vramMode, setVramMode] = useState('sequential_cpu_offload')
-  const [selectedProfile, setSelectedProfile] = useState('sdxl_standard')
-  const [prepJob, setPrepJob] = useState(null)
   const [selectedProp, setSelectedProp] = useState(null)
-  const [anchorTool, setAnchorTool] = useState('seat_anchor') // seat_anchor | ground_contact | hand_anchor | pivot | surface_anchor | occlusion
+  const [anchorTool, setAnchorTool] = useState('seat_anchor')
   const [showOverlay, setShowOverlay] = useState(true)
   const [propScale, setPropScale] = useState(1.0)
   const [anchorMeta, setAnchorMeta] = useState({
@@ -43,11 +39,11 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
 
   const refreshAll = async () => {
     try {
-      const [p, lib] = await Promise.all([apiJson('/api/v6/profiles'), apiJson('/api/v6/library')])
-      setProfilesData(p)
+      const [p, lib] = await Promise.all([apiJson('/api/v7/capabilities'), apiJson('/api/v6/library')])
+      setCapsData(p)
       setLibrary(lib.library || {})
     } catch (e) {
-      notify?.('error', 'Không tải được dữ liệu V6', e.message)
+      notify?.('error', 'Không tải được dữ liệu Vector V7', e.message)
     }
   }
 
@@ -55,42 +51,9 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
     refreshAll()
   }, [])
 
-  useEffect(() => {
-    if (!prepJob || prepJob.status !== 'running') return
-    const timer = setInterval(async () => {
-      try {
-        const st = await apiJson(`/api/v6/prepare/${prepJob.job_id}`)
-        setPrepJob(st)
-        if (st.status === 'done') {
-          notify?.('success', 'Stage 1 hoàn tất', st.message || 'Đã chuẩn bị xong ảnh AI')
-          refreshAll()
-          clearInterval(timer)
-        } else if (st.status === 'error') {
-          notify?.('error', 'Lỗi Stage 1', st.error)
-          clearInterval(timer)
-        }
-      } catch (e) {
-        clearInterval(timer)
-      }
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [prepJob])
-
-  const startStage1 = async (regen = false) => {
-    try {
-      const res = await apiJson('/api/v6/prepare', {
-        method: 'POST',
-        body: JSON.stringify({ timeline, regen, only_missing: !regen, vram_mode: vramMode }),
-      })
-      setPrepJob({ job_id: res.job_id, status: 'running', stage: 'asset_generation', current: 0, total: 1, message: 'Đang khởi chạy...' })
-    } catch (e) {
-      notify?.('error', 'Không thể bắt đầu Stage 1', e.message)
-    }
-  }
-
   const handleClearCache = async (assetId = null) => {
     await apiJson(assetId ? `/api/v6/library/cache?asset_id=${encodeURIComponent(assetId)}` : '/api/v6/library/cache', { method: 'DELETE' })
-    notify?.('info', assetId ? `Đã xóa cache ${assetId}` : 'Đã xóa toàn bộ cache V6')
+    notify?.('info', assetId ? `Đã xóa cache ${assetId}` : 'Đã xóa toàn bộ cache tài nguyên')
     refreshAll()
   }
 
@@ -116,9 +79,7 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
     refreshAll()
   }
 
-  const styleDir = timeline?.style_direction || {}
   const scenes = timeline?.scenes || []
-  const stagePct = prepJob ? Math.round(((prepJob.current || 0) / Math.max(1, prepJob.total || 1)) * 100) : 0
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -129,25 +90,18 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
           </button>
         ))}
         <span style={{ marginLeft: 'auto', fontSize: 12, color: '#9aa4b8', alignSelf: 'center' }}>
-          GPU: {profilesData.gpu?.device_name || 'N/A'} ({profilesData.gpu?.total_vram_gb || '?'} GB VRAM)
+          Pure Vector V7 · GPU: {capsData.gpu?.device_name || 'N/A'} ({capsData.gpu?.total_vram_gb || '?'} GB)
         </span>
       </div>
 
       {subTab === 'project' && (
         <div className="panel" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <div>
-            <h3>Định hướng mỹ thuật (Style Direction)</h3>
-            {['cartoon_style', 'color_palette', 'outline_style', 'lighting', 'perspective'].map((k) => (
-              <div key={k} style={{ marginBottom: 8 }}>
-                <label style={{ fontSize: 12, color: '#9aa4b8' }}>{k}</label>
-                <input
-                  value={styleDir[k] || ''}
-                  placeholder={`Mặc định V6 (${k})`}
-                  onChange={(e) => setTimeline({ ...timeline, style_direction: { ...styleDir, [k]: e.target.value } })}
-                  style={{ width: '100%' }}
-                />
-              </div>
-            ))}
+            <h3>Cấu hình Pure Vector V7</h3>
+            <p style={{ fontSize: 13, color: '#9aa4b8', lineHeight: 1.5 }}>
+              Engine hoạt động hoàn toàn bằng code JSON/SVG và Vector Props ({(capsData.vector_props || []).join(', ')}), không dùng model sinh ảnh AI.
+            </p>
+            <button className="btn" onClick={() => handleClearCache(null)}>🗑️ Dọn cache tài nguyên</button>
           </div>
           <div>
             <h3>Chế độ Render theo từng Scene</h3>
@@ -162,9 +116,8 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
                     setTimeline({ ...timeline, scenes: next })
                   }}
                 >
-                  <option value="vector_only">A. Vector Only (V5)</option>
-                  <option value="ai_background">B. AI Background + Vector Char</option>
-                  <option value="hybrid">C. Hybrid (AI BG + Props + Vector)</option>
+                  <option value="vector_only">Vector Only (JSON / SVG)</option>
+                  <option value="hybrid_vector">Vector + External PNG/SVG</option>
                 </select>
               </div>
             ))}
@@ -172,65 +125,33 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
         </div>
       )}
 
-      {subTab === 'imggen' && (
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h3>Stage 1: Chuẩn bị & Sinh ảnh AI Local (SDXL + U2-Net)</h3>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-            <label>
-              Model Profile:{' '}
-              <select value={selectedProfile} onChange={(e) => setSelectedProfile(e.target.value)}>
-                {(profilesData.profiles || []).map((p) => (
-                  <option key={p.profile_id} value={p.profile_id}>
-                    {p.label} {p.weights_ready ? '✓' : '(Chưa tải LoRA)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              VRAM Mode:{' '}
-              <select value={vramMode} onChange={(e) => setVramMode(e.target.value)}>
-                {(profilesData.vram_modes || []).map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </label>
-            <button className="btn btn-blue" onClick={() => startStage1(false)}>⚡ Chỉ sinh ảnh còn thiếu</button>
-            <button className="btn" onClick={() => startStage1(true)}>🔄 Tái sinh toàn bộ</button>
-            <button className="btn" onClick={() => handleClearCache(null)}>🗑️ Xóa cache V6</button>
-          </div>
-          {prepJob && (
-            <div style={{ padding: 10, background: '#111622', borderRadius: 8 }}>
-              <div style={{ fontSize: 13, marginBottom: 6 }}>
-                Stage: <b>{prepJob.stage}</b> — {prepJob.message} ({stagePct}%)
-              </div>
-              <div style={{ height: 8, background: '#263043', borderRadius: 4, overflow: 'hidden' }}>
-                <div style={{ width: `${stagePct}%`, height: '100%', background: '#3b82f6' }} />
-              </div>
+      {subTab === 'bglib' && (
+        <div className="panel">
+          <h3>Background Library ({(library.backgrounds || []).length})</h3>
+          {(library.backgrounds || []).length === 0 ? (
+            <p style={{ color: '#9aa4b8' }}>Chưa có ảnh nền nhập ngoài. Bạn có thể thiết kế nền hoàn toàn bằng Vector/SVG trong JSON.</p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+              {(library.backgrounds || []).map((bg) => (
+                <div key={bg.filename} style={{ background: '#111622', padding: 8, borderRadius: 8 }}>
+                  <img src={bg.url} alt={bg.asset_id} style={{ width: '100%', borderRadius: 4 }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 12 }}>
+                    <span>{bg.asset_id} ({bg.size_kb} KB)</span>
+                    <button className="btn" onClick={() => handleClearCache(bg.asset_id)}>Xóa</button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
       )}
 
-      {subTab === 'bglib' && (
-        <div className="panel">
-          <h3>Background Library ({(library.backgrounds || []).length})</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-            {(library.backgrounds || []).map((bg) => (
-              <div key={bg.filename} style={{ background: '#111622', padding: 8, borderRadius: 8 }}>
-                <img src={bg.url} alt={bg.asset_id} style={{ width: '100%', borderRadius: 4 }} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 12 }}>
-                  <span>{bg.asset_id} ({bg.size_kb} KB)</span>
-                  <button className="btn" onClick={() => handleClearCache(bg.asset_id)}>Xóa</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {subTab === 'proplib' && (
         <div className="panel">
-          <h3>Transparent Prop Library ({(library.transparent_props || []).length})</h3>
+          <h3>Vector & Imported Prop Library</h3>
+          <div style={{ marginBottom: 12, fontSize: 13, color: '#9aa4b8' }}>
+            Vector Props tích hợp sẵn: <b>{(capsData.vector_props || []).join(', ')}</b>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
             {(library.transparent_props || []).map((pr) => (
               <div key={pr.filename} style={{ background: '#111622', padding: 8, borderRadius: 8 }}>
@@ -317,7 +238,7 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
                 })}
               </div>
             ) : (
-              <span style={{ color: '#9aa4b8' }}>Chọn một prop từ Prop Library để chỉnh anchor trực quan.</span>
+              <span style={{ color: '#9aa4b8' }}>Chọn một prop PNG/SVG nhập ngoài từ Prop Library để chỉnh anchor trực quan.</span>
             )}
           </div>
         </div>
@@ -334,7 +255,7 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
 
       {subTab === 'render' && (
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3>Stage 2: Render Video & Ghép Âm Thanh</h3>
+          <h3>Render Video Vector & Ghép Âm Thanh</h3>
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn btn-blue" onClick={() => onRender?.(null)}>🎬 Render Full MP4</button>
             <button className="btn" onClick={() => onRender?.(5)}>⚡ Render Preview 5s</button>
@@ -352,4 +273,3 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
     </div>
   )
 }
-

@@ -404,7 +404,7 @@ export default function App() {
             onClick={() => setStudioMode('hybrid')}
             style={{ fontWeight: 700 }}
           >
-            ✨ V6 Hybrid
+            ✨ V7 Vector Studio
           </button>
           <button
             className={`btn ${studioMode === 'chibi' ? 'btn-blue' : ''}`}

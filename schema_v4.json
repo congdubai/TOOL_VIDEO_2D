@@ -1,16 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "TOOL_VIDEO_2D V4/V5/V6 Hybrid Timeline Schema",
-  "version": "6.0",
+  "title": "TOOL_VIDEO_2D V7 Pure Vector Timeline Schema",
+  "version": "7.0",
   "supported_render_modes": [
     "vector_only",
-    "ai_background",
-    "hybrid"
+    "hybrid_vector"
   ],
-  "supported_model_profiles": [
-    "sdxl_standard",
-    "lightning_8step",
-    "lightning_4step"
+  "supported_vector_props": [
+    "vector_bed",
+    "vector_chair",
+    "vector_table",
+    "vector_sofa",
+    "vector_desk"
   ],
   "supported_interactions": [
     "sit_on_chair",
@@ -49,6 +50,7 @@
     "triangle",
     "arc",
     "bezier",
+    "quadratic_bezier",
     "path",
     "svg",
     "text",

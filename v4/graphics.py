@@ -23,6 +23,7 @@ SUPPORTED_OBJECT_TYPES: tuple[str, ...] = (
     "triangle",
     "arc",
     "bezier",
+    "quadratic_bezier",
     "path",
     "svg",
     "text",
@@ -68,21 +69,31 @@ def _apply_fill_stroke(
     sw = float(obj.get("stroke_width", default_sw))
 
     grad = obj.get("gradient")
-    if isinstance(grad, dict) and grad.get("colors"):
-        cols = [parse_color(c, palette) for c in grad["colors"]]
-        cols = [c for c in cols if c is not None]
-        if len(cols) >= 2:
-            w = float(obj.get("_px_w", 100.0))
-            h = float(obj.get("_px_h", 100.0))
+    if isinstance(grad, dict) and (grad.get("colors") or grad.get("stops")):
+        w = float(obj.get("_px_w", 100.0))
+        h = float(obj.get("_px_h", 100.0))
+        gtype = str(grad.get("type", "linear")).lower()
+        if gtype == "radial":
+            pat: cairo.Pattern = cairo.RadialGradient(0.0, 0.0, 2.0, 0.0, 0.0, max(w, h) * 0.55)
+        else:
             pat = cairo.LinearGradient(-w * 0.5, -h * 0.5, w * 0.5, h * 0.5)
+        raw_stops = grad.get("stops")
+        if isinstance(raw_stops, list) and len(raw_stops) >= 2:
+            for item in raw_stops:
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    c = parse_color(item[1], palette)
+                    if c is not None:
+                        pat.add_color_stop_rgba(float(item[0]), c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, c[3] * opacity)
+        else:
+            cols = [c for c in (parse_color(c, palette) for c in grad.get("colors", [])) if c is not None]
             for idx, (r, g, b, a) in enumerate(cols):
-                pat.add_color_stop_rgba(idx / (len(cols) - 1), r / 255.0, g / 255.0, b / 255.0, a * opacity)
-            ctx.set_source(pat)
-            if stroke_col is not None and sw > 0:
-                ctx.fill_preserve()
-            else:
-                ctx.fill()
-            fill_col = None
+                pat.add_color_stop_rgba(idx / max(1, len(cols) - 1), r / 255.0, g / 255.0, b / 255.0, a * opacity)
+        ctx.set_source(pat)
+        if stroke_col is not None and sw > 0:
+            ctx.fill_preserve()
+        else:
+            ctx.fill()
+        fill_col = None
 
     if fill_col is not None:
         r, g, b, a = fill_col
@@ -390,6 +401,13 @@ def draw_v4_object(
         elif otype == "bezier" and len(pts) >= 4:
             ctx.move_to(*pts[0])
             ctx.curve_to(*pts[1], *pts[2], *pts[3])
+            _apply_fill_stroke(ctx, obj, palette, opacity, default_fill=None, default_sw=4.0)
+        elif otype == "quadratic_bezier" and len(pts) >= 3:
+            p0, q, p2 = pts[0], pts[1], pts[2]
+            c1 = (p0[0] + (2.0 / 3.0) * (q[0] - p0[0]), p0[1] + (2.0 / 3.0) * (q[1] - p0[1]))
+            c2 = (p2[0] + (2.0 / 3.0) * (q[0] - p2[0]), p2[1] + (2.0 / 3.0) * (q[1] - p2[1]))
+            ctx.move_to(*p0)
+            ctx.curve_to(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1])
             _apply_fill_stroke(ctx, obj, palette, opacity, default_fill=None, default_sw=4.0)
         elif otype == "flow_particles" and len(pts) >= 2:
             # Vẽ đường dẫn mờ + các hạt chạy dọc theo đường dẫn theo `phase` (hoặc `t`)

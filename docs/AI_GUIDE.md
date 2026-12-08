@@ -165,45 +165,21 @@ AI có thể tự thiết kế nhân vật mới hoàn toàn trong JSON (không 
 
 ---
 
-## 8. V6 Hybrid AI Image & Vector Animation System
+## 8. V7 Pure Vector Engine (JSON / SVG / Semi-Flat Editorial)
 
-### 8.1. Ba chế độ Render theo từng Scene (`render_mode`)
-- `"vector_only"`: Vẽ hoàn toàn bằng vector/procedural như V5.
-- `"ai_background"`: Nền sinh bằng SDXL local (hoặc ảnh nhập ngoài), nhân vật vẽ bằng vector.
-- `"hybrid"`: Kết hợp AI background + AI transparent props (tách nền U2-Net) + Custom SVG + Vector characters + Occlusion masks + Motion graphics + Camera animation.
+### 8.1. Nguyên tắc Pure Vector
+- Tab Vector Animation hoạt động **100% bằng code JSON/SVG**, không dùng model sinh ảnh AI và không dùng API trả phí.
+- Hỗ trợ `render_mode`: `"vector_only"` (mặc định) hoặc `"hybrid_vector"` (kết hợp thêm PNG/SVG nhập ngoài).
 
-### 8.2. Project Style Direction (`style_direction`)
-```json
-"style_direction": {
-  "color_palette": "warm pastel and crisp clean flat colors",
-  "outline_style": "clean dark ink outlines matching 2D vector cartoon characters",
-  "cartoon_style": "2D flat vector cartoon animation background, clean cel-shaded shapes",
-  "lighting": "soft diffused ambient daylight",
-  "perspective": "2D side-view or slight 3/4 eye-level camera, clear horizontal floor plane",
-  "detail_level": "medium-clean",
-  "character_compatibility": "white-skinned 2D vector characters with bold black outlines"
-}
-```
+### 8.2. Graphics API (Khả năng vẽ tự do bằng JSON/SVG)
+- Hình khối vector cơ bản & nâng cao trong `objects[]`: `rect`, `rounded_rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `triangle`, `arc`, `bezier` (cubic), `quadratic_bezier`, `path`, `svg`, `group` (nested transforms + `parent`), `text`, `arrow`, `flow_particles`, `highlight_circle`, `progress_bar`, `counter`, `info_card`, `bar_chart`, `line_chart`, `pie_chart`, `donut_chart`.
+- **Gradient đa điểm dừng**: hỗ trợ `gradient: { "type": "linear" | "radial", "stops": [[0.0, "#fde68a"], [1.0, "#f59e0b"]] }` hoặc `"colors": [...]`.
+- **SVG chuẩn**: hỗ trợ `<linearGradient>`, `<radialGradient>`, `<clipPath>`, `<mask>`, `<g>` qua `type: "svg"` hoặc `svg_file`.
+- **Phân lớp chiều sâu (10 lớp)**: `z_index < 100` (hậu cảnh & prop phía sau nhân vật), `z_index >= 100` (tiền cảnh, đồ vật che chân, đồ họa, hiệu ứng, phụ đề).
 
-### 8.3. Định nghĩa Asset AI trong JSON (`ai_assets[]`)
-Mỗi phần tử trong `ai_assets[]` hỗ trợ:
-- `asset_id` (bắt buộc), `prompt` / `image_prompt`, `negative_prompt`, `seed`
-- `model_profile`: `"sdxl_standard"` (25 steps, CFG 7.5) | `"lightning_8step"` (8 steps, CFG 1.0, trailing) | `"lightning_4step"` (4 steps, CFG 1.0, trailing)
-- `width`, `height` (khuyến nghị bội số 64, ví dụ `1344x768` cho 16:9 hoặc `768x768` cho prop)
-- `art_style`, `camera_perspective`, `background_removal` (`true` cho prop tách nền U2-Net), `reference_image`, `external_image`
-- `anchors`: `pivot`, `seat_anchor`, `hand_anchor`, `foot_anchor`, `surface_anchor`, `ground_contact`, `backrest_anchor`, `occlusion_mask`, `depth_layer`
+### 8.3. Interactive Vector Props & Character Interaction
+- Props dựng sẵn (`type: "vector_prop"`): `vector_sofa`, `vector_desk`, `vector_bed`, `vector_chair`, `vector_table` (tự tách lớp `rear` và `front` cho bàn/giường để che chân nhân vật tự nhiên).
+- Trên `characters[]`: dùng `interaction` (`"sit_on_chair"`, `"sit_on_sofa"`, `"sit_on_bed"`, `"lie_on_bed"`, `"stand_beside_table"`, `"hold_phone"`, `"hold_book"`, `"pick_up_object"`, `"put_down_object"`, `"open_door"`, `"walk_behind_object"`, `"walk_in_front_of_object"`) + `interact_with` để căn khớp vị trí, tỷ lệ và pose theo anchor.
 
-### 8.4. Interactive Props, Split Occlusion & Character Interaction
-- Trên `ai_props[]` hoặc `objects[]` (`type: "ai_prop"`):
-  - `z_index < 100`: vẽ phía sau nhân vật (`rear_props`).
-  - `z_index >= 100`: vẽ phía trước nhân vật (`foreground_objects` / `occlusion_masks`).
-  - `split_front_y_ratio` (ví dụ `0.55`): tự động tách phần dưới ảnh prop lên `z_index >= 110` để che chân nhân vật ngồi bàn/giường.
-- Trên `characters[]`:
-  - `interaction`: `"sit_on_chair"`, `"sit_on_sofa"`, `"lie_on_bed"`, `"stand_beside_table"`, `"hold_phone"`, `"hold_book"`, `"pick_up_object"`, `"put_down_object"`, `"open_door"`, `"walk_behind_object"`, `"walk_in_front_of_object"`.
-  - `interact_with`: ID của prop mục tiêu trong cảnh để tự động căn chỉnh vị trí, tỷ lệ và pose theo anchor.
-
-### 8.5. Cache & Error Handling
-- Stage 1 (`prepare_project_assets`) tự động sinh các ảnh còn thiếu trước khi render video (Stage 2), giải phóng VRAM SDXL trước khi ghép video/chạy `rembg`.
-- Cache key = `asset_id` + SHA-256 của `(model_profile, prompt, negative_prompt, seed, width, height, scheduler, steps, guidance_scale, background_removal, art_style, camera_perspective, reference_image)`.
-- Khi gặp `CUDA OutOfMemoryError`, hệ thống tự fallback theo chuỗi `model_cpu_offload` -> `group_offload` -> `sequential_cpu_offload` -> `sequential_cpu_offload_sliced`. Nếu chọn Lightning nhưng chưa có file LoRA trong `models/loras/`, hệ thống báo lỗi rõ ràng và không tự tải trọng số khi chưa được xác nhận.
-- Xem JSON demo chuẩn tại `demos/v6_hybrid_demo.json`.
+### 8.4. Demo V7 chuẩn Schema
+- Xem ví dụ hoàn chỉnh 3 cảnh (Phòng khách, Văn phòng, Đường phố) tại `demos/v7_pure_vector_demo.json` và schema tại `schema_v4.json`.

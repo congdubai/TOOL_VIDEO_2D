@@ -257,18 +257,6 @@ def main(argv: list[str] | None = None) -> int:
         print("[LỖI] --preview phải lớn hơn 0 giây.", file=sys.stderr)
         return 1
 
-    # Chế độ chỉ sinh sprite nhân vật (tùy chọn V3-5)
-    if args.sprites_only:
-        try:
-            import sprite_gen
-
-            sprite_gen.ensure_sprites(timeline=timeline, regen=args.regen)
-        except (FileNotFoundError, ValueError, RuntimeError) as exc:
-            print(f"[LỖI SPRITE] {exc}", file=sys.stderr)
-            return 1
-        print(f"[HOÀN TẤT] Đã lưu sprite nhân vật tại: {config.CACHE_SPRITES_DIR}")
-        return 0
-
     # Bước 1: Dựng nền vector + anchor (--draft dùng placeholder, mặc định dùng scene_builder V3)
     if args.draft:
         print("[DRAFT] Tạo ảnh nền placeholder...")

@@ -60,11 +60,11 @@ class ValidationReport:
 
 
 def is_v4_document(data: dict[str, Any]) -> bool:
-    """Nhận diện JSON V4/V5/V6 (schema_version='4.x'/'5.x'/'6.x' hoặc có objects/assets/ai_assets)."""
+    """Nhận diện JSON V4/V5/V6/V7 (schema_version='4.x'..'7.x' hoặc có objects/assets/theme)."""
     sv = str(data.get("schema_version", ""))
-    if sv.startswith("4") or sv.startswith("5") or sv.startswith("6"):
+    if sv.startswith(("4", "5", "6", "7")):
         return True
-    if "assets" in data or "ai_assets" in data or "style_direction" in data or "animation_presets" in data:
+    if "assets" in data or "animation_presets" in data:
         return True
     scenes = data.get("scenes", [])
     if isinstance(scenes, list):
@@ -241,16 +241,16 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
 
 
 def export_v4_json_schema(out_path: Path | None = None) -> Path:
-    """Xuất file schema_v4.json mô tả cấu trúc chuẩn V4/V5/V6 cho AI bên ngoài."""
+    """Xuất file schema_v4.json mô tả cấu trúc chuẩn V7 Pure Vector cho AI bên ngoài."""
     from v6.interaction import LAYER_ORDER, SUPPORTED_INTERACTIONS
-    from v6.sdxl_profiles import list_model_profiles
+    from v6.vector_props import VECTOR_PROP_DEFAULTS
     target = out_path or (config.BASE_DIR / "schema_v4.json")
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "TOOL_VIDEO_2D V4/V5/V6 Hybrid Timeline Schema",
-        "version": "6.0",
-        "supported_render_modes": ["vector_only", "ai_background", "hybrid"],
-        "supported_model_profiles": [p["profile_id"] for p in list_model_profiles()],
+        "title": "TOOL_VIDEO_2D V7 Pure Vector Timeline Schema",
+        "version": "7.0",
+        "supported_render_modes": ["vector_only", "hybrid_vector"],
+        "supported_vector_props": list(VECTOR_PROP_DEFAULTS.keys()),
         "supported_interactions": list(SUPPORTED_INTERACTIONS),
         "supported_layers": list(LAYER_ORDER),
         "supported_object_types": list(SUPPORTED_OBJECT_TYPES),
