@@ -557,13 +557,6 @@ def draw_npc_character(
     r_hand_kind = r_hand_gesture or default_r
     l_hand_kind = l_hand_gesture or default_l
 
-    # Cả hai cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
-    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    if is_locomotion:
-        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
-    else:
-        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-
     # 3. Thân 2 lớp: Body Base + Clothing Overlay theo torso transform
     torso_rad = math.radians(skel.angles["torso"])
     draw_torso_with_clothing(
@@ -579,11 +572,10 @@ def draw_npc_character(
         outline_w=4.0,
     )
 
-    # 4. Tay phải (khi đi/chạy) và bàn tay (vẽ sau áo)
-    if is_locomotion:
-        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    else:
-        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
+    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
+    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
     _draw_cartoon_hand(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.85, r_hand_kind, 1.0, outline_rgb, skin_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
@@ -658,6 +650,19 @@ def draw_npc_character(
 
         pupil_dx = float(ep.get("eye_dx", 0.0)) * s + (view_shift * 0.25)
         pupil_dy = float(ep.get("eye_dy", 0.0)) * s
+
+        # Má hồng vẽ trước mắt, đặt thấp dưới hốc mắt theo (rx, ry) để không đè vào mắt
+        if cheeks_enabled:
+            for side in (-1.0, 1.0):
+                chx = head_cx + view_shift + side * (rx * 0.56)
+                chy = head_cy + (ry * 0.40)
+                ctx.save()
+                ctx.translate(chx, chy)
+                ctx.scale(rx * 0.16, ry * 0.085)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
+                ctx.fill()
 
         for side in (-1.0, 1.0):
             ex = head_cx + view_shift + side * 27 * s
@@ -740,19 +745,6 @@ def draw_npc_character(
             ctx.move_to(bx - dx, by - dy)
             ctx.curve_to(bx, by - 7 * s, bx + dx * 0.5, by + dy * 0.5 - 3 * s, bx + dx, by + dy)
             ctx.stroke()
-
-        # Má hồng định vị theo kích thước (rx, ry) và hướng nhìn của từng nhân vật
-        if cheeks_enabled:
-            for side in (-1.0, 1.0):
-                chx = head_cx + view_shift + side * (rx * 0.48)
-                chy = head_cy + (ry * 0.24)
-                ctx.save()
-                ctx.translate(chx, chy)
-                ctx.scale(rx * 0.17, ry * 0.095)
-                ctx.arc(0, 0, 1.0, 0, 6.2832)
-                ctx.restore()
-                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
-                ctx.fill()
 
         # Miệng biểu cảm (có khoang miệng tối + lưỡi đỏ khi há to)
         mx = head_cx + view_shift

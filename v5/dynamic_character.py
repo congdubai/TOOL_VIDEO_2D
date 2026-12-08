@@ -433,9 +433,6 @@ def draw_dynamic_character(
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
     r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, 1.0)
 
-    # 3. Tay trái (vẽ sau thân khi đi/chạy)
-    _draw_bezier_limb(ctx, skel.l_shoulder, skel.l_elbow, skel.l_hand, arm_w, limb_rgb, smooth=smooth_limbs)
-
     skin_rgb = _parse_color(head_cfg.get("skin_color", "#FFFFFF"), (1.0, 1.0, 1.0))
     cheeks_enabled = bool(head_cfg.get("cheeks", True))
     cheek_rgb = _parse_color(head_cfg.get("cheek_color", "#F5B1BC"), (0.96, 0.69, 0.74))
@@ -466,10 +463,6 @@ def draw_dynamic_character(
     default_l = "open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand") == "l") else "relaxed")
     r_hand_kind = r_hand_gesture or str(limb_cfg.get("r_hand_gesture", "") or "") or default_r
     l_hand_kind = l_hand_gesture or str(limb_cfg.get("l_hand_gesture", "") or "") or default_l
-    if is_locomotion:
-        _draw_hand_pt(skel.l_hand, l_hand_kind, -1.0)
-    else:
-        _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
 
     # 4. Thân + Trang phục (SVG / Path / Procedural Layers hoặc Preset)
     torso_rad = math.radians(skel.angles["torso"])
@@ -545,11 +538,10 @@ def draw_dynamic_character(
                 _draw_vector_layer(ctx, layer, outline_rgb)
             ctx.restore()
 
-    # 5. Tay phải (khi đi/chạy) & Bàn tay
-    if is_locomotion:
-        _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
-    else:
-        _draw_hand_pt(skel.l_hand, l_hand_kind, -1.0)
+    # 5. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
+    _draw_bezier_limb(ctx, skel.l_shoulder, skel.l_elbow, skel.l_hand, arm_w, limb_rgb, smooth=smooth_limbs)
+    _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
+    _draw_hand_pt(skel.l_hand, l_hand_kind, -1.0)
     _draw_hand_pt(skel.r_hand, r_hand_kind, 1.0)
 
     # 6. Đầu, Tóc, Biểu cảm & Phụ kiện gắn đầu
@@ -639,6 +631,19 @@ def draw_dynamic_character(
         pupil_dx = float(ep.get("eye_dx", 0.0)) * s + (view_shift * 0.25)
         pupil_dy = float(ep.get("eye_dy", 0.0)) * s
 
+        # Má hồng vẽ trước mắt, đặt thấp dưới hốc mắt theo (rx, ry) để không đè vào mắt
+        if cheeks_enabled:
+            for side in (-1.0, 1.0):
+                chx = head_cx + view_shift + side * (rx * 0.56)
+                chy = head_cy + (ry * 0.40)
+                ctx.save()
+                ctx.translate(chx, chy)
+                ctx.scale(rx * 0.16, ry * 0.085)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
+                ctx.fill()
+
         for side in (-1.0, 1.0):
             ex = head_cx + view_shift + side * 26.0 * s
             ey = head_cy + 2.0 * s
@@ -696,19 +701,6 @@ def draw_dynamic_character(
                 ctx.set_source_rgb(*outline_rgb)
                 ctx.set_line_width(2.8 * s)
                 ctx.stroke()
-
-        # Má hồng định vị theo kích thước (rx, ry) và hướng nhìn của từng nhân vật
-        if cheeks_enabled:
-            for side in (-1.0, 1.0):
-                chx = head_cx + view_shift + side * (rx * 0.48)
-                chy = head_cy + (ry * 0.24)
-                ctx.save()
-                ctx.translate(chx, chy)
-                ctx.scale(rx * 0.17, ry * 0.095)
-                ctx.arc(0, 0, 1.0, 0, 6.2832)
-                ctx.restore()
-                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
-                ctx.fill()
 
         # Miệng cơ bản
         mx, my = head_cx + view_shift, head_cy + 34.0 * s

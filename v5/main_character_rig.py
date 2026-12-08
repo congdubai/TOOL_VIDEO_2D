@@ -302,14 +302,7 @@ def draw_main_character(
         ctx.set_line_width(3.6 * s)
         ctx.stroke()
 
-    # 3. Cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
-    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    if is_locomotion:
-        _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
-    else:
-        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-
-    # 4. Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
+    # 3. Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
     torso_rad = math.radians(skel.angles["torso"])
     draw_torso_with_clothing(
         ctx,
@@ -324,11 +317,10 @@ def draw_main_character(
         outline_w=4.2,
     )
 
-    # 5. Tay phải (khi đi/chạy) và bàn tay tròn trắng vẽ sau áo
-    if is_locomotion:
-        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    else:
-        _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
+    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
+    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
     _draw_hand(skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
