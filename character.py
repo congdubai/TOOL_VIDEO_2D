@@ -709,6 +709,10 @@ def draw_character(
     debug_skeleton: bool = False,
     clothing_style: str | None = None,
     design: dict[str, Any] | None = None,
+    walk_speed: float | str | None = None,
+    ik_targets: dict[str, tuple[float, float]] | None = None,
+    l_hand_gesture: str | None = None,
+    r_hand_gesture: str | None = None,
 ) -> Image.Image:
     """Vẽ nhân vật V3/V5: HERO ('main_character'), Dynamic Code-Defined ('design'), và NPC ('npc_*')."""
     del mode, allow_draft_placeholder
@@ -723,6 +727,7 @@ def draw_character(
     is_cacheable = (
         (pose not in _DYNAMIC_TIME_POSES or is_static)
         and (not prev_pose or prev_pose == pose or pose_blend >= 1.0)
+        and not ik_targets
     )
     cache_key = None
     if is_cacheable:
@@ -740,6 +745,7 @@ def draw_character(
                 clothing_style, bool(debug_skeleton), role,
                 stable_hash(hold), stable_hash(joint_overrides),
                 stable_hash(npc_config), stable_hash(design),
+                l_hand_gesture, r_hand_gesture,
             )
             cached = CHARACTER_FRAME_CACHE.get(cache_key)
             if cached is not None:
@@ -775,6 +781,10 @@ def draw_character(
             joint_overrides=joint_overrides,
             shirt_color_override=shirt_color_override,
             debug_skeleton=debug_skeleton,
+            walk_speed=walk_speed,
+            ik_targets=ik_targets,
+            l_hand_gesture=l_hand_gesture,
+            r_hand_gesture=r_hand_gesture,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
@@ -802,6 +812,10 @@ def draw_character(
             shirt_color_override=shirt_color_override,
             clothing_style=clothing_style,
             debug_skeleton=debug_skeleton,
+            walk_speed=walk_speed,
+            ik_targets=ik_targets,
+            l_hand_gesture=l_hand_gesture,
+            r_hand_gesture=r_hand_gesture,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
@@ -831,6 +845,10 @@ def draw_character(
             shirt_color_override=shirt_color_override,
             clothing_style=clothing_style,
             debug_skeleton=debug_skeleton,
+            walk_speed=walk_speed,
+            ik_targets=ik_targets,
+            l_hand_gesture=l_hand_gesture,
+            r_hand_gesture=r_hand_gesture,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

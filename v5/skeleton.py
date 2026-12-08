@@ -137,6 +137,60 @@ def _lerp_pose(pose_a: dict[str, float], pose_b: dict[str, float], alpha: float)
     }
 
 
+_WALK_SPEED_PRESETS: dict[str, float] = {
+    "slow": 0.72,
+    "normal": 1.45,
+    "fast": 1.90,
+    "hurry": 2.35,
+    "run": 3.00,
+}
+
+
+def resolve_speed_multiplier(speed: Any, default: float = 1.45) -> float:
+    """Chuyển tên mức tốc độ hoặc số thực từ JSON sang hệ số tốc độ chuẩn hóa."""
+    if speed is None:
+        return default
+    if isinstance(speed, str):
+        key = speed.strip().lower()
+        if key in _WALK_SPEED_PRESETS:
+            return _WALK_SPEED_PRESETS[key]
+        try:
+            return max(0.2, min(5.0, float(key)))
+        except ValueError:
+            return default
+    try:
+        return max(0.2, min(5.0, float(speed)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _solve_2bone_ik(
+    origin: tuple[float, float],
+    target: tuple[float, float],
+    len1: float,
+    len2: float,
+    bend_sign: float = 1.0,
+) -> tuple[float, float]:
+    """Giải IK 2 xương theo quy ước _bone_down (0°=xuống, +90°=phải), bảo toàn tuyệt đối chiều dài xương."""
+    dx = target[0] - origin[0]
+    dy = target[1] - origin[1]
+    dist = math.hypot(dx, dy)
+    min_d = max(4.0, abs(len1 - len2) + 2.0)
+    max_d = max(min_d + 1.0, (len1 + len2) * 0.995)
+    d = max(min_d, min(max_d, dist))
+
+    # Góc hướng tới target theo quy ước _bone_down (sin, cos)
+    base_ang = math.degrees(math.atan2(dx, dy))
+    cos_a = max(-1.0, min(1.0, (len1 * len1 + d * d - len2 * len2) / (2.0 * len1 * d)))
+    alpha = math.degrees(math.acos(cos_a))
+    cos_b = max(-1.0, min(1.0, (len1 * len1 + len2 * len2 - d * d) / (2.0 * len1 * len2)))
+    beta = math.degrees(math.acos(cos_b))
+
+    ang1 = base_ang - bend_sign * alpha
+    ang2_rel = bend_sign * (180.0 - beta)
+    return ang1, ang2_rel
+
+
 def _resolve_single_pose_angles(
     pose: str,
     t: float,
@@ -144,30 +198,33 @@ def _resolve_single_pose_angles(
     distance_px: float,
     scene_u: float,
     is_static: bool,
+    walk_speed: float = 1.45,
 ) -> tuple[dict[str, float], float, float, bool]:
-    """Tính (angles, vert_off, jump_norm, is_sitting) dùng chung Animation Engine V4."""
+    """Tính (angles, vert_off, jump_norm, is_sitting) dùng chung Animation Engine V4/V5."""
     poses_v4 = v4_char.load_poses()
 
     if pose == "walking":
         if distance_px > 1.0:
-            stride_px = max(40.0, 95.0 * scale)
+            stride_px = max(38.0, 88.0 * scale)
             phase = (distance_px / stride_px) * math.pi
         else:
-            phase = 2.0 * math.pi * 1.35 * t
+            walk_hz = 1.95 * (max(0.2, walk_speed) / 1.45)
+            phase = 2.0 * math.pi * walk_hz * t
         blend = 0.5 * (1.0 + math.sin(phase))
         ang = _lerp_pose(poses_v4["walk_a"], poses_v4["walk_b"], blend)
-        bob_y = -abs(math.cos(phase)) * (6.0 * scale)
+        bob_y = -abs(math.cos(phase)) * (4.5 * scale)
         return ang, bob_y, 0.0, False
 
     if pose == "running":
         if distance_px > 1.0:
-            stride_px = max(55.0, 125.0 * scale)
+            stride_px = max(54.0, 122.0 * scale)
             phase = (distance_px / stride_px) * math.pi
         else:
-            phase = 2.0 * math.pi * 2.35 * t
+            run_hz = 2.75 * (max(0.2, walk_speed) / 1.45)
+            phase = 2.0 * math.pi * run_hz * t
         blend = 0.5 * (1.0 + math.sin(phase))
         ang = _lerp_pose(poses_v4["run_a"], poses_v4["run_b"], blend)
-        bob_y = -abs(math.cos(phase)) * (15.0 * scale)
+        bob_y = -abs(math.cos(phase)) * (12.0 * scale)
         return ang, bob_y, 0.0, False
 
     if pose == "jumping":
@@ -220,15 +277,17 @@ def solve_skeleton(
     is_static: bool = False,
     is_sitting_override: bool = False,
     joint_overrides: dict[str, float] | None = None,
+    walk_speed: float = 1.45,
+    ik_targets: dict[str, tuple[float, float]] | None = None,
 ) -> SkeletonPose:
-    """Giải hệ xương FK phân cấp (hip -> torso -> shoulders/neck/hips -> elbows/knees -> hands/feet)."""
+    """Giải hệ xương FK/IK phân cấp (hip -> torso -> shoulders/neck/hips -> elbows/knees -> hands/feet)."""
     ang, vert_off, jump_norm, is_sit = _resolve_single_pose_angles(
-        pose=pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static
+        pose=pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static, walk_speed=walk_speed
     )
 
     if prev_pose and prev_pose != pose and 0.0 <= pose_blend < 1.0:
         prev_ang, prev_v, prev_j, prev_sit = _resolve_single_pose_angles(
-            pose=prev_pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static
+            pose=prev_pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static, walk_speed=walk_speed
         )
         alpha = v4_char._ease_in_out(pose_blend)
         ang = v4_char.interpolate_pose(prev_ang, ang, pose_blend)
@@ -278,6 +337,28 @@ def solve_skeleton(
     r_shoulder = _to_world(dims.shoulder_dx, -dims.shoulder_up)
     l_hip = (hip_origin[0] + l_hip_off[0], hip_origin[1] + l_hip_off[1])
     r_hip = (hip_origin[0] + r_hip_off[0], hip_origin[1] + r_hip_off[1])
+
+    # Áp dụng 2-bone IK cho tay/chân nếu có ik_targets (bảo toàn chiều dài xương)
+    if ik_targets:
+        if "l_hand" in ik_targets:
+            a1, a2 = _solve_2bone_ik(l_shoulder, ik_targets["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=-1.0)
+            ang["l_arm"] = a1 - ang["torso"]
+            ang["l_elbow"] = a2
+        if "r_hand" in ik_targets:
+            a1, a2 = _solve_2bone_ik(r_shoulder, ik_targets["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=1.0)
+            ang["r_arm"] = a1 - ang["torso"]
+            ang["r_elbow"] = a2
+        if "l_foot" in ik_targets:
+            a1, a2 = _solve_2bone_ik(l_hip, ik_targets["l_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
+            ang["l_leg"], ang["l_knee"] = a1, a2
+        if "r_foot" in ik_targets:
+            a1, a2 = _solve_2bone_ik(r_hip, ik_targets["r_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
+            ang["r_leg"], ang["r_knee"] = a1, a2
+        ang = clamp_angles(ang)
+        l_knee_off = _bone_down(l_hip_off, dims.thigh_len, ang["l_leg"])
+        l_foot_off = _bone_down(l_knee_off, dims.shin_len, ang["l_leg"] + ang["l_knee"])
+        r_knee_off = _bone_down(r_hip_off, dims.thigh_len, ang["r_leg"])
+        r_foot_off = _bone_down(r_knee_off, dims.shin_len, ang["r_leg"] + ang["r_knee"])
 
     head_rad = math.radians(ang["torso"] + ang["head"])
     head_center = (

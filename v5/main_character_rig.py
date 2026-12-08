@@ -15,7 +15,8 @@ import character as v4_char
 import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
-from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
+from v5.npc_rig import _draw_cartoon_hand
+from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
 
@@ -121,6 +122,10 @@ def draw_main_character(
     shirt_color_override: str | None = None,
     clothing_style: str | None = None,
     debug_skeleton: bool = False,
+    walk_speed: float | str | None = None,
+    ik_targets: dict[str, tuple[float, float]] | None = None,
+    l_hand_gesture: str | None = None,
+    r_hand_gesture: str | None = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ Main Character vector rig đầy đủ khớp nối FK, trả về (PIL.Image RGBA, local_anchors)."""
     del speaking
@@ -172,6 +177,7 @@ def draw_main_character(
         head_offset=60.0 * s,
     )
 
+    speed_mult = resolve_speed_multiplier(walk_speed, default=1.45)
     skel = solve_skeleton(
         pose=pose,
         t=t,
@@ -186,13 +192,19 @@ def draw_main_character(
         is_static=is_static,
         is_sitting_override=is_sitting,
         joint_overrides=joint_overrides,
+        walk_speed=speed_mult,
+        ik_targets=ik_targets,
     )
 
     # Với dáng đi/chạy, giữ nguyên nhịp vung tay chuẩn V4 (tay sau vẽ sau thân, tay trước vẽ trước thân) và nhún nhẹ thân áo
-    if is_locomotion and not joint_overrides:
+    if is_locomotion and not joint_overrides and not ik_targets:
         adj = dict(skel.angles)
-        stride_freq = 1.35 if pose == "walking" else 2.35
-        phase = (distance_px / max(40.0, 95.0 * scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * stride_freq * t)
+        if distance_px > 1.0:
+            stride_px = max(38.0, 88.0 * scale) if pose == "walking" else max(54.0, 122.0 * scale)
+            phase = (distance_px / stride_px) * math.pi
+        else:
+            hz = (1.95 if pose == "walking" else 2.75) * (speed_mult / 1.45)
+            phase = 2.0 * math.pi * hz * t
         adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
         adj["head"] = float(adj["head"]) - 1.5 * math.sin(phase)
         skel = solve_skeleton(
@@ -209,6 +221,8 @@ def draw_main_character(
             is_static=is_static,
             is_sitting_override=is_sitting,
             joint_overrides=adj,
+            walk_speed=speed_mult,
+            ik_targets=ik_targets,
         )
 
     render_facing = "right" if facing == "left" else facing
@@ -273,7 +287,10 @@ def draw_main_character(
         ctx.line_to(*ha_pt)
         ctx.stroke()
 
-    def _draw_hand(ha_pt: tuple[float, float]) -> None:
+    def _draw_hand(ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
+        if gesture and gesture != "round":
+            _draw_cartoon_hand(ctx, ha_pt[0], ha_pt[1], s * 0.85, gesture, side_sign, outline_rgb, skin_rgb)
+            return
         ctx.save()
         ctx.translate(ha_pt[0], ha_pt[1])
         ctx.scale(12.5 * s, 14.0 * s)
@@ -288,7 +305,7 @@ def draw_main_character(
     # 3. Cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
     _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     if is_locomotion:
-        _draw_hand(skel.l_hand)
+        _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
     else:
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
 
@@ -311,8 +328,8 @@ def draw_main_character(
     if is_locomotion:
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
     else:
-        _draw_hand(skel.l_hand)
-    _draw_hand(skel.r_hand)
+        _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
+    _draw_hand(skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
     head_cx, head_cy = skel.head_center

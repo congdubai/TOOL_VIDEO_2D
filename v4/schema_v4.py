@@ -20,6 +20,10 @@ SUPPORTED_ANIM_PROPS: tuple[str, ...] = (
     "x", "y", "scale", "scale_x", "scale_y", "rotation", "opacity", "visible",
     "color", "fill", "stroke", "stroke_width", "path_reveal", "value",
     "camera_x", "camera_y", "camera_zoom", "zoom", "pose", "expression", "facing",
+    "walk_speed", "speed", "head_rotation", "torso_rotation", "head_angle", "torso_angle",
+    "head", "torso", "l_arm", "r_arm", "l_elbow", "r_elbow", "l_leg", "r_leg", "l_knee", "r_knee",
+    "l_hand_target", "r_hand_target", "l_foot_target", "r_foot_target",
+    "hand_gesture", "l_hand_gesture", "r_hand_gesture",
 )
 
 

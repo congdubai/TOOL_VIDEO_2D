@@ -1,0 +1,179 @@
+{
+  "schema_version": "5.0",
+  "title": "TOOL_VIDEO_2D V5 Dynamic Animation & Style Suite",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "assets": {
+    "phone_svg": {
+      "type": "svg",
+      "width": 0.055,
+      "height": 0.09,
+      "svg": "<svg viewBox='0 0 80 120'><rect x='14' y='8' width='52' height='104' rx='10' fill='#1e293b' stroke='#111111' stroke-width='4'/><rect x='20' y='18' width='40' height='78' rx='4' fill='#38bdf8'/><circle cx='40' cy='104' r='4' fill='#94a3b8'/></svg>"
+    },
+    "book_svg": {
+      "type": "svg",
+      "width": 0.08,
+      "height": 0.08,
+      "svg": "<svg viewBox='0 0 100 90'><rect x='14' y='16' width='34' height='58' rx='4' fill='#fef3c7' stroke='#111111' stroke-width='4'/><rect x='52' y='16' width='34' height='58' rx='4' fill='#fde68a' stroke='#111111' stroke-width='4'/></svg>"
+    }
+  },
+  "character_definitions": {
+    "npc_stout": {
+      "height_scale": 1.02,
+      "body": {
+        "torso_length": 98,
+        "anchors": { "neck": [0, 0], "l_shoulder": [-46, 20], "r_shoulder": [46, 20], "l_hip": [-26, 98], "r_hip": [26, 98] },
+        "torso_path": "M -28 0 Q -50 18 -50 56 Q -48 96 -28 102 L 28 102 Q 48 96 50 56 Q 50 18 28 0 Z",
+        "fill": "#f97316",
+        "stroke": "#111111",
+        "stroke_width": 4.0
+      },
+      "head": { "offset": 58, "rx": 68, "ry": 62, "hair_style": "short_crop", "hair_color": "#451a03" },
+      "limbs": { "style": "bezier", "hand_style": "cartoon" }
+    },
+    "npc_slim": {
+      "height_scale": 0.98,
+      "body": {
+        "torso_length": 98,
+        "anchors": { "neck": [0, 0], "l_shoulder": [-25, 16], "r_shoulder": [25, 16], "l_hip": [-13, 98], "r_hip": [13, 98] },
+        "torso_path": "M -18 0 Q -27 14 -24 52 L -20 96 Q 0 101 20 96 L 24 52 Q 27 14 18 0 Z",
+        "fill": "#06b6d4",
+        "stroke": "#111111",
+        "stroke_width": 4.0
+      },
+      "head": { "offset": 58, "rx": 56, "ry": 62, "hair_style": "bob", "hair_color": "#1e293b" },
+      "limbs": { "style": "bezier", "hand_style": "cartoon" }
+    }
+  },
+  "scenes": [
+    {
+      "id": "part_a_character_lineup",
+      "start": 0.0,
+      "end": 3.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "Part A: Unified White Skin & Blush with Diverse NPCs",
+      "objects": [
+        { "id": "floor_a", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "standing", "position": [0.10, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_adult_male_01", "pose": "standing", "position": [0.22, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_adult_female_01", "pose": "standing", "position": [0.34, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_child_01", "pose": "waving", "position": [0.46, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_elderly_01", "pose": "standing", "position": [0.58, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_commuter", "pose": "pointing", "position": [0.70, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_stout", "pose": "standing", "position": [0.81, 0.84], "scale": 1.0, "facing": "front" },
+        { "id": "npc_slim", "pose": "standing", "position": [0.91, 0.84], "scale": 1.0, "facing": "front" }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "part_b_walking_test",
+      "start": 3.0,
+      "end": 7.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "Part B: Slow, Normal, Fast Walk, Left/Right & Walk-to-Run",
+      "objects": [
+        { "id": "floor_b", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.15, 0.84],
+          "scale": 1.2,
+          "facing": "auto",
+          "movement_path": [
+            { "t": 0.0, "x": 0.15, "y": 0.84 },
+            { "t": 1.5, "x": 0.45, "y": 0.84 },
+            { "t": 3.0, "x": 0.80, "y": 0.84 },
+            { "t": 4.0, "x": 0.80, "y": 0.84 }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "walking" },
+            { "t": 1.5, "pose": "running", "transition": 0.35 },
+            { "t": 3.0, "pose": "standing", "transition": 0.3 }
+          ]
+        },
+        {
+          "id": "npc_adult_male_01",
+          "pose": "walking",
+          "walk_speed": "slow",
+          "position": [0.85, 0.84],
+          "move_to": [0.25, 0.84],
+          "scale": 1.2,
+          "facing": "left"
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "part_c_action_sequence",
+      "start": 7.0,
+      "end": 12.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "Part C: Sleeping -> Sitting -> Standing -> Walk -> Phone -> Surprised",
+      "objects": [
+        { "id": "bed_c", "type": "rounded_rect", "x": 0.20, "y": 0.80, "width": 0.28, "height": 0.12, "radius": 12, "fill": "#cbd5e1", "stroke": "#111111", "stroke_width": 4, "z_index": -4 },
+        { "id": "desk_c", "type": "rect", "x": 0.72, "y": 0.78, "width": 0.20, "height": 0.16, "fill": "#b45309", "stroke": "#111111", "stroke_width": 4, "z_index": -4 },
+        {
+          "id": "phone_c",
+          "asset_id": "phone_svg",
+          "x": 0.72,
+          "y": 0.65,
+          "attach": { "target_id": "main_character", "anchor": "r_hand", "start_t": 3.2 },
+          "z_index": 120
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.20, 0.84],
+          "scale": 1.35,
+          "facing": "right",
+          "movement_path": [
+            { "t": 0.0, "x": 0.20, "y": 0.84 },
+            { "t": 1.8, "x": 0.20, "y": 0.84 },
+            { "t": 3.2, "x": 0.62, "y": 0.84 }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "sleeping", "expression": "sleepy" },
+            { "t": 0.9, "pose": "sitting", "expression": "neutral", "transition": 0.45 },
+            { "t": 1.6, "pose": "standing", "expression": "neutral", "transition": 0.35 },
+            { "t": 1.9, "pose": "walking", "expression": "neutral", "transition": 0.25 },
+            { "t": 3.2, "pose": "holding_phone", "expression": "neutral", "transition": 0.35 },
+            { "t": 4.1, "pose": "looking_around", "expression": "surprised", "transition": 0.35 }
+          ]
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "part_d_object_interaction",
+      "start": 12.0,
+      "end": 15.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "Part D: Holding Book, Holding Phone, Typing & Sitting",
+      "objects": [
+        { "id": "floor_d", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 },
+        { "id": "chair_d", "type": "rect", "x": 0.72, "y": 0.80, "width": 0.12, "height": 0.16, "fill": "#64748b", "stroke": "#111111", "stroke_width": 4, "z_index": -3 },
+        { "id": "desk_d", "type": "rect", "x": 0.82, "y": 0.78, "width": 0.16, "height": 0.18, "fill": "#94a3b8", "stroke": "#111111", "stroke_width": 4, "z_index": -2 },
+        { "id": "book_d", "asset_id": "book_svg", "attach": { "target_id": "npc_student", "anchor": "r_hand" }, "z_index": 120 },
+        { "id": "phone_d", "asset_id": "phone_svg", "attach": { "target_id": "main_character", "anchor": "r_hand" }, "z_index": 120 }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "holding_phone", "position": [0.22, 0.84], "scale": 1.35, "facing": "right" },
+        { "id": "npc_student", "pose": "holding_book", "position": [0.46, 0.84], "scale": 1.35, "facing": "right" },
+        {
+          "id": "npc_commuter",
+          "pose": "typing",
+          "position": [0.72, 0.84],
+          "scale": 1.35,
+          "facing": "right",
+          "hand_targets": { "r_hand": [0.80, 0.67] }
+        }
+      ],
+      "camera": "static"
+    }
+  ]
+}

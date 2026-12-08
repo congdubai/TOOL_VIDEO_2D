@@ -16,7 +16,7 @@ import gpu_compositor
 import style as style_lib
 import subtitles
 from scene_builder import SceneBuildResult
-from v4.animation import evaluate_scene_animations, expand_animation_tracks
+from v4.animation import evaluate_movement_path, evaluate_pose_track, evaluate_scene_animations, expand_animation_tracks
 from v4.graphics import draw_v4_object, to_px
 from v4.svg_renderer import parse_color
 from v5.perf_cache import (
@@ -130,17 +130,25 @@ def compute_world_transforms(
         else:
             tf = loc
 
-        # Attachment vào khớp nhân vật (r_hand, l_hand, head, hip, foot)
+        # Attachment vào khớp nhân vật (r_hand, l_hand, head, hip, foot) có hỗ trợ khung thời gian start_t / end_t
         attach = obj.get("attach")
         if isinstance(attach, dict):
-            tid = str(attach.get("target_id", ""))
-            anc = str(attach.get("anchor", "r_hand"))
-            if tid in char_anchors and anc in char_anchors[tid]:
-                ax, ay = char_anchors[tid][anc]
-                off_x = to_px(float(attach.get("offset_x", 0.0)), out_w)
-                off_y = to_px(float(attach.get("offset_y", 0.0)), out_h)
-                tf["x"] = (ax + off_x) / max(1, out_w)
-                tf["y"] = (ay + off_y) / max(1, out_h)
+            a_start = attach.get("start_t")
+            a_end = attach.get("end_t")
+            active = True
+            if a_start is not None and local_t < float(a_start):
+                active = False
+            if a_end is not None and local_t > float(a_end):
+                active = False
+            if active:
+                tid = str(attach.get("target_id", ""))
+                anc = str(attach.get("anchor", "r_hand"))
+                if tid in char_anchors and anc in char_anchors[tid]:
+                    ax, ay = char_anchors[tid][anc]
+                    off_x = to_px(float(attach.get("offset_x", 0.0)), out_w)
+                    off_y = to_px(float(attach.get("offset_y", 0.0)), out_h)
+                    tf["x"] = (ax + off_x) / max(1, out_w)
+                    tf["y"] = (ay + off_y) / max(1, out_h)
 
         world_map[oid] = tf
         return tf
@@ -406,6 +414,7 @@ def render_v4_scene_frame(
     char_world_centers: dict[str, tuple[float, float]] = {}
     char_patches: list[tuple[Image.Image, tuple[float, float]]] = []
 
+    scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
     for cidx, ch in enumerate(scene.get("characters", [])):
         cid = str(ch.get("id", "hero"))
@@ -414,15 +423,37 @@ def render_v4_scene_frame(
         if not bool(ov.get("visible", ch.get("visible", True))):
             continue
 
+        # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
+        prev_pose = ov.get("_prev_pose")
+        pose_blend = float(ov.get("_pose_blend", 1.0))
         pose = str(ov.get("pose", ch.get("pose", "idle")))
         expr = str(ov.get("expression", ch.get("expression", "neutral")))
+        seq = ch.get("actions") or ch.get("pose_sequence")
+        if isinstance(seq, list) and seq and "pose" not in ov:
+            p_res = evaluate_pose_track({"keyframes": seq}, local_t, global_t)
+            if p_res is not None:
+                prev_pose, pose, pose_blend = p_res
+            sorted_seq = sorted(seq, key=lambda k: float(k.get("t", 0.0)))
+            for skf in sorted_seq:
+                if float(skf.get("t", 0.0)) <= local_t and skf.get("expression"):
+                    expr = str(skf["expression"])
+
         facing = str(ov.get("facing", ch.get("facing", "right")))
         scale = float(ov.get("scale", ch.get("scale", 1.0)))
+        walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
 
-        if "x" in ov or "y" in ov:
+        if isinstance(ch.get("movement_path"), list) and ch["movement_path"] and "x" not in ov and "y" not in ov:
+            nx, ny, d_norm, dx_norm = evaluate_movement_path(ch["movement_path"], local_t, scene_dur)
+            fx = to_px(nx, out_w)
+            fy = to_px(ny, out_h)
+            dist_px = d_norm * out_w
+            if facing == "auto" and abs(dx_norm) > 1e-4:
+                facing = "right" if dx_norm >= 0 else "left"
+        elif "x" in ov or "y" in ov:
             fx = to_px(float(ov.get("x", 0.5)), out_w)
             fy = to_px(float(ov.get("y", ground_y_norm)), out_h)
-            dist_px = abs(fx - to_px(float(ch.get("x", 0.5)), out_w))
+            start_x_px = to_px(float(ch.get("position", [ch.get("x", 0.5), ground_y_norm])[0] if isinstance(ch.get("position"), list) else ch.get("x", 0.5)), out_w)
+            dist_px = abs(fx - start_x_px)
         elif ch.get("sit_at") and bg_res is not None:
             seat = next((s for s in bg_res.seat_anchors if s.id == ch["sit_at"]), None)
             if seat is None:
@@ -442,14 +473,62 @@ def render_v4_scene_frame(
             start_xy = character.resolve_position_px(pos, out_w, out_h, ground_y=ch.get("ground_y", ground_y_norm))
             if ch.get("move_to") is not None:
                 end_xy = character.resolve_position_px(ch["move_to"], out_w, out_h, ground_y=ch.get("ground_y", ground_y_norm))
-                fx = start_xy[0] + (end_xy[0] - start_xy[0]) * u
-                fy = start_xy[1] + (end_xy[1] - start_xy[1]) * u
+                move_dur = float(ch.get("move_duration", 0.0))
+                if move_dur > 1e-4:
+                    move_u = max(0.0, min(1.0, local_t / move_dur))
+                else:
+                    move_u = u
+                fx = start_xy[0] + (end_xy[0] - start_xy[0]) * move_u
+                fy = start_xy[1] + (end_xy[1] - start_xy[1]) * move_u
                 dist_px = math.hypot(fx - start_xy[0], fy - start_xy[1])
+                if facing == "auto" and abs(end_xy[0] - start_xy[0]) > 1.0:
+                    facing = "right" if end_xy[0] >= start_xy[0] else "left"
             else:
                 fx, fy = start_xy
                 dist_px = 0.0
 
+        # Hợp nhất joint_overrides + keyframe từng khớp (head_rotation, torso_rotation, l_arm...)
+        merged_joints: dict[str, float] = dict(ch.get("joint_overrides") or {})
+        if isinstance(ov.get("joint_overrides"), dict):
+            merged_joints.update({k: float(v) for k, v in ov["joint_overrides"].items()})
+        for jk, src_k in (
+            ("head", "head_rotation"), ("head", "head_angle"), ("head", "head"),
+            ("torso", "torso_rotation"), ("torso", "torso_angle"), ("torso", "torso"),
+            ("l_arm", "l_arm"), ("r_arm", "r_arm"),
+            ("l_elbow", "l_elbow"), ("r_elbow", "r_elbow"),
+            ("l_leg", "l_leg"), ("r_leg", "r_leg"),
+            ("l_knee", "l_knee"), ("r_knee", "r_knee"),
+        ):
+            if src_k in ov and not isinstance(ov[src_k], dict):
+                merged_joints[jk] = float(ov[src_k])
+
+        # Hỗ trợ hand_targets / foot_targets trong hệ tọa độ normalized [nx, ny] -> chuyển về local patch
         resolved_design = ch.get("design") or (char_defs.get(cid) if isinstance(char_defs, dict) else None)
+        h_scale = float(resolved_design.get("height_scale", 1.0)) if isinstance(resolved_design, dict) else 1.0
+        eff_s = scale * h_scale
+        base_h_px = config.CHARACTER_BASE_HEIGHT * eff_s
+        patch_w = max(260, int(round(base_h_px * 1.45)))
+        patch_h = max(300, int(round(base_h_px * 1.50)))
+        patch_cx = patch_w * 0.5
+        patch_gy = patch_h * 0.88
+
+        ik_local: dict[str, tuple[float, float]] = {}
+        raw_targets = dict(ch.get("hand_targets") or {})
+        raw_targets.update(ch.get("foot_targets") or {})
+        for tk in ("l_hand", "r_hand", "l_foot", "r_foot"):
+            tval = ov.get(f"{tk}_target", raw_targets.get(tk))
+            if isinstance(tval, (list, tuple)) and len(tval) >= 2:
+                wx = to_px(float(tval[0]), out_w)
+                wy = to_px(float(tval[1]), out_h)
+                lx = patch_cx + (wx - fx)
+                if facing == "left":
+                    lx = patch_w - lx
+                ly = patch_gy + (wy - fy)
+                ik_local[tk] = (lx, ly)
+
+        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
+        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
+
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -460,16 +539,22 @@ def render_v4_scene_frame(
             expression=expr,
             distance_px=dist_px,
             scene_u=u,
+            prev_pose=prev_pose,
+            pose_blend=pose_blend,
             speaking=bool(ch.get("speaking", False)),
             hold=ch.get("hold"),
             is_sitting=bool(ch.get("sit_at") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating")),
             idle_config=ch.get("idle_config"),
-            joint_overrides=ov.get("joint_overrides") or ch.get("joint_overrides"),
+            joint_overrides=merged_joints or None,
             shirt_color_override=ch.get("shirt_color"),
-            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
             role=ch.get("role"),
             clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
             design=resolved_design if isinstance(resolved_design, dict) else None,
+            walk_speed=walk_speed,
+            ik_targets=ik_local or None,
+            l_hand_gesture=str(l_gest) if l_gest else None,
+            r_hand_gesture=str(r_gest) if r_gest else None,
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))

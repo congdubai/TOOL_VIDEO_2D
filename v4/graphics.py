@@ -181,6 +181,8 @@ def draw_v4_object(
         patch = render_svg_to_pil(svg_text, tw, th, layer_id=obj.get("layer_id"))
         if abs(rot) > 0.1:
             patch = patch.rotate(-rot, resample=Image.Resampling.BICUBIC, expand=True)
+        elif opacity < 0.999:
+            patch = patch.copy()
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda p: int(p * opacity))
             patch.putalpha(alpha)

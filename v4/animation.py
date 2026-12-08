@@ -138,6 +138,92 @@ def expand_animation_tracks(
     return out
 
 
+def evaluate_pose_track(
+    track: dict[str, Any],
+    local_t: float,
+    global_t: float,
+) -> tuple[str | None, str, float] | None:
+    """Tính (prev_pose, current_pose, pose_blend) cho chuyển tiếp pose mượt mà."""
+    kfs = track.get("keyframes", [])
+    if not kfs:
+        return None
+    scope = str(track.get("scope", "scene"))
+    t_now = global_t if scope == "absolute" else local_t
+    t_eff = t_now - float(track.get("delay", 0.0))
+    sorted_kfs = sorted(kfs, key=lambda k: float(k["t"]))
+
+    def _p_val(kf: dict[str, Any]) -> str:
+        return str(kf.get("value", kf.get("pose", "idle")))
+
+    if t_eff <= float(sorted_kfs[0]["t"]):
+        return (None, _p_val(sorted_kfs[0]), 1.0)
+
+    cur_idx = 0
+    for idx, kf in enumerate(sorted_kfs):
+        if float(kf["t"]) <= t_eff:
+            cur_idx = idx
+        else:
+            break
+
+    cur_kf = sorted_kfs[cur_idx]
+    cur_pose = _p_val(cur_kf)
+    if cur_idx == 0:
+        return (None, cur_pose, 1.0)
+
+    prev_kf = sorted_kfs[cur_idx - 1]
+    prev_pose = _p_val(prev_kf)
+    trans_dur = float(cur_kf.get("transition", cur_kf.get("transition_duration", track.get("transition_duration", 0.35))))
+    elapsed = t_eff - float(cur_kf["t"])
+    if trans_dur > 1e-4 and elapsed < trans_dur and prev_pose != cur_pose:
+        easing = str(cur_kf.get("easing", track.get("easing", "ease_in_out")))
+        blend = apply_easing(elapsed / trans_dur, easing)
+        return (prev_pose, cur_pose, blend)
+    return (None, cur_pose, 1.0)
+
+
+def evaluate_movement_path(
+    path_pts: list[dict[str, Any]],
+    local_t: float,
+    scene_duration: float,
+) -> tuple[float, float, float, float]:
+    """Nội suy vị trí (x_norm, y_norm, distance_norm, dx_norm) dọc theo movement_path."""
+    if not path_pts:
+        return (0.5, 0.85, 0.0, 0.0)
+    sorted_pts = sorted(
+        path_pts,
+        key=lambda p: float(p.get("t", 0.0)),
+    )
+    if len(sorted_pts) == 1:
+        return (float(sorted_pts[0].get("x", 0.5)), float(sorted_pts[0].get("y", 0.85)), 0.0, 0.0)
+
+    # Nếu chưa khai báo t, tự chia đều theo scene_duration
+    has_t = all("t" in p for p in sorted_pts)
+    pts: list[tuple[float, float, float, str]] = []
+    for i, p in enumerate(sorted_pts):
+        pt_t = float(p["t"]) if has_t else (scene_duration * i / max(1, len(sorted_pts) - 1))
+        pts.append((pt_t, float(p.get("x", 0.5)), float(p.get("y", 0.85)), str(p.get("easing", "linear"))))
+
+    if local_t <= pts[0][0]:
+        return (pts[0][1], pts[0][2], 0.0, 0.0)
+
+    cum_dist = 0.0
+    for i in range(len(pts) - 1):
+        t0, x0, y0, _ = pts[i]
+        t1, x1, y1, easing = pts[i + 1]
+        seg_len = math.hypot(x1 - x0, y1 - y0)
+        if local_t <= t1:
+            dt = max(1e-6, t1 - t0)
+            alpha = apply_easing((local_t - t0) / dt, easing)
+            nx = x0 + (x1 - x0) * alpha
+            ny = y0 + (y1 - y0) * alpha
+            return (nx, ny, cum_dist + seg_len * alpha, x1 - x0)
+        cum_dist += seg_len
+
+    last = pts[-1]
+    prev = pts[-2]
+    return (last[1], last[2], cum_dist, last[1] - prev[1])
+
+
 def evaluate_scene_animations(
     tracks: list[dict[str, Any]],
     local_t: float,
@@ -149,6 +235,14 @@ def evaluate_scene_animations(
         tid = str(tr.get("target_id", ""))
         prop = str(tr.get("property", ""))
         if not tid or not prop:
+            continue
+        if prop == "pose":
+            p_res = evaluate_pose_track(tr, local_t, global_t)
+            if p_res is not None:
+                entry = state.setdefault(tid, {})
+                entry["pose"] = p_res[1]
+                entry["_prev_pose"] = p_res[0]
+                entry["_pose_blend"] = p_res[2]
             continue
         val = evaluate_track(tr, local_t, global_t)
         if val is not None:

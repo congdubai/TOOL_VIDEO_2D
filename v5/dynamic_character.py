@@ -19,7 +19,7 @@ import style as style_lib
 from v4 import svg_renderer
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
 from v5.npc_rig import _draw_cartoon_hand, _draw_npc_hair, _load_json as _load_mc_json
-from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
+from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _PATH_TOKEN_RE = re.compile(r"[MmLlHhVvCcQqZz]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?")
 
@@ -273,6 +273,10 @@ def draw_dynamic_character(
     joint_overrides: dict[str, float] | None = None,
     shirt_color_override: str | None = None,
     debug_skeleton: bool = False,
+    walk_speed: float | str | None = None,
+    ik_targets: dict[str, tuple[float, float]] | None = None,
+    l_hand_gesture: str | None = None,
+    r_hand_gesture: str | None = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ nhân vật được định nghĩa hoàn toàn bằng JSON/SVG/procedural vector trên Universal Rig."""
     del char_id, speaking
@@ -336,6 +340,7 @@ def draw_dynamic_character(
         head_offset=float(head_cfg.get("offset", 58.0)) * s,
     )
 
+    speed_mult = resolve_speed_multiplier(walk_speed, default=1.45)
     skel = solve_skeleton(
         pose=pose,
         t=t,
@@ -350,12 +355,18 @@ def draw_dynamic_character(
         is_static=is_static,
         is_sitting_override=is_sitting,
         joint_overrides=joint_overrides,
+        walk_speed=speed_mult,
+        ik_targets=ik_targets,
     )
 
-    if is_locomotion and not joint_overrides:
+    if is_locomotion and not joint_overrides and not ik_targets:
         adj = dict(skel.angles)
-        stride_freq = 1.35 if pose == "walking" else 2.35
-        phase = (distance_px / max(40.0, 95.0 * eff_scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * stride_freq * t)
+        if distance_px > 1.0:
+            stride_px = max(38.0, 88.0 * eff_scale) if pose == "walking" else max(54.0, 122.0 * eff_scale)
+            phase = (distance_px / stride_px) * math.pi
+        else:
+            hz = (1.95 if pose == "walking" else 2.75) * (speed_mult / 1.45)
+            phase = 2.0 * math.pi * hz * t
         adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
         skel = solve_skeleton(
             pose=pose,
@@ -371,6 +382,8 @@ def draw_dynamic_character(
             is_static=is_static,
             is_sitting_override=is_sitting,
             joint_overrides=adj,
+            walk_speed=speed_mult,
+            ik_targets=ik_targets,
         )
 
     render_facing = "right" if facing == "left" else facing
@@ -423,23 +436,36 @@ def draw_dynamic_character(
     # 3. Tay trái (vẽ sau thân khi đi/chạy)
     _draw_bezier_limb(ctx, skel.l_shoulder, skel.l_elbow, skel.l_hand, arm_w, limb_rgb, smooth=smooth_limbs)
 
+    skin_rgb = _parse_color(head_cfg.get("skin_color", "#FFFFFF"), (1.0, 1.0, 1.0))
+    cheeks_enabled = bool(head_cfg.get("cheeks", True))
+    cheek_rgb = _parse_color(head_cfg.get("cheek_color", "#F5B1BC"), (0.96, 0.69, 0.74))
+    hand_svg = limb_cfg.get("hand_svg")
+
     def _draw_hand_pt(pt: tuple[float, float], kind: str, side_sign: float) -> None:
-        if hand_style == "round":
+        if hand_svg:
+            ctx.save()
+            ctx.translate(pt[0], pt[1])
+            ctx.scale(side_sign * s, s)
+            _paint_svg_on_cairo(ctx, str(hand_svg), -16.0, -24.0, 32.0, 40.0)
+            ctx.restore()
+        elif hand_style == "round":
             ctx.save()
             ctx.translate(pt[0], pt[1])
             ctx.scale(12 * s, 13 * s)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
-            ctx.set_source_rgb(*_parse_color(head_cfg.get("skin_color", "#ffffff"), (1.0, 1.0, 1.0)))
+            ctx.set_source_rgb(*skin_rgb)
             ctx.fill_preserve()
             ctx.set_source_rgb(*outline_rgb)
             ctx.set_line_width(3.4 * s)
             ctx.stroke()
         else:
-            _draw_cartoon_hand(ctx, pt[0], pt[1], s * 0.85, kind, side_sign, outline_rgb)
+            _draw_cartoon_hand(ctx, pt[0], pt[1], s * 0.85, kind, side_sign, outline_rgb, skin_rgb)
 
-    r_hand_kind = "point_up" if pose in ("pointing", "thinking", "observing") else ("open_hand" if pose in ("hand_waving", "waving", "shrug", "shrugging", "celebrating") else "relaxed")
-    l_hand_kind = "open_hand" if pose in ("shrug", "shrugging", "celebrating") else "relaxed"
+    default_r = "pointing" if pose in ("pointing", "thinking", "observing") else ("waving" if pose in ("hand_waving", "waving") else ("open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand", "r") == "r") or pose in ("holding_phone", "holding_book", "phone_call") else "relaxed")))
+    default_l = "open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand") == "l") else "relaxed")
+    r_hand_kind = r_hand_gesture or str(limb_cfg.get("r_hand_gesture", "") or "") or default_r
+    l_hand_kind = l_hand_gesture or str(limb_cfg.get("l_hand_gesture", "") or "") or default_l
     if is_locomotion:
         _draw_hand_pt(skel.l_hand, l_hand_kind, -1.0)
     else:
@@ -561,9 +587,9 @@ def draw_dynamic_character(
             ctx.scale(rx, ry)
             ctx.arc(-0.22, -0.14, 1.05, 0, 6.2832)
             ctx.rectangle(-1.4, -1.4, 2.8, 2.8)
-            ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
             ctx.restore()
-            ctx.set_source_rgba(0.84, 0.86, 0.90, 0.72)
+            ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            ctx.set_source_rgba(0.86, 0.88, 0.92, 0.45)
             ctx.fill()
             ctx.restore()
 
@@ -597,7 +623,7 @@ def draw_dynamic_character(
     # Biểu cảm khuôn mặt
     if render_facing != "back":
         eyes_cfg = head_cfg.get("eyes", {})
-        iris_rgb = _parse_color(eyes_cfg.get("iris_color", "#0284c7"), (0.01, 0.52, 0.78))
+        iris_rgb = _parse_color(eyes_cfg.get("iris_color", "#111111"), (0.067, 0.067, 0.067))
         has_glasses = bool(eyes_cfg.get("glasses", False))
         ep = expressions.get(expression, expressions.get("neutral", {}))
         view_shift = 12.0 * s if render_facing == "right" else (7.0 * s if render_facing == "three_quarter" else 0.0)
@@ -670,6 +696,19 @@ def draw_dynamic_character(
                 ctx.set_source_rgb(*outline_rgb)
                 ctx.set_line_width(2.8 * s)
                 ctx.stroke()
+
+        # Má hồng định vị theo kích thước (rx, ry) và hướng nhìn của từng nhân vật
+        if cheeks_enabled:
+            for side in (-1.0, 1.0):
+                chx = head_cx + view_shift + side * (rx * 0.48)
+                chy = head_cy + (ry * 0.24)
+                ctx.save()
+                ctx.translate(chx, chy)
+                ctx.scale(rx * 0.17, ry * 0.095)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
+                ctx.fill()
 
         # Miệng cơ bản
         mx, my = head_cx + view_shift, head_cy + 34.0 * s

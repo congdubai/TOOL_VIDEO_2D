@@ -12,7 +12,7 @@ import character as v4_char
 import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
-from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, solve_skeleton
+from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _MC_DIR = config.ASSETS_DIR / "characters" / "main_character"
 
@@ -38,9 +38,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#334155",
         "outfit_style": "tshirt_jeans",
         "body_shape": "athletic",
-        "iris_color": "#0284c7",
+        "iris_color": "#111111",
         "glasses": False,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 1.0,
     },
     "npc_adult_female_01": {
@@ -51,9 +51,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#1e293b",
         "outfit_style": "dress",
         "body_shape": "dress_a_line",
-        "iris_color": "#1f2937",
+        "iris_color": "#111111",
         "glasses": False,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 0.96,
     },
     "npc_child_01": {
@@ -64,9 +64,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#3b4d6b",
         "outfit_style": "hoodie",
         "body_shape": "child",
-        "iris_color": "#1f2937",
+        "iris_color": "#111111",
         "glasses": False,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 0.80,
     },
     "npc_elderly_01": {
@@ -77,9 +77,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#78716c",
         "outfit_style": "polo",
         "body_shape": "relaxed",
-        "iris_color": "#374151",
+        "iris_color": "#111111",
         "glasses": True,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 0.94,
     },
     "npc_commuter": {
@@ -90,9 +90,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#1e293b",
         "outfit_style": "blazer",
         "body_shape": "standard",
-        "iris_color": "#1f2937",
+        "iris_color": "#111111",
         "glasses": False,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 1.0,
     },
     "npc_student": {
@@ -103,9 +103,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#475569",
         "outfit_style": "school_uniform",
         "body_shape": "slim",
-        "iris_color": "#1f2937",
+        "iris_color": "#111111",
         "glasses": True,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 0.95,
     },
     "npc_friend": {
@@ -116,9 +116,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#334155",
         "outfit_style": "hoodie",
         "body_shape": "standard",
-        "iris_color": "#0284c7",
+        "iris_color": "#111111",
         "glasses": False,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 0.98,
     },
     "npc_doctor": {
@@ -129,9 +129,9 @@ NPC_PRESETS: dict[str, dict[str, Any]] = {
         "pants_color": "#334155",
         "outfit_style": "jacket",
         "body_shape": "standard",
-        "iris_color": "#1f2937",
+        "iris_color": "#111111",
         "glasses": True,
-        "cheeks": False,
+        "cheeks": True,
         "height_scale": 1.02,
     },
 }
@@ -244,14 +244,20 @@ def _draw_cartoon_hand(
     hand_kind: str,
     side_sign: float,
     outline_rgb: tuple[float, float, float],
+    skin_rgb: tuple[float, float, float] = (1.0, 1.0, 1.0),
 ) -> None:
-    """Vẽ bàn tay hoạt hình có ngón (point_up / open_hand / relaxed) đúng phong cách tham chiếu."""
+    """Vẽ bàn tay vector đa dạng tư thế (relaxed/open_palm/fist/pointing/holding/grabbing/thumbs_up/waving)."""
+    kind = str(hand_kind or "relaxed").lower()
+    if kind in ("point_up", "point"):
+        kind = "pointing"
+    elif kind in ("open_hand", "open"):
+        kind = "open_palm"
+
     ctx.save()
     ctx.translate(hx, hy)
     ctx.scale(side_sign * s, s)
 
-    if hand_kind == "point_up":
-        # Ngón trỏ giơ thẳng lên + 3 ngón gập + ngón cái
+    if kind == "pointing":
         ctx.move_to(-8, 12)
         ctx.curve_to(-12, 0, -10, -10, -6, -12)
         ctx.line_to(-6, -34)
@@ -260,50 +266,103 @@ def _draw_cartoon_hand(
         ctx.curve_to(8, -10, 14, -4, 14, 4)
         ctx.curve_to(14, 14, 4, 18, -8, 12)
         ctx.close_path()
-        ctx.set_source_rgb(1.0, 1.0, 1.0)
+        ctx.set_source_rgb(*skin_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.0)
         ctx.stroke()
-        # Đường ngón tay gập & ngón cái
         ctx.move_to(2, -8)
         ctx.curve_to(9, -6, 9, 2, 2, 2)
         ctx.move_to(2, 2)
         ctx.curve_to(9, 3, 8, 10, 1, 10)
         ctx.stroke()
-    elif hand_kind == "open_hand":
-        # Bàn tay mở khum 4 ngón + ngón cái (giống ảnh 2)
+    elif kind in ("open_palm", "waving"):
         ctx.move_to(-10, 12)
         ctx.curve_to(-14, 2, -15, -10, -11, -14)
         ctx.curve_to(-8, -16, -6, -10, -6, -4)
-        ctx.line_to(-5, -24)
-        ctx.curve_to(-4, -29, 1, -29, 2, -23)
-        ctx.line_to(4, -26)
-        ctx.curve_to(5, -31, 10, -30, 10, -24)
-        ctx.line_to(12, -22)
-        ctx.curve_to(14, -26, 18, -24, 16, -16)
+        ctx.line_to(-5, -25)
+        ctx.curve_to(-4, -30, 1, -30, 2, -24)
+        ctx.line_to(4, -27)
+        ctx.curve_to(5, -32, 10, -31, 10, -25)
+        ctx.line_to(12, -23)
+        ctx.curve_to(14, -27, 18, -25, 16, -16)
         ctx.curve_to(15, -2, 10, 16, -10, 12)
         ctx.close_path()
-        ctx.set_source_rgb(1.0, 1.0, 1.0)
+        ctx.set_source_rgb(*skin_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.0)
         ctx.stroke()
-        # Nét chia ngón
         ctx.set_line_width(3.0)
         ctx.move_to(2, -20)
         ctx.line_to(1, -4)
         ctx.move_to(9, -18)
         ctx.line_to(7, -2)
         ctx.stroke()
+    elif kind in ("fist", "grabbing"):
+        r_x, r_y = (12.0, 11.0) if kind == "fist" else (13.0, 12.5)
+        ctx.save()
+        ctx.scale(r_x, r_y)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgb(*skin_rgb)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(4.0)
+        ctx.stroke()
+        ctx.set_line_width(3.0)
+        ctx.move_to(-6, -3)
+        ctx.line_to(6, -3)
+        ctx.move_to(-5, 3)
+        ctx.line_to(5, 3)
+        if kind == "grabbing":
+            ctx.move_to(-10, -4)
+            ctx.curve_to(-14, -10, -4, -14, 0, -9)
+        ctx.stroke()
+    elif kind == "holding":
+        ctx.move_to(-10, -10)
+        ctx.curve_to(-14, -2, -13, 10, -6, 13)
+        ctx.curve_to(4, 15, 13, 10, 12, 0)
+        ctx.curve_to(11, -8, 2, -13, -10, -10)
+        ctx.close_path()
+        ctx.set_source_rgb(*skin_rgb)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(4.0)
+        ctx.stroke()
+        ctx.set_line_width(3.0)
+        ctx.move_to(0, -6)
+        ctx.curve_to(8, -5, 8, 2, 0, 2)
+        ctx.move_to(0, 3)
+        ctx.curve_to(8, 4, 8, 10, 0, 10)
+        ctx.stroke()
+    elif kind == "thumbs_up":
+        ctx.move_to(-9, 12)
+        ctx.curve_to(-12, 0, -10, -10, -4, -11)
+        ctx.line_to(-4, -28)
+        ctx.curve_to(-4, -34, 4, -34, 4, -28)
+        ctx.line_to(4, -11)
+        ctx.curve_to(12, -10, 14, -2, 12, 8)
+        ctx.curve_to(10, 15, -2, 16, -9, 12)
+        ctx.close_path()
+        ctx.set_source_rgb(*skin_rgb)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(4.0)
+        ctx.stroke()
+        ctx.set_line_width(3.0)
+        ctx.move_to(4, -4)
+        ctx.line_to(11, -4)
+        ctx.move_to(4, 3)
+        ctx.line_to(11, 3)
+        ctx.stroke()
     else:
-        # Bàn tay thả lỏng / nắm hờ có ngón cái và 2 nếp ngón
         ctx.move_to(-9, -11)
         ctx.curve_to(-14, -6, -14, 8, -8, 13)
         ctx.curve_to(2, 17, 13, 12, 13, 2)
         ctx.curve_to(13, -8, 4, -14, -9, -11)
         ctx.close_path()
-        ctx.set_source_rgb(1.0, 1.0, 1.0)
+        ctx.set_source_rgb(*skin_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.0)
@@ -340,6 +399,10 @@ def draw_npc_character(
     shirt_color_override: str | None = None,
     clothing_style: str | None = None,
     debug_skeleton: bool = False,
+    walk_speed: float | str | None = None,
+    ik_targets: dict[str, tuple[float, float]] | None = None,
+    l_hand_gesture: str | None = None,
+    r_hand_gesture: str | None = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ NPC phong cách hoạt hình biểu cảm (mắt tròng trắng + mí + bàn tay có ngón)."""
     preset = NPC_PRESETS.get(char_id, {})
@@ -351,9 +414,11 @@ def draw_npc_character(
     hair_style = str(cfg.get("hair_style", "spiky_crop"))
     hair_rgb = _hex_to_rgb01(str(cfg.get("hair_color", "#7c4d2b")))
     shirt_rgb = _hex_to_rgb01(str(shirt_color_override or cfg.get("shirt_color", "#64748b")))
-    iris_rgb = _hex_to_rgb01(str(cfg.get("iris_color", "#0284c7")))
-    skin_rgb = (1.0, 1.0, 1.0)
-    outline_rgb = (0.07, 0.07, 0.07)
+    iris_rgb = _hex_to_rgb01(str(cfg.get("iris_color", "#111111")))
+    skin_rgb = _hex_to_rgb01(str(cfg.get("skin_color", "#FFFFFF")))
+    cheeks_enabled = bool(cfg.get("cheeks", True))
+    cheek_rgb = _hex_to_rgb01(str(cfg.get("cheek_color", "#F5B1BC")))
+    outline_rgb = (0.067, 0.067, 0.067)
     shoe_rgb = (0.16, 0.16, 0.16)
     has_glasses = bool(cfg.get("glasses", False))
     height_scale = float(cfg.get("height_scale", 1.0))
@@ -393,6 +458,7 @@ def draw_npc_character(
         head_offset=58.0 * s,
     )
 
+    speed_mult = resolve_speed_multiplier(walk_speed, default=1.45)
     skel = solve_skeleton(
         pose=pose,
         t=t,
@@ -407,12 +473,18 @@ def draw_npc_character(
         is_static=is_static,
         is_sitting_override=is_sitting,
         joint_overrides=joint_overrides,
+        walk_speed=speed_mult,
+        ik_targets=ik_targets,
     )
 
-    if is_locomotion and not joint_overrides:
+    if is_locomotion and not joint_overrides and not ik_targets:
         adj = dict(skel.angles)
-        stride_freq = 1.35 if pose == "walking" else 2.35
-        phase = (distance_px / max(40.0, 95.0 * eff_scale)) * math.pi if distance_px > 1.0 else (2.0 * math.pi * stride_freq * t)
+        if distance_px > 1.0:
+            stride_px = max(38.0, 88.0 * eff_scale) if pose == "walking" else max(54.0, 122.0 * eff_scale)
+            phase = (distance_px / stride_px) * math.pi
+        else:
+            hz = (1.95 if pose == "walking" else 2.75) * (speed_mult / 1.45)
+            phase = 2.0 * math.pi * hz * t
         adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
         skel = solve_skeleton(
             pose=pose,
@@ -428,6 +500,8 @@ def draw_npc_character(
             is_static=is_static,
             is_sitting_override=is_sitting,
             joint_overrides=adj,
+            walk_speed=speed_mult,
+            ik_targets=ik_targets,
         )
 
     render_facing = "right" if facing == "left" else facing
@@ -478,13 +552,15 @@ def draw_npc_character(
         ctx.line_to(*ha_pt)
         ctx.stroke()
 
-    r_hand_kind = "point_up" if pose in ("pointing", "thinking", "observing") else ("open_hand" if pose in ("hand_waving", "waving", "shrug", "shrugging", "celebrating") else "relaxed")
-    l_hand_kind = "open_hand" if pose in ("shrug", "shrugging", "celebrating") else "relaxed"
+    default_r = "pointing" if pose in ("pointing", "thinking", "observing") else ("waving" if pose in ("hand_waving", "waving") else ("open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand", "r") == "r") or pose in ("holding_phone", "holding_book", "phone_call") else "relaxed")))
+    default_l = "open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand") == "l") else "relaxed")
+    r_hand_kind = r_hand_gesture or default_r
+    l_hand_kind = l_hand_gesture or default_l
 
     # Cả hai cánh tay stickman chuẩn V4: khi đi/chạy tay trái vẽ sau thân, tay phải vẽ trước thân
     _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     if is_locomotion:
-        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb)
+        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
     else:
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
 
@@ -507,8 +583,8 @@ def draw_npc_character(
     if is_locomotion:
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
     else:
-        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb)
-    _draw_cartoon_hand(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.85, r_hand_kind, 1.0, outline_rgb)
+        _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
+    _draw_cartoon_hand(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.85, r_hand_kind, 1.0, outline_rgb, skin_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center
@@ -529,7 +605,7 @@ def draw_npc_character(
     ctx.set_source_rgb(*skin_rgb)
     ctx.fill_preserve()
 
-    # Bóng xám nhẹ ở rìa trái dưới mặt
+    # Bóng xám nhẹ ở rìa phải dưới mặt (giữ FILL_RULE_EVEN_ODD ngoài restore để không tô xám cả mặt)
     ctx.save()
     ctx.clip()
     ctx.save()
@@ -537,9 +613,9 @@ def draw_npc_character(
     ctx.scale(rx, ry)
     ctx.arc(-0.22, -0.14, 1.05, 0, 6.2832)
     ctx.rectangle(-1.4, -1.4, 2.8, 2.8)
-    ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
     ctx.restore()
-    ctx.set_source_rgba(0.84, 0.86, 0.90, 0.75)
+    ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+    ctx.set_source_rgba(0.86, 0.88, 0.92, 0.45)
     ctx.fill()
     ctx.restore()
 
@@ -664,6 +740,19 @@ def draw_npc_character(
             ctx.move_to(bx - dx, by - dy)
             ctx.curve_to(bx, by - 7 * s, bx + dx * 0.5, by + dy * 0.5 - 3 * s, bx + dx, by + dy)
             ctx.stroke()
+
+        # Má hồng định vị theo kích thước (rx, ry) và hướng nhìn của từng nhân vật
+        if cheeks_enabled:
+            for side in (-1.0, 1.0):
+                chx = head_cx + view_shift + side * (rx * 0.48)
+                chy = head_cy + (ry * 0.24)
+                ctx.save()
+                ctx.translate(chx, chy)
+                ctx.scale(rx * 0.17, ry * 0.095)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgba(cheek_rgb[0], cheek_rgb[1], cheek_rgb[2], 0.85)
+                ctx.fill()
 
         # Miệng biểu cảm (có khoang miệng tối + lưỡi đỏ khi há to)
         mx = head_cx + view_shift

@@ -118,4 +118,46 @@ AI có thể tự thiết kế nhân vật mới hoàn toàn trong JSON (không 
 - **Clothing & Accessories Layers**: Hỗ trợ `path`, `rect`, `circle`, `ellipse`, `polygon`, `polyline`, `line`, `bezier`, và `svg` inline; mọi layer trên thân tự động xoay theo `torso`.
 - **Limbs**: `limbs.style = "bezier"` vẽ tay chân cong mềm mại theo khớp `shoulder -> elbow -> hand` và `hip -> knee -> ankle`, bảo toàn chiều dài xương và không dùng sleeve rig phức tạp.
 
+---
+
+## 7. V5 Dynamic Animation, Unified Art Style & Object Interaction API
+
+### 7.1. Unified Character Art Style (Mặc định)
+- Tất cả NPC (cả preset `npc_*` và `character_definitions`) dùng mặc định:
+  - `skin_color`: `"#FFFFFF"` (da trắng, bàn tay đồng bộ màu da)
+  - `cheeks`: `true`, `cheek_color`: `"#F5B1BC"` (má hồng tự định vị theo `rx`/`ry` đầu & hướng nhìn)
+  - `iris_color`: `"#111111"` (mắt đen), `stroke`: `"#111111"`
+- Vẫn giữ nguyên ngoại hình riêng (tóc, hình dáng đầu `rx`/`ry`, chiều cao `height_scale`, `torso_path`, trang phục, kính mắt) và cho phép ghi đè `skin_color`, `cheek_color`, `cheeks: false`, `iris_color` trong JSON.
+
+### 7.2. Walking & Running Speed Control
+- Trên `scene.characters[]` hoặc keyframe `animations[]`:
+  - `walk_speed` (hoặc `speed`): `"slow"` (`0.72`), `"normal"` (`1.45`, mặc định +45%), `"fast"` (`1.90`), `"hurry"` (`2.35`), `"run"` (`3.00`), hoặc số thực tùy chỉnh trong `[0.2, 5.0]`.
+  - `move_to: [nx, ny]`, `move_duration` (giây), hoặc `movement_path: [{"t": 0.0, "x": 0.15, "y": 0.84, "easing": "linear"}, ...]`.
+  - `facing: "auto" | "left" | "right" | "front" | "three_quarter" | "back"`.
+  - Chu kỳ bước chân tự động đồng bộ theo quãng đường di chuyển `distance_px` để không trượt chân.
+
+### 7.3. Smooth Pose Transitions & Dynamic Keyframes
+- Chuỗi hành động mượt trực tiếp trên `character.actions` (hoặc `pose_sequence`) hoặc qua `animations[]` (`property: "pose"`):
+  ```json
+  "actions": [
+    { "t": 0.0, "pose": "sleeping", "expression": "sleepy" },
+    { "t": 1.0, "pose": "sitting", "transition": 0.45, "easing": "ease_in_out" },
+    { "t": 2.0, "pose": "standing", "transition": 0.35 },
+    { "t": 2.4, "pose": "walking", "transition": 0.25 },
+    { "t": 4.0, "pose": "holding_phone", "transition": 0.35 }
+  ]
+  ```
+- Các thuộc tính keyframe mới cho nhân vật trong `animations[]`:
+  - Khớp xoay (đơn vị độ): `head_rotation` (`-35..35`), `torso_rotation` (`-90..90`), `l_arm`, `r_arm` (`-165..165`), `l_elbow`, `r_elbow` (`-145..145`), `l_leg`, `r_leg` (`-95..105`), `l_knee`, `r_knee` (`-135..18`).
+  - IK mục tiêu (tọa độ chuẩn hóa `[nx, ny]` `0.0..1.0`): `l_hand_target`, `r_hand_target`, `l_foot_target`, `r_foot_target` (hoặc khai báo tĩnh qua `hand_targets` / `foot_targets`).
+
+### 7.4. Hand Gesture System & Object Interaction
+- `hand_gesture`, `l_hand_gesture`, `r_hand_gesture` (cả tĩnh và keyframe): `"relaxed"`, `"open_palm"`, `"fist"`, `"pointing"`, `"holding"`, `"grabbing"`, `"thumbs_up"`, `"waving"`, hoặc custom SVG qua `limbs.hand_svg`.
+- Gắn vật thể theo thời điểm tương tác trên `objects[]`:
+  ```json
+  "attach": { "target_id": "main_character", "anchor": "r_hand", "start_t": 2.5, "end_t": 5.0, "offset_x": 0.0, "offset_y": -0.02 }
+  ```
+- Xem ví dụ hoàn chỉnh tại `demos/v5_dynamic_animation_suite.json`.
+
+
 
