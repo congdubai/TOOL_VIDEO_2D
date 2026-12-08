@@ -191,6 +191,51 @@ def _solve_2bone_ik(
     return ang1, ang2_rel
 
 
+_WALK_8_PHASES: tuple[dict[str, float], ...] = (
+    # 0: Contact (R leg forward, L leg back; L arm forward +20, R arm back -20)
+    {"torso": 4.0, "head": -3.0, "l_arm": 20.0, "l_elbow": 20.0, "r_arm": -20.0, "r_elbow": 12.0, "l_leg": -22.0, "l_knee": -16.0, "r_leg": 24.0, "r_knee": -4.0, "bob": -1.5},
+    # 1: Down (weight settles on R, L knee bends to lift, forearm follow-through)
+    {"torso": 5.0, "head": -4.0, "l_arm": 16.0, "l_elbow": 24.0, "r_arm": -16.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -34.0, "r_leg": 14.0, "r_knee": -16.0, "bob": 0.0},
+    # 2: Passing (R stance, L leg passes forward with bent knee)
+    {"torso": 4.0, "head": -3.0, "l_arm": 0.0, "l_elbow": 18.0, "r_arm": 0.0, "r_elbow": 16.0, "l_leg": 6.0, "l_knee": -44.0, "r_leg": 0.0, "r_knee": -4.0, "bob": -3.0},
+    # 3: Up (R pushes off, L extends forward)
+    {"torso": 3.0, "head": -2.0, "l_arm": -15.0, "l_elbow": 14.0, "r_arm": 15.0, "r_elbow": 22.0, "l_leg": 20.0, "l_knee": -18.0, "r_leg": -14.0, "r_knee": -8.0, "bob": -5.0},
+    # 4: Opposite Contact (L leg forward, R leg back; R arm forward +20, L arm back -20)
+    {"torso": 4.0, "head": -3.0, "l_arm": -20.0, "l_elbow": 12.0, "r_arm": 20.0, "r_elbow": 20.0, "l_leg": 24.0, "l_knee": -4.0, "r_leg": -22.0, "r_knee": -16.0, "bob": -1.5},
+    # 5: Opposite Down
+    {"torso": 5.0, "head": -4.0, "l_arm": -16.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 24.0, "l_leg": 14.0, "l_knee": -16.0, "r_leg": -14.0, "r_knee": -34.0, "bob": 0.0},
+    # 6: Opposite Passing
+    {"torso": 4.0, "head": -3.0, "l_arm": 0.0, "l_elbow": 16.0, "r_arm": 0.0, "r_elbow": 18.0, "l_leg": 0.0, "l_knee": -4.0, "r_leg": 6.0, "r_knee": -44.0, "bob": -3.0},
+    # 7: Opposite Up
+    {"torso": 3.0, "head": -2.0, "l_arm": 15.0, "l_elbow": 22.0, "r_arm": -15.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -8.0, "r_leg": 20.0, "r_knee": -18.0, "bob": -5.0},
+)
+
+_RUN_8_PHASES: tuple[dict[str, float], ...] = (
+    {"torso": 14.0, "head": -12.0, "l_arm": 44.0, "l_elbow": 78.0, "r_arm": -40.0, "r_elbow": 66.0, "l_leg": -34.0, "l_knee": -44.0, "r_leg": 46.0, "r_knee": -28.0, "bob": -3.0},
+    {"torso": 16.0, "head": -14.0, "l_arm": 28.0, "l_elbow": 84.0, "r_arm": -26.0, "r_elbow": 68.0, "l_leg": -16.0, "l_knee": -68.0, "r_leg": 22.0, "r_knee": -38.0, "bob": 0.0},
+    {"torso": 15.0, "head": -13.0, "l_arm": 0.0, "l_elbow": 76.0, "r_arm": 0.0, "r_elbow": 74.0, "l_leg": 16.0, "l_knee": -76.0, "r_leg": -8.0, "r_knee": -26.0, "bob": -7.0},
+    {"torso": 13.0, "head": -11.0, "l_arm": -30.0, "l_elbow": 64.0, "r_arm": 32.0, "r_elbow": 80.0, "l_leg": 40.0, "l_knee": -40.0, "r_leg": -30.0, "r_knee": -28.0, "bob": -12.0},
+    {"torso": 14.0, "head": -12.0, "l_arm": -40.0, "l_elbow": 66.0, "r_arm": 44.0, "r_elbow": 78.0, "l_leg": 46.0, "l_knee": -28.0, "r_leg": -34.0, "r_knee": -44.0, "bob": -3.0},
+    {"torso": 16.0, "head": -14.0, "l_arm": -26.0, "l_elbow": 68.0, "r_arm": 28.0, "r_elbow": 84.0, "l_leg": 22.0, "l_knee": -38.0, "r_leg": -16.0, "r_knee": -68.0, "bob": 0.0},
+    {"torso": 15.0, "head": -13.0, "l_arm": 0.0, "l_elbow": 74.0, "r_arm": 0.0, "r_elbow": 76.0, "l_leg": -8.0, "l_knee": -26.0, "r_leg": 16.0, "r_knee": -76.0, "bob": -7.0},
+    {"torso": 13.0, "head": -11.0, "l_arm": 32.0, "l_elbow": 80.0, "r_arm": -30.0, "r_elbow": 64.0, "l_leg": -30.0, "l_knee": -28.0, "r_leg": 40.0, "r_knee": -40.0, "bob": -12.0},
+)
+
+
+def _sample_8phase_cycle(phases: tuple[dict[str, float], ...], u_cycle: float) -> tuple[dict[str, float], float]:
+    """Nội suy mượt (cosine smooth) giữa 8 pha của chu kỳ bước chân [0.0..1.0)."""
+    n = len(phases)
+    pos = (u_cycle % 1.0) * n
+    i0 = int(pos) % n
+    i1 = (i0 + 1) % n
+    frac = pos - int(pos)
+    alpha = 0.5 * (1.0 - math.cos(math.pi * frac))
+    p0, p1 = phases[i0], phases[i1]
+    ang = {k: p0[k] + (p1[k] - p0[k]) * alpha for k in p0 if k != "bob"}
+    bob = p0["bob"] + (p1["bob"] - p0["bob"]) * alpha
+    return ang, bob
+
+
 def _resolve_single_pose_angles(
     pose: str,
     t: float,
@@ -205,27 +250,24 @@ def _resolve_single_pose_angles(
 
     if pose == "walking":
         if distance_px > 1.0:
-            stride_px = max(38.0, 88.0 * scale)
-            phase = (distance_px / stride_px) * math.pi
+            full_cycle_px = max(76.0, 170.0 * scale)
+            u_cycle = (distance_px / full_cycle_px) % 1.0
         else:
-            walk_hz = 1.95 * (max(0.2, walk_speed) / 1.45)
-            phase = 2.0 * math.pi * walk_hz * t
-        blend = 0.5 * (1.0 + math.sin(phase))
-        ang = _lerp_pose(poses_v4["walk_a"], poses_v4["walk_b"], blend)
-        bob_y = -abs(math.cos(phase)) * (4.5 * scale)
-        return ang, bob_y, 0.0, False
+            # Chu kỳ đầy đủ ~0.95s ở mức normal (1.05 Hz)
+            walk_hz = 1.05 * (max(0.2, walk_speed) / 1.45)
+            u_cycle = (t * walk_hz) % 1.0
+        ang, bob = _sample_8phase_cycle(_WALK_8_PHASES, u_cycle)
+        return ang, bob * scale, 0.0, False
 
     if pose == "running":
         if distance_px > 1.0:
-            stride_px = max(54.0, 122.0 * scale)
-            phase = (distance_px / stride_px) * math.pi
+            full_cycle_px = max(108.0, 240.0 * scale)
+            u_cycle = (distance_px / full_cycle_px) % 1.0
         else:
-            run_hz = 2.75 * (max(0.2, walk_speed) / 1.45)
-            phase = 2.0 * math.pi * run_hz * t
-        blend = 0.5 * (1.0 + math.sin(phase))
-        ang = _lerp_pose(poses_v4["run_a"], poses_v4["run_b"], blend)
-        bob_y = -abs(math.cos(phase)) * (12.0 * scale)
-        return ang, bob_y, 0.0, False
+            run_hz = 1.65 * (max(0.2, walk_speed) / 1.45)
+            u_cycle = (t * run_hz) % 1.0
+        ang, bob = _sample_8phase_cycle(_RUN_8_PHASES, u_cycle)
+        return ang, bob * scale, 0.0, False
 
     if pose == "jumping":
         u = scene_u if 0.0 < scene_u < 1.0 else 0.5

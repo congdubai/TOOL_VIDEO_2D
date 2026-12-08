@@ -1,0 +1,78 @@
+{
+  "schema_version": "5.0",
+  "title": "Walk Cycle Hotfix Test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "scenes": [
+    {
+      "id": "s1_hero_right_and_left",
+      "start": 0.0,
+      "end": 3.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "HERO Walk Right & Walk Left",
+      "objects": [{ "id": "floor1", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }],
+      "characters": [
+        { "id": "main_character", "instance_id": "hero_r", "pose": "walking", "position": [0.15, 0.84], "move_to": [0.45, 0.84], "scale": 1.35, "facing": "right" },
+        { "id": "main_character", "instance_id": "hero_l", "pose": "walking", "position": [0.85, 0.84], "move_to": [0.55, 0.84], "scale": 1.35, "facing": "left" }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s2_npc_right_and_left",
+      "start": 3.0,
+      "end": 6.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "NPC Walk Right & Walk Left",
+      "objects": [{ "id": "floor2", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }],
+      "characters": [
+        { "id": "npc_commuter", "instance_id": "npc_r", "pose": "walking", "position": [0.15, 0.84], "move_to": [0.45, 0.84], "scale": 1.35, "facing": "right" },
+        { "id": "npc_adult_female_01", "instance_id": "npc_l", "pose": "walking", "position": [0.85, 0.84], "move_to": [0.55, 0.84], "scale": 1.35, "facing": "left" }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s3_walk_speeds",
+      "start": 6.0,
+      "end": 9.0,
+      "background_color": "#f4f6fa",
+      "subtitle": "Slow / Normal / Fast Walk",
+      "objects": [{ "id": "floor3", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }],
+      "characters": [
+        { "id": "main_character", "instance_id": "w_slow", "pose": "walking", "walk_speed": "slow", "position": [0.22, 0.84], "scale": 1.25, "facing": "right" },
+        { "id": "npc_adult_male_01", "instance_id": "w_norm", "pose": "walking", "walk_speed": "normal", "position": [0.50, 0.84], "scale": 1.25, "facing": "right" },
+        { "id": "npc_student", "instance_id": "w_fast", "pose": "walking", "walk_speed": "fast", "position": [0.78, 0.84], "scale": 1.25, "facing": "right" }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s4_walk_stop_and_run",
+      "start": 9.0,
+      "end": 13.5,
+      "background_color": "#f4f6fa",
+      "subtitle": "Walk -> Run -> Standing (Stop)",
+      "objects": [{ "id": "floor4", "type": "rect", "x": 0.5, "y": 0.92, "width": 1.0, "height": 0.16, "fill": "#e2e8f0", "z_index": -5 }],
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.15, 0.84],
+          "scale": 1.35,
+          "facing": "right",
+          "movement_path": [
+            { "t": 0.0, "x": 0.15, "y": 0.84 },
+            { "t": 1.8, "x": 0.45, "y": 0.84 },
+            { "t": 3.2, "x": 0.80, "y": 0.84 },
+            { "t": 4.5, "x": 0.80, "y": 0.84 }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "walking" },
+            { "t": 1.8, "pose": "running", "transition": 0.3 },
+            { "t": 3.2, "pose": "standing", "transition": 0.3 }
+          ]
+        }
+      ],
+      "camera": "static"
+    }
+  ]
+}
+

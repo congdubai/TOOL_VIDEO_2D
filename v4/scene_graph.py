@@ -447,7 +447,7 @@ def render_v4_scene_frame(
             fx = to_px(nx, out_w)
             fy = to_px(ny, out_h)
             dist_px = d_norm * out_w
-            if facing == "auto" and abs(dx_norm) > 1e-4:
+            if (facing == "auto" or (facing == "front" and pose in ("walking", "running"))) and abs(dx_norm) > 1e-4:
                 facing = "right" if dx_norm >= 0 else "left"
         elif "x" in ov or "y" in ov:
             fx = to_px(float(ov.get("x", 0.5)), out_w)
@@ -481,7 +481,7 @@ def render_v4_scene_frame(
                 fx = start_xy[0] + (end_xy[0] - start_xy[0]) * move_u
                 fy = start_xy[1] + (end_xy[1] - start_xy[1]) * move_u
                 dist_px = math.hypot(fx - start_xy[0], fy - start_xy[1])
-                if facing == "auto" and abs(end_xy[0] - start_xy[0]) > 1.0:
+                if (facing == "auto" or (facing == "front" and pose in ("walking", "running"))) and abs(end_xy[0] - start_xy[0]) > 1.0:
                     facing = "right" if end_xy[0] >= start_xy[0] else "left"
             else:
                 fx, fy = start_xy

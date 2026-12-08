@@ -196,36 +196,7 @@ def draw_main_character(
         ik_targets=ik_targets,
     )
 
-    # Với dáng đi/chạy, giữ nguyên nhịp vung tay chuẩn V4 (tay sau vẽ sau thân, tay trước vẽ trước thân) và nhún nhẹ thân áo
-    if is_locomotion and not joint_overrides and not ik_targets:
-        adj = dict(skel.angles)
-        if distance_px > 1.0:
-            stride_px = max(38.0, 88.0 * scale) if pose == "walking" else max(54.0, 122.0 * scale)
-            phase = (distance_px / stride_px) * math.pi
-        else:
-            hz = (1.95 if pose == "walking" else 2.75) * (speed_mult / 1.45)
-            phase = 2.0 * math.pi * hz * t
-        adj["torso"] = float(adj["torso"]) + 2.5 * math.sin(phase)
-        adj["head"] = float(adj["head"]) - 1.5 * math.sin(phase)
-        skel = solve_skeleton(
-            pose=pose,
-            t=t,
-            scale=scale,
-            cx=cx,
-            ground_y=ground_y,
-            dims=dims,
-            distance_px=distance_px,
-            scene_u=scene_u,
-            prev_pose=prev_pose,
-            pose_blend=pose_blend,
-            is_static=is_static,
-            is_sitting_override=is_sitting,
-            joint_overrides=adj,
-            walk_speed=speed_mult,
-            ik_targets=ik_targets,
-        )
-
-    render_facing = "right" if facing == "left" else facing
+    render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
 
     # 1. Bóng đổ dưới chân (co theo độ cao nhảy)
     sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
