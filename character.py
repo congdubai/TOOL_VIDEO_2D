@@ -1052,7 +1052,7 @@ def resolve_position_px(
             "right": (0.78 * frame_w, default_y * frame_h),
         }
         return mapping.get(pos, mapping["center"])
-    y_ratio = ground_y if ground_y is not None else float(pos[1])
+    y_ratio = float(pos[1]) if (isinstance(pos, (list, tuple)) and len(pos) >= 2 and pos[1] is not None) else default_y
     return (float(pos[0]) * frame_w, y_ratio * frame_h)
 
 

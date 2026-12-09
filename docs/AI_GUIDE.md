@@ -181,5 +181,15 @@ AI có thể tự thiết kế nhân vật mới hoàn toàn trong JSON (không 
 - Props dựng sẵn (`type: "vector_prop"`): `vector_sofa`, `vector_desk`, `vector_bed`, `vector_chair`, `vector_table` (tự tách lớp `rear` và `front` cho bàn/giường để che chân nhân vật tự nhiên).
 - Trên `characters[]`: dùng `interaction` (`"sit_on_chair"`, `"sit_on_sofa"`, `"sit_on_bed"`, `"lie_on_bed"`, `"stand_beside_table"`, `"hold_phone"`, `"hold_book"`, `"pick_up_object"`, `"put_down_object"`, `"open_door"`, `"walk_behind_object"`, `"walk_in_front_of_object"`) + `interact_with` để căn khớp vị trí, tỷ lệ và pose theo anchor.
 
-### 8.4. Demo V7 chuẩn Schema
-- Xem ví dụ hoàn chỉnh 3 cảnh (Phòng khách, Văn phòng, Đường phố) tại `demos/v7_pure_vector_demo.json` và schema tại `schema_v4.json`.
+### 8.4. Dynamic Depth Sorting & Multi-Layer Occlusion
+- Mặc định `depth_sorting: "auto"` sắp xếp thứ tự vẽ từng frame theo **tọa độ Y điểm tiếp xúc mặt đất (`ground_contact` / `foot_y`)** có ngưỡng trễ chống nhấp nháy (`4px`).
+- Các trường điều khiển bằng JSON trên `scene`, `objects[]`, `interactive_props[]`, `characters[]`:
+  - `depth_sorting`: `"auto"` | `"manual"`.
+  - `depth_anchor` / `ground_contact`: tọa độ điểm chạm sàn `[nx, ny]` hoặc số thực Y để sắp xếp chiều sâu (áp dụng cho cả `vector_prop`, `svg`, `prop`, `group`).
+  - `depth_layer`: `"background"` | `"midground"` | `"foreground"` (ép lớp cố định khi cần).
+  - `depth_override`: giá trị Y/độ sâu tùy chỉnh (hỗ trợ cả keyframe động trong `animations[]`).
+  - `debug_depth_overlay`: `true` | `false` (mặc định `false` — chỉ bật để kiểm tra anchor và thứ tự render).
+- Đồ vật nhiều lớp (`vector_sofa`, `vector_desk`, `vector_bed`, `vector_table`) tự tách lớp `rear` và `front`: khi nhân vật đi phía trước (`foot_y > sofa_y`) toàn bộ sofa nằm sau nhân vật; khi đi sau nằm sau sofa; khi `sit_on_sofa` nhân vật nằm giữa lớp lưng và tay vịn trước.
+
+### 8.5. Demo V7 chuẩn Schema
+- Xem ví dụ 3 cảnh Vector chuẩn tại `demos/v7_pure_vector_demo.json`, demo kiểm thử 9 trường hợp depth sorting tại `demos/v7_depth_sorting_demo.json`, và schema tại `schema_v4.json`.

@@ -1,0 +1,112 @@
+{
+  "schema_version": "7.0",
+  "title": "V7 Depth Sorting Demo",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 777,
+  "scenes": [
+    {
+      "id": "sc1_walk_in_front_of_sofa",
+      "start": 0.0,
+      "end": 4.0,
+      "render_mode": "vector_only",
+      "depth_sorting": "auto",
+      "background_color": "#e8e4dc",
+      "interactive_props": [
+        { "id": "sofa_1", "type": "vector_prop", "prop_kind": "vector_sofa", "x": 0.50, "y": 0.82, "width": 0.36, "height": 0.32 }
+      ],
+      "subtitle": "Case 1 & 3: Đi trước sofa & tay vịn (y=0.90 > sofa 0.82) — KHÔNG bị che",
+      "characters": [
+        { "id": "main_character", "position": [0.18, 0.90], "move_to": [0.82, 0.90], "facing": "right", "pose": "walking", "expression": "happy" }
+      ]
+    },
+    {
+      "id": "sc2_walk_behind_sofa",
+      "start": 4.0,
+      "end": 8.0,
+      "render_mode": "vector_only",
+      "depth_sorting": "auto",
+      "background_color": "#e8e4dc",
+      "interactive_props": [
+        { "id": "sofa_2", "type": "vector_prop", "prop_kind": "vector_sofa", "x": 0.50, "y": 0.86, "width": 0.36, "height": 0.32 }
+      ],
+      "subtitle": "Case 2: Đi sau sofa (y=0.77 < sofa 0.86) — Sofa che nhân vật",
+      "characters": [
+        { "id": "main_character", "position": [0.18, 0.77], "move_to": [0.82, 0.77], "facing": "right", "pose": "walking", "expression": "happy" }
+      ]
+    },
+    {
+      "id": "sc3_sit_and_leave_sofa",
+      "start": 8.0,
+      "end": 14.0,
+      "render_mode": "vector_only",
+      "depth_sorting": "auto",
+      "background_color": "#e8e4dc",
+      "interactive_props": [
+        { "id": "sofa_3", "type": "vector_prop", "prop_kind": "vector_sofa", "x": 0.50, "y": 0.84, "width": 0.36, "height": 0.32 }
+      ],
+      "subtitle": "Case 4 & 5: Đi tới sofa -> Ngồi giữa các lớp -> Đứng dậy rời đi phía trước",
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [0.22, 0.87],
+          "interact_with": "sofa_3",
+          "facing": "right",
+          "actions": [
+            { "t": 0.0, "pose": "walking", "expression": "happy" },
+            { "t": 2.0, "pose": "sitting", "expression": "happy", "transition": 0.35 },
+            { "t": 4.0, "pose": "walking", "expression": "happy", "transition": 0.35 }
+          ]
+        }
+      ],
+      "animations": [
+        { "target_id": "main_character", "property": "x", "keyframes": [{ "t": 0.0, "value": 0.22 }, { "t": 1.8, "value": 0.50 }, { "t": 4.0, "value": 0.50 }, { "t": 5.8, "value": 0.80 }] },
+        { "target_id": "main_character", "property": "y", "keyframes": [{ "t": 0.0, "value": 0.87 }, { "t": 1.8, "value": 0.81 }, { "t": 4.0, "value": 0.81 }, { "t": 4.6, "value": 0.90 }] }
+      ]
+    },
+    {
+      "id": "sc4_table_and_plant",
+      "start": 14.0,
+      "end": 18.0,
+      "render_mode": "vector_only",
+      "depth_sorting": "auto",
+      "background_color": "#e5e9f0",
+      "interactive_props": [
+        { "id": "tbl_4", "type": "vector_prop", "prop_kind": "vector_table", "x": 0.38, "y": 0.84, "width": 0.22, "height": 0.28 },
+        { "id": "plant_4", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.74, "y": 0.88, "width": 0.12, "height": 0.34 }
+      ],
+      "subtitle": "Case 6 & 7: Đi trước/sau bàn & Đi sau cây",
+      "characters": [
+        { "id": "main_character", "position": [0.18, 0.91], "move_to": [0.56, 0.91], "facing": "right", "pose": "walking" },
+        { "id": "npc_commuter", "position": [0.55, 0.78], "move_to": [0.88, 0.78], "facing": "right", "pose": "walking" }
+      ]
+    },
+    {
+      "id": "sc5_cross_and_svg",
+      "start": 18.0,
+      "end": 22.0,
+      "render_mode": "vector_only",
+      "depth_sorting": "auto",
+      "background_color": "#e5e9f0",
+      "objects": [
+        {
+          "id": "custom_pillar_svg",
+          "type": "svg",
+          "x": 0.52,
+          "y": 0.86,
+          "width": 0.07,
+          "height": 0.30,
+          "pivot": [0.5, 1.0],
+          "depth_anchor": [0.5, 1.0],
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 220' width='90' height='220'><rect x='10' y='10' width='70' height='200' rx='10' fill='#94a3b8' stroke='#14161c' stroke-width='5'/></svg>"
+        }
+      ],
+      "subtitle": "Case 8 & 9: Hai nhân vật đi ngang qua nhau & đi qua custom SVG object",
+      "characters": [
+        { "id": "main_character", "position": [0.20, 0.90], "move_to": [0.80, 0.90], "facing": "right", "pose": "walking" },
+        { "id": "npc_student", "position": [0.80, 0.81], "move_to": [0.20, 0.81], "facing": "left", "pose": "walking" }
+      ]
+    }
+  ]
+}
+

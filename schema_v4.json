@@ -11,7 +11,8 @@
     "vector_chair",
     "vector_table",
     "vector_sofa",
-    "vector_desk"
+    "vector_desk",
+    "vector_plant"
   ],
   "supported_interactions": [
     "sit_on_chair",
@@ -115,7 +116,9 @@
     "r_foot_target",
     "hand_gesture",
     "l_hand_gesture",
-    "r_hand_gesture"
+    "r_hand_gesture",
+    "depth_override",
+    "z_index"
   ],
   "supported_easings": [
     "linear",

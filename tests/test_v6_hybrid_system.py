@@ -133,6 +133,44 @@ class TestV7PureVectorSystem(unittest.TestCase):
         r_lib = client.get("/api/v6/library")
         self.assertEqual(r_lib.status_code, 200)
 
+    def test_dynamic_depth_sorting_anti_flicker_and_sofa_occlusion(self) -> None:
+        from v7.depth_sort import DepthEntity, sort_depth_entities
+        from v4.scene_graph import render_v4_scene_frame
+        # 1. Đi trước sofa (char_y=650 > sofa_y=600) -> char sau rear & front
+        rear = DepthEntity("obj:sofa__rear", "object", 598.0, "auto", 20, 0, None)
+        front = DepthEntity("obj:sofa__front", "object", 600.0, "auto", 115, 1, None)
+        char_front = DepthEntity("char:hero", "character", 650.0, "auto", 50, 2, None)
+        res_front = [e.entity_id for e in sort_depth_entities([rear, front, char_front])]
+        self.assertEqual(res_front, ["obj:sofa__rear", "obj:sofa__front", "char:hero"])
+
+        # 2. Đi sau sofa (char_y=540 < sofa_y=598) -> char trước rear & front
+        char_back = DepthEntity("char:hero", "character", 540.0, "auto", 50, 2, None)
+        res_back = [e.entity_id for e in sort_depth_entities([rear, front, char_back])]
+        self.assertEqual(res_back, ["char:hero", "obj:sofa__rear", "obj:sofa__front"])
+
+        # 3. Ngồi sofa (char_y=599) -> char nằm giữa rear (598) và front (600)
+        char_sit = DepthEntity("char:hero", "character", 599.0, "auto", 50, 2, None)
+        res_sit = [e.entity_id for e in sort_depth_entities([rear, front, char_sit])]
+        self.assertEqual(res_sit, ["obj:sofa__rear", "char:hero", "obj:sofa__front"])
+
+        # 4. Anti-flicker hysteresis trong ngưỡng 4px
+        a = DepthEntity("char:a", "character", 601.0, "auto", 50, 0, None)
+        b = DepthEntity("char:b", "character", 600.0, "auto", 50, 1, None)
+        prev = {"char:a": 0, "char:b": 1}
+        res_hyst = [e.entity_id for e in sort_depth_entities([a, b], prev_rank_map=prev, hysteresis_px=4.0)]
+        self.assertEqual(res_hyst, ["char:a", "char:b"])
+
+        # 5. Validate v7_depth_sorting_demo.json và kiểm tra debug_depth_overlay
+        demo_doc = json.loads((config.BASE_DIR / "demos" / "v7_depth_sorting_demo.json").read_text(encoding="utf-8"))
+        rep = validate_v4_document(demo_doc)
+        self.assertTrue(rep.ok, rep.summary_text())
+        import numpy as np
+        rng = np.random.default_rng(1)
+        f_clean = render_v4_scene_frame(demo_doc, demo_doc["scenes"][0], None, 640, 360, 1.5, 1.5, 0.375, rng)
+        doc_dbg = {**demo_doc, "debug_depth_overlay": True}
+        f_dbg = render_v4_scene_frame(doc_dbg, doc_dbg["scenes"][0], None, 640, 360, 1.5, 1.5, 0.375, rng)
+        self.assertFalse(np.array_equal(f_clean, f_dbg))
+
 
 if __name__ == "__main__":
     unittest.main()

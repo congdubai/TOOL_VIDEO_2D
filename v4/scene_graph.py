@@ -271,9 +271,9 @@ def compile_v4_scene(
     assets = v4_doc.get("assets", {})
     raw_objs: list[dict[str, Any]] = []
     for o in scene.get("objects", []):
-        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk") and not o.get("part"):
+        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not o.get("part"):
             raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
-            raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
+            raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
         else:
             raw_objs.append(o)
     for pkey in ("ai_props", "interactive_props"):
@@ -281,9 +281,9 @@ def compile_v4_scene(
             for pr in scene[pkey]:
                 if isinstance(pr, dict):
                     ptype = pr.get("type", "vector_prop" if pr.get("prop_kind") else "ai_prop")
-                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk") and not pr.get("part"):
+                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not pr.get("part"):
                         raw_objs.append({**pr, "type": "vector_prop", "part": "rear", "z_index": int(pr.get("z_index", 20))})
-                        raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "z_index": max(115, int(pr.get("z_index", 20)) + 95)})
+                        raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(pr.get("z_index", 20)) + 95)})
                         continue
                     p_copy = {**pr, "type": ptype}
                     p_copy.setdefault("z_index", 20)
@@ -309,6 +309,8 @@ def compile_v4_scene(
                 animated_ids.add(oid)
                 changed = True
 
+    scene_depth_mode = str(scene.get("depth_sorting", "auto")).lower()
+
     def _is_dynamic_obj(o: dict[str, Any]) -> bool:
         oid = str(o.get("id", ""))
         otype = str(o.get("type", "")).lower()
@@ -318,6 +320,12 @@ def compile_v4_scene(
             return True
         if o.get("parent") and str(o.get("parent")) in animated_ids:
             return True
+        # V7 Dynamic Depth Sorting: đưa các đồ vật tương tác/SVG/prop vào pipeline sắp xếp chiều sâu động
+        d_layer = str(o.get("depth_layer", "")).lower()
+        o_ds = str(o.get("depth_sorting", scene_depth_mode)).lower()
+        if d_layer not in ("background", "foreground") and o_ds == "auto":
+            if otype in ("vector_prop", "ai_prop", "image_layer", "prop", "svg", "group") or o.get("depth_anchor") is not None or o.get("ground_contact") is not None or o.get("depth_override") is not None:
+                return True
         return False
 
     static_under_objs: list[dict[str, Any]] = []
@@ -460,6 +468,7 @@ def render_v4_scene_frame(
     char_anchors: dict[str, dict[str, tuple[float, float]]] = {}
     char_world_centers: dict[str, tuple[float, float]] = {}
     char_patches: list[tuple[Image.Image, tuple[float, float]]] = []
+    char_depth_meta: list[dict[str, Any]] = []
 
     scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
@@ -605,6 +614,7 @@ def render_v4_scene_frame(
         l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
         r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
 
+        is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating"))
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -619,7 +629,7 @@ def render_v4_scene_frame(
             pose_blend=pose_blend,
             speaking=bool(ch.get("speaking", False)),
             hold=ch.get("hold") or interaction_res.get("hold"),
-            is_sitting=bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating")),
+            is_sitting=is_sitting_char,
             idle_config=ch.get("idle_config"),
             joint_overrides=merged_joints or None,
             shirt_color_override=ch.get("shirt_color"),
@@ -635,26 +645,72 @@ def render_v4_scene_frame(
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))
         char_patches.append((char_rgba, (fx, fy)))
+        # Tính depth_y theo điểm tiếp xúc mặt đất (hoặc chiều sâu prop khi ngồi/tương tác)
+        ch_depth_y = float(ov.get("depth_override", ch.get("depth_override", fy)))
+        if abs(ch_depth_y) <= 1.5 and ("depth_override" in ov or "depth_override" in ch):
+            ch_depth_y *= out_h
+        elif is_sitting_char and ch.get("interact_with"):
+            t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
+            if t_prop:
+                ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) - 5.0
+        elif ch.get("interaction") == "walk_behind_object" and ch.get("interact_with"):
+            t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
+            if t_prop:
+                ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) - 10.0
+        elif ch.get("interaction") == "walk_in_front_of_object" and ch.get("interact_with"):
+            t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
+            if t_prop:
+                ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) + 10.0
+        char_depth_meta.append({
+            "id": key_id,
+            "rgba": char_rgba,
+            "foot_xy": (fx, fy),
+            "depth_y": ch_depth_y,
+            "depth_mode": str(ov.get("depth_layer", ch.get("depth_layer", "auto"))).lower(),
+            "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))),
+            "is_sitting": is_sitting_char,
+        })
 
+    from v7.depth_sort import DepthEntity, draw_depth_debug_overlay, resolve_object_depth_y, sort_depth_entities
     dyn_all = compiled.dynamic_under_objs + compiled.dynamic_over_objs
     world_map: dict[str, dict[str, Any]] = {}
-    dyn_under_patch: Image.Image | None = None
-    dyn_over_patch: Image.Image | None = None
-
+    sorted_dyn: list[tuple[dict[str, Any], dict[str, Any]]] = []
     if dyn_all:
         sorted_dyn, world_map = compute_world_transforms(dyn_all, anim_state, char_anchors, out_w, out_h, local_t)
-        under_items = [(o, tf) for o, tf in sorted_dyn if int(o.get("z_index", 0)) < 100]
-        over_items = [(o, tf) for o, tf in sorted_dyn if int(o.get("z_index", 0)) >= 100]
-        if under_items:
-            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-            for o, tf in under_items:
-                p = draw_v4_object(p, o, tf, out_w, out_h, palette, st)
-            dyn_under_patch = p
-        if over_items:
-            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-            for o, tf in over_items:
-                p = draw_v4_object(p, o, tf, out_w, out_h, palette, st)
-            dyn_over_patch = p
+
+    depth_entities: list[DepthEntity] = []
+    for idx_c, cm in enumerate(char_depth_meta):
+        depth_entities.append(DepthEntity(
+            entity_id=f"char:{cm['id']}",
+            kind="character",
+            depth_y=cm["depth_y"],
+            depth_mode=cm["depth_mode"] if cm["depth_mode"] in ("background", "foreground", "manual") else "auto",
+            z_index=cm["z_index"],
+            stable_order=idx_c,
+            payload=cm,
+            ground_xy=cm["foot_xy"],
+        ))
+    for idx_o, (o, tf) in enumerate(sorted_dyn):
+        oid = str(o.get("id", f"obj_{idx_o}"))
+        d_layer = str(o.get("depth_layer", "")).lower()
+        d_sort = str(o.get("depth_sorting", scene.get("depth_sorting", "auto"))).lower()
+        d_mode = d_layer if d_layer in ("background", "foreground") else ("manual" if d_sort == "manual" else "auto")
+        dy = resolve_object_depth_y(o, tf, out_w, out_h)
+        if o.get("part") == "rear":
+            dy -= 10.0
+        gx = float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0)
+        depth_entities.append(DepthEntity(
+            entity_id=f"obj:{oid}",
+            kind="object",
+            depth_y=dy,
+            depth_mode=d_mode,
+            z_index=int(o.get("z_index", 20)),
+            stable_order=1000 + idx_o,
+            payload=(o, tf),
+            ground_xy=(gx, dy),
+        ))
+    ordered_entities = sort_depth_entities(depth_entities, prev_rank_map=scene.get("_v7_prev_depth_ranks"))
+    scene["_v7_prev_depth_ranks"] = {e.entity_id: r for r, e in enumerate(ordered_entities)}
 
     sub_settings = v4_doc.get("subtitle_settings", {})
     sub_text = scene.get("subtitle")
@@ -689,16 +745,37 @@ def render_v4_scene_frame(
         bg_tint_rgb = (float(arr_sm[:, :, 0].mean()), float(arr_sm[:, :, 1].mean()), float(arr_sm[:, :, 2].mean()))
         bg_tint_str = 0.08
 
-    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available():
+    tpl_ground_y = ground_y_norm * out_h
+    show_debug_depth = bool(v4_doc.get("debug_depth_overlay", scene.get("debug_depth_overlay", False)))
+
+    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth:
         dst_rgb = compiled.static_under_gpu.clone()
-        for char_rgba, foot_xy in char_patches:
-            dst_rgb = gpu_compositor.paste_character_gpu(dst_rgb, char_rgba, foot_xy, bg_tint_rgb, bg_tint_str)
-        if dyn_under_patch is not None:
-            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, dyn_under_patch)
-        if compiled.static_over_gpu is not None:
+        static_over_drawn = compiled.static_over_gpu is None
+        pending_objs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+
+        def _flush_gpu_objs() -> None:
+            nonlocal dst_rgb
+            if not pending_objs:
+                return
+            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+            for o_it, tf_it in pending_objs:
+                p = draw_v4_object(p, o_it, tf_it, out_w, out_h, palette, st)
+            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, p)
+            pending_objs.clear()
+
+        for ent in ordered_entities:
+            if not static_over_drawn and (ent.depth_mode == "foreground" or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y > tpl_ground_y + 4.0)):
+                _flush_gpu_objs()
+                dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, compiled.static_over_gpu)
+                static_over_drawn = True
+            if ent.kind == "object":
+                pending_objs.append(ent.payload)
+            else:
+                _flush_gpu_objs()
+                dst_rgb = gpu_compositor.paste_character_gpu(dst_rgb, ent.payload["rgba"], ent.payload["foot_xy"], bg_tint_rgb, bg_tint_str)
+        _flush_gpu_objs()
+        if not static_over_drawn and compiled.static_over_gpu is not None:
             dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, compiled.static_over_gpu)
-        if dyn_over_patch is not None:
-            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, dyn_over_patch)
         if cam_box is not None:
             dst_rgb = gpu_compositor.crop_resize_rgb_gpu(dst_rgb, cam_box, out_w, out_h)
 
@@ -718,17 +795,25 @@ def render_v4_scene_frame(
         )
 
     canvas_rgba = compiled.static_under_rgba.copy()
-    for char_rgba, foot_xy in char_patches:
-        ax, ay = char_rgba.info.get("anchor", (char_rgba.width // 2, int(char_rgba.height * 0.88)))
-        px = int(round(foot_xy[0] - ax))
-        py = int(round(foot_xy[1] - ay))
-        canvas_rgba.alpha_composite(char_rgba, dest=(px, py))
-    if dyn_under_patch is not None:
-        canvas_rgba = Image.alpha_composite(canvas_rgba, dyn_under_patch)
-    if compiled.static_over_rgba is not None:
+    static_over_drawn_cpu = compiled.static_over_rgba is None
+    for ent in ordered_entities:
+        if not static_over_drawn_cpu and (ent.depth_mode == "foreground" or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y > tpl_ground_y + 4.0)):
+            canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
+            static_over_drawn_cpu = True
+        if ent.kind == "object":
+            o_it, tf_it = ent.payload
+            canvas_rgba = draw_v4_object(canvas_rgba, o_it, tf_it, out_w, out_h, palette, st)
+        else:
+            char_rgba = ent.payload["rgba"]
+            foot_xy = ent.payload["foot_xy"]
+            ax, ay = char_rgba.info.get("anchor", (char_rgba.width // 2, int(char_rgba.height * 0.88)))
+            px = int(round(foot_xy[0] - ax))
+            py = int(round(foot_xy[1] - ay))
+            canvas_rgba.alpha_composite(char_rgba, dest=(px, py))
+    if not static_over_drawn_cpu and compiled.static_over_rgba is not None:
         canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
-    if dyn_over_patch is not None:
-        canvas_rgba = Image.alpha_composite(canvas_rgba, dyn_over_patch)
+    if show_debug_depth:
+        canvas_rgba = draw_depth_debug_overlay(canvas_rgba, ordered_entities)
 
     cam_img = canvas_rgba.convert("RGB")
     if cam_box is not None:

@@ -24,6 +24,7 @@ SUPPORTED_ANIM_PROPS: tuple[str, ...] = (
     "head", "torso", "l_arm", "r_arm", "l_elbow", "r_elbow", "l_leg", "r_leg", "l_knee", "r_knee",
     "l_hand_target", "r_hand_target", "l_foot_target", "r_foot_target",
     "hand_gesture", "l_hand_gesture", "r_hand_gesture",
+    "depth_override", "z_index",
 )
 
 

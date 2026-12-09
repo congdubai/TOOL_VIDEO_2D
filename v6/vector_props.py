@@ -46,6 +46,12 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "surface_anchor": [0.50, 0.34],
         "ground_contact": [0.50, 0.96],
     },
+    "vector_plant": {
+        "width": 140,
+        "height": 240,
+        "pivot": [0.5, 1.0],
+        "ground_contact": [0.50, 0.96],
+    },
 }
 
 
@@ -210,42 +216,70 @@ def render_vector_prop(
         sofa_light = (0.87, 0.49, 0.40)
         sofa_dark = (0.62, 0.28, 0.22)
         pillow_c = (0.94, 0.78, 0.42)
-        # Bóng đổ tiếp xúc sàn
+        if part in ("full", "rear"):
+            # Bóng đổ tiếp xúc sàn
+            ctx.save()
+            ctx.translate(220, 220)
+            ctx.scale(206, 12)
+            ctx.arc(0, 0, 1.0, 0, 6.2832)
+            ctx.restore()
+            ctx.set_source_rgba(0.06, 0.07, 0.10, 0.28)
+            ctx.fill()
+            # Chân gỗ + tựa lưng có đường may + tay vịn sau + đệm ngồi + gối tựa
+            for lx in (38, 382):
+                _rounded_rect(ctx, lx, 184, 20, 34, 5)
+                _fill_and_outline(ctx, wood_dark, 3.6)
+            _rounded_rect(ctx, 26, 36, 388, 118, 22)
+            _fill_and_outline(ctx, sofa_base, 4.0)
+            for sx in (155, 285):
+                ctx.move_to(sx, 48)
+                ctx.line_to(sx, 128)
+                ctx.set_source_rgba(0.10, 0.11, 0.14, 0.35)
+                ctx.set_line_width(2.4)
+                ctx.stroke()
+            # Tay vịn phía sau (bên trái)
+            _rounded_rect(ctx, 12, 86, 46, 98, 16)
+            _fill_and_outline(ctx, sofa_base, 3.8)
+            # Hai đệm ngồi
+            for cx0 in (46, 224):
+                _rounded_rect(ctx, cx0, 116, 170, 42, 12)
+                _fill_and_outline(ctx, sofa_light, 3.6)
+            # Hai gối trang trí
+            _rounded_rect(ctx, 56, 78, 56, 48, 12)
+            _fill_and_outline(ctx, pillow_c, 3.2)
+            _rounded_rect(ctx, 328, 78, 56, 48, 12)
+            _fill_and_outline(ctx, (0.45, 0.67, 0.80), 3.2)
+        if part in ("full", "front"):
+            # Phần mặt trước đáy sofa + tay vịn phía trước (che hông khi ngồi, không che người đi trước)
+            _rounded_rect(ctx, 20, 152, 400, 38, 10)
+            _fill_and_outline(ctx, sofa_dark, 3.8)
+            _rounded_rect(ctx, 382, 86, 46, 98, 16)
+            _fill_and_outline(ctx, sofa_base, 3.8)
+
+    elif prop_kind == "vector_plant":
+        # Bóng đổ tiếp xúc sàn + chậu gốm + thân & tán lá phân lớp
         ctx.save()
-        ctx.translate(220, 220)
-        ctx.scale(206, 12)
+        ctx.translate(70, 230)
+        ctx.scale(50, 9)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
-        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.28)
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.26)
         ctx.fill()
-        # Chân gỗ
-        for lx in (38, 382):
-            _rounded_rect(ctx, lx, 184, 20, 34, 5)
-            _fill_and_outline(ctx, wood_dark, 3.6)
-        # Tựa lưng có đường may + khung đáy
-        _rounded_rect(ctx, 26, 36, 388, 118, 22)
-        _fill_and_outline(ctx, sofa_base, 4.0)
-        for sx in (155, 285):
-            ctx.move_to(sx, 48)
-            ctx.line_to(sx, 128)
-            ctx.set_source_rgba(0.10, 0.11, 0.14, 0.35)
-            ctx.set_line_width(2.4)
-            ctx.stroke()
-        _rounded_rect(ctx, 20, 152, 400, 38, 10)
-        _fill_and_outline(ctx, sofa_dark, 3.8)
-        # Hai đệm ngồi + highlight
-        for cx0 in (46, 224):
-            _rounded_rect(ctx, cx0, 116, 170, 42, 12)
-            _fill_and_outline(ctx, sofa_light, 3.6)
-        # Hai gối trang trí
-        _rounded_rect(ctx, 56, 78, 56, 48, 12)
-        _fill_and_outline(ctx, pillow_c, 3.2)
-        _rounded_rect(ctx, 328, 78, 56, 48, 12)
-        _fill_and_outline(ctx, (0.45, 0.67, 0.80), 3.2)
-        # Hai tay vịn bo tròn
-        for ax in (12, 382):
-            _rounded_rect(ctx, ax, 86, 46, 98, 16)
-            _fill_and_outline(ctx, sofa_base, 3.8)
+        _rounded_rect(ctx, 38, 166, 64, 62, 10)
+        _fill_and_outline(ctx, (0.78, 0.45, 0.28), 3.6)
+        _rounded_rect(ctx, 32, 158, 76, 14, 6)
+        _fill_and_outline(ctx, (0.86, 0.54, 0.36), 3.4)
+        for lx, ly, rx, ry, col in (
+            (46, 106, 28, 54, (0.30, 0.56, 0.34)),
+            (94, 108, 28, 52, (0.34, 0.60, 0.38)),
+            (70, 74, 34, 62, (0.42, 0.70, 0.44)),
+        ):
+            ctx.save()
+            ctx.translate(lx, ly)
+            ctx.scale(rx, ry)
+            ctx.arc(0, 0, 1.0, 0, 6.2832)
+            ctx.restore()
+            _fill_and_outline(ctx, col, 3.4)
 
     elif prop_kind == "vector_desk":
         if part in ("full", "rear"):
