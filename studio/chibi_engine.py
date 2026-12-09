@@ -408,8 +408,26 @@ class ChibiEngine(AnimationEngine):
                 st["rotation"] *= (1.0 - eu)
             elif action == "bow" and active:
                 st["rotation"] += 16.0 * math.sin(math.pi * u)
-            elif action == "talk" and active:
-                st["is_talking"] = True
+            elif action in ("talk", "laugh", "cry") and active:
+                if action == "talk":
+                    st["is_talking"] = True
+                else:
+                    st["emotion"] = action
+                    if action == "laugh":
+                        st["dy"] -= abs(math.sin(2.0 * math.pi * 3.5 * (local_t - t0))) * 0.012
+                    else:
+                        st["dx"] += math.sin(2.0 * math.pi * 8.0 * (local_t - t0)) * 0.004
+            elif action in ("angry", "shocked", "confused") and active:
+                st["emotion"] = action
+                if action == "angry":
+                    st["dx"] += math.sin(2.0 * math.pi * 12.0 * (local_t - t0)) * 0.005
+                elif action == "shocked":
+                    st["dy"] -= math.sin(math.pi * min(1.0, u * 2.0)) * 0.028
+                elif action == "confused":
+                    st["layer_overrides"].setdefault("head", {})["rotation"] = 10.0 * math.sin(math.pi * u)
+            elif action == "sleep" and active:
+                st["emotion"] = "sleepy"
+                st["scale_y"] *= 1.0 + 0.018 * math.sin(2.0 * math.pi * 0.4 * local_t)
             elif action == "blink" and active:
                 st["is_blinking"] = True
             elif action in ("nod", "head_tilt") and active:
@@ -432,7 +450,7 @@ class ChibiEngine(AnimationEngine):
                     elif action in ("give_item", "receive_item"):
                         hov["y"] = float(hov.get("y", 0.0)) - 16.0 * eu
                         hov["x"] = float(hov.get("x", 0.0)) + (12.0 if hand_name == "right_hand" else -12.0) * eu
-            elif action == "hand_hide" and active:
+            elif action in ("hand_hide", "drop_item") and active:
                 raw_hand = str(ev.get("hand", "both")).lower()
                 hlist = ["left_hand", "right_hand"] if raw_hand in ("both", "all") else [("left_hand" if raw_hand.startswith("l") else "right_hand")]
                 for hand_name in hlist:
@@ -454,8 +472,15 @@ class ChibiEngine(AnimationEngine):
                 st["opacity"] *= (1.0 - eu)
             elif action == "appear":
                 st["opacity"] *= eu
-            elif action == "float" and active:
+            elif action in ("float", "magic", "magic_cast") and active:
                 st["dy"] += math.sin(2.0 * math.pi * 0.9 * (local_t - t0)) * 0.025
+            elif action == "teleport":
+                if u < 0.45:
+                    st["opacity"] *= max(0.0, 1.0 - u / 0.45)
+                else:
+                    if "to" in ev:
+                        st["x"], st["y"] = float(ev["to"][0]), float(ev["to"][1])
+                    st["opacity"] *= min(1.0, (u - 0.45) / 0.45)
             elif action == "keyframe":
                 prop = str(ev.get("property", ""))
                 kfs = ev.get("keyframes", [])

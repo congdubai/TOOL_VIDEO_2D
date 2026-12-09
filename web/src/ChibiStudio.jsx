@@ -1,523 +1,430 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { CloudSettingsPanel } from './CloudAssetLibrary'
+import React, { useEffect, useMemo, useState } from 'react'
 
-const ASSET_CATS = ['characters', 'backgrounds', 'props', 'effects', 'audio', 'fonts']
-const EMOTIONS = ['normal', 'happy', 'smile', 'laugh', 'sad', 'cry', 'angry', 'shocked', 'thinking', 'sleepy']
-const TRACKS = ['Scene', 'Background', 'Character', 'Layer', 'Prop', 'Effects', 'Audio', 'Text', 'Camera']
+const CHIBI_TABS = [
+  { id: 'scene_studio', label: '🎬 Scene Studio' },
+  { id: 'char_builder', label: '🧩 Character Builder' },
+  { id: 'anim_lib', label: '🎞️ Animation Library' },
+  { id: 'json_editor', label: '📝 JSON Editor' },
+]
 
-export default function ChibiStudio({
-  apiJson,
-  notify,
-  chibiProject,
-  setChibiProject,
-  studioTab,
-}) {
-  const [assets, setAssets] = useState([])
-  const [activeCat, setActiveCat] = useState('characters')
-  const [searchQ, setSearchQ] = useState('')
+const CHIBI_V2_ACTIONS = [
+  { id: 'idle', desc: 'Thở nhẹ tự nhiên tại chỗ' },
+  { id: 'walk', desc: 'Tịnh tiến toàn thân + nhún nhẹ (không vung tay chân)' },
+  { id: 'run', desc: 'Di chuyển nhanh + nhún nhịp cao' },
+  { id: 'talk', desc: 'Mở/khép miệng theo nhịp nói' },
+  { id: 'blink', desc: 'Chớp mắt tự động' },
+  { id: 'laugh', desc: 'Cười vui + nhún nhẹ' },
+  { id: 'cry', desc: 'Khóc + rung nhẹ' },
+  { id: 'angry', desc: 'Giận dữ + rung nhẹ' },
+  { id: 'shocked', desc: 'Giật mình + nảy nhẹ' },
+  { id: 'confused', desc: 'Nghiêng đầu thắc mắc' },
+  { id: 'bow', desc: 'Cúi chào mượt' },
+  { id: 'sleep', desc: 'Ngủ + thở chậm' },
+  { id: 'jump', desc: 'Nhảy lên theo quỹ đạo parabol' },
+  { id: 'fall', desc: 'Ngã nghiêng' },
+  { id: 'hold_item', desc: 'Hiện bàn tay tròn + cầm đạo cụ' },
+  { id: 'give_item', desc: 'Hiện bàn tay + đưa đạo cụ' },
+  { id: 'receive_item', desc: 'Hiện bàn tay + nhận đạo cụ' },
+  { id: 'drop_item', desc: 'Thả đạo cụ + tự ẩn bàn tay' },
+  { id: 'magic', desc: 'Phép thuật / lơ lửng' },
+  { id: 'teleport', desc: 'Dịch chuyển tức thời mượt (fade out/in)' },
+]
+
+export default function ChibiStudio({ apiJson, notify, chibiProject, setChibiProject }) {
+  const [chibiTab, setChibiTab] = useState('scene_studio')
   const [selectedSceneIdx, setSelectedSceneIdx] = useState(0)
-  const [selectedCharIdx, setSelectedCharIdx] = useState(0)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [previewFps, setPreviewFps] = useState(15)
-  const [zoomPct, setZoomPct] = useState(100)
-  const [showSafeArea, setShowSafeArea] = useState(false)
+  const [timelineOpen, setTimelineOpen] = useState(false)
   const [previewImgUrl, setPreviewImgUrl] = useState('')
+  const [sceneThumbs, setSceneThumbs] = useState({})
   const [videoUrl, setVideoUrl] = useState('')
   const [renderJob, setRenderJob] = useState(null)
   const [valReport, setValReport] = useState(null)
-  const [leftOpen, setLeftOpen] = useState(true)
-  const [rightOpen, setRightOpen] = useState(true)
-  const [bottomOpen, setBottomOpen] = useState(true)
-  const [projectsList, setProjectsList] = useState([])
-  const [projectName, setProjectName] = useState('chibi_story')
+  const [jsonDraft, setJsonDraft] = useState('')
 
-  // Character Setup Editor state
-  const [setupOpen, setSetupOpen] = useState(false)
-  const [charManifest, setCharManifest] = useState({
-    id: 'chibi_hero',
-    name: 'Chibi Hero',
-    type: 'layered',
-    canvas_width: 360,
-    canvas_height: 440,
-    layers: [
-      { name: 'body', sprite: '', x: 0, y: 60, z_index: 5, parent: null, anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'head', sprite: '', x: 0, y: -40, z_index: 10, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'eyes', sprite: '', x: 0, y: -5, z_index: 12, parent: 'head', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'mouth', sprite: '', x: 0, y: 26, z_index: 13, parent: 'head', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1 },
-      { name: 'left_hand', sprite: '', x: -55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1, visible: false },
-      { name: 'right_hand', sprite: '', x: 55, y: 55, z_index: 14, parent: 'body', anchor_x: 0.5, anchor_y: 0.5, rotation: 0, scale: 1, visible: false },
-    ],
-    expressions: {},
-  })
-  const [activeLayerIdx, setActiveLayerIdx] = useState(0)
-  const dragRef = useRef(null)
-  const previewContainerRef = useRef(null)
+  // Character Package Manager state
+  const [packages, setPackages] = useState([])
+  const [openPkg, setOpenPkg] = useState(null)
+  const [newPkgId, setNewPkgId] = useState('chibi_hero')
 
-  const refreshAssets = async () => {
+  // Smart Sprite Sheet Slicer state
+  const [slicerMode, setSlicerMode] = useState('auto')
+  const [slicerPadding, setSlicerPadding] = useState(6)
+  const [slicerRows, setSlicerRows] = useState(2)
+  const [slicerCols, setSlicerCols] = useState(4)
+  const [slicerMaxDim, setSlicerMaxDim] = useState(320)
+  const [slicerData, setSlicerData] = useState(null)
+
+  const refreshPackages = async () => {
     try {
-      const data = await apiJson(`/api/assets?category=${activeCat}&q=${encodeURIComponent(searchQ)}`)
-      setAssets(data.assets || [])
-    } catch {
-      // ignore
-    }
-  }
-
-  const refreshProjects = async () => {
-    try {
-      const data = await apiJson('/api/projects')
-      setProjectsList(data.projects || [])
+      const res = await apiJson('/api/chibi/packages')
+      setPackages(res.packages || [])
     } catch {
       // ignore
     }
   }
 
   useEffect(() => {
-    refreshAssets()
-  }, [activeCat, searchQ])
+    refreshPackages()
+  }, [])
 
   useEffect(() => {
-    if (studioTab === 'project') refreshProjects()
-  }, [studioTab])
-
-  const totalDuration = useMemo(() => {
-    return (chibiProject.scenes || []).reduce((acc, sc) => acc + Number(sc.duration || 5), 0)
+    setJsonDraft(JSON.stringify(chibiProject, null, 2))
   }, [chibiProject])
 
-  const fetchFramePreview = async (tSec) => {
-    try {
-      const res = await apiJson('/api/frame-preview', {
-        method: 'POST',
-        body: JSON.stringify({ timeline: chibiProject, time_sec: tSec, width: 960, height: 540 }),
-      })
-      setPreviewImgUrl(res.image_url)
-    } catch (err) {
-      notify('error', 'Lỗi Preview Frame', err.message)
-    }
-  }
-
-  // Play loop theo thời gian thực (previewFps không làm đổi tốc độ animation)
-  useEffect(() => {
-    if (!isPlaying) return
-    const step = 1 / previewFps
-    const id = setInterval(() => {
-      setCurrentTime((prev) => {
-        const next = prev + step
-        if (next >= totalDuration) {
-          setIsPlaying(false)
-          return 0
-        }
-        fetchFramePreview(next)
-        return next
-      })
-    }, Math.round(1000 / previewFps))
-    return () => clearInterval(id)
-  }, [isPlaying, previewFps, totalDuration, chibiProject])
-
-  // Render job polling
   useEffect(() => {
     if (!renderJob || renderJob.status !== 'running') return
     const timer = setInterval(async () => {
-      const st = await apiJson(`/api/render/${renderJob.job_id}`)
-      setRenderJob(st)
-      if (st.status === 'done') {
-        setVideoUrl(st.video_url)
-        notify('success', 'Xuất Video Chibi thành công', 'Video MP4 đã sẵn sàng.')
-        clearInterval(timer)
-      } else if (st.status === 'error') {
-        notify('error', 'Render thất bại', st.error)
+      try {
+        const st = await apiJson(`/api/render/${renderJob.job_id}`)
+        setRenderJob(st)
+        if (st.status === 'done') {
+          setVideoUrl(st.video_url || '')
+          notify?.('success', 'Render Chibi MP4 thành công')
+          clearInterval(timer)
+        } else if (st.status === 'error') {
+          notify?.('error', 'Lỗi render Chibi', st.error)
+          clearInterval(timer)
+        }
+      } catch {
         clearInterval(timer)
       }
     }, 1000)
     return () => clearInterval(timer)
   }, [renderJob])
 
-  const handleUploadFiles = async (files) => {
-    for (const f of Array.from(files || [])) {
-      const buf = await f.arrayBuffer()
-      await fetch(`/api/assets/upload?filename=${encodeURIComponent(f.name)}&category=${activeCat}`, {
-        method: 'POST',
-        body: buf,
-      })
-    }
-    notify('success', 'Đã import tài nguyên', `${files.length} file vào nhóm ${activeCat}`)
-    refreshAssets()
-  }
+  const scenes = chibiProject?.scenes || []
+  const totalDuration = useMemo(() => scenes.reduce((acc, s) => acc + Number(s.duration || 5), 0), [scenes])
 
   const handleValidate = async () => {
-    const rep = await apiJson('/api/validate', { method: 'POST', body: JSON.stringify({ timeline: chibiProject }) })
-    setValReport(rep)
-    notify(rep.ok ? 'success' : 'error', rep.ok ? 'JSON Hợp lệ' : 'JSON Có lỗi', `${rep.error_count} lỗi, ${rep.warning_count} cảnh báo`)
+    const res = await apiJson('/api/validate', { method: 'POST', body: JSON.stringify({ project: chibiProject }) })
+    setValReport(res)
+    notify?.(res.ok ? 'success' : 'warning', res.ok ? 'JSON Chibi hợp lệ' : `Có ${res.errors?.length || 0} lỗi`, '')
+  }
+
+  const handlePreviewScene = async (idx = selectedSceneIdx) => {
+    const tOffset = scenes.slice(0, idx).reduce((acc, s) => acc + Number(s.duration || 5), 0) + 0.5
+    const res = await apiJson('/api/frame-preview', { method: 'POST', body: JSON.stringify({ project: chibiProject, time: tOffset, width: 960, height: 540 }) })
+    setPreviewImgUrl(res.image_url)
+    setSceneThumbs((prev) => ({ ...prev, [idx]: res.image_url }))
+  }
+
+  const handleRenderMp4 = async (onlyScene = null) => {
+    const payload = onlyScene !== null
+      ? { project: { ...chibiProject, scenes: [scenes[onlyScene]] } }
+      : { project: chibiProject }
+    const res = await apiJson('/api/render-video', { method: 'POST', body: JSON.stringify(payload) })
+    setRenderJob({ job_id: res.job_id, status: 'running', rendered_frames: 0, total_frames: res.total_frames, progress: 0 })
+    notify?.('info', onlyScene !== null ? `Đang render Scene ${onlyScene + 1}` : 'Đang render Video Chibi MP4...')
   }
 
   const handleExportCatalog = async () => {
     const res = await apiJson('/api/asset-catalog/export', { method: 'POST' })
-    const blob = new Blob([JSON.stringify(res.catalog, null, 2)], { type: 'application/json' })
+    notify?.('success', 'Đã xuất Asset Catalog JSON', res.url || '')
+  }
+
+  const handleOpenPackage = async (charId) => {
+    const res = await apiJson(`/api/chibi/packages/${encodeURIComponent(charId)}`)
+    setOpenPkg(res)
+    setNewPkgId(charId)
+  }
+
+  const handleExportPackageZip = async (charId, syncR2 = false) => {
+    const res = await fetch(`/api/chibi/packages/${encodeURIComponent(charId)}/export?sync_r2=${syncR2}`, { method: 'POST' })
+    if (!res.ok) return notify?.('error', 'Xuất gói thất bại')
+    const blob = await res.blob()
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'asset_catalog.json'
+    a.download = `${charId}_package.zip`
     a.click()
-    notify('success', 'Đã xuất Asset Catalog JSON', 'Dùng chung với AI_GUIDE_CHIBI.md cho AI.')
+    notify?.('success', `Đã xuất gói ${charId}_package.zip`, syncR2 ? 'Đã đồng bộ lên Cloudflare R2' : '')
   }
 
-  const handleRenderChibi = async (previewSec = null) => {
-    const data = await apiJson('/api/render', {
+  const handleImportPackageZip = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(`/api/chibi/packages/import?char_id=${encodeURIComponent(newPkgId || 'chibi_imported')}`, { method: 'POST', body: fd })
+    const data = await res.json()
+    if (!res.ok) return notify?.('error', 'Import gói thất bại', data.detail)
+    notify?.('success', `Đã import gói ${data.package?.char_id}`)
+    refreshPackages()
+    setOpenPkg(data.package)
+  }
+
+  const handleSlicerUpload = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('mode', slicerMode)
+    fd.append('padding_px', String(slicerPadding))
+    fd.append('rows', String(slicerRows))
+    fd.append('cols', String(slicerCols))
+    const res = await fetch('/api/chibi/slicer/detect', { method: 'POST', body: fd })
+    const data = await res.json()
+    if (!res.ok) return notify?.('error', 'Lỗi phân tích sprite sheet', data.detail)
+    setSlicerData(data)
+    notify?.('success', `Phát hiện ${data.crops?.length || 0} vùng sprite`)
+  }
+
+  const handleSlicerCommit = async () => {
+    if (!slicerData) return
+    const res = await apiJson('/api/chibi/slicer/commit', {
       method: 'POST',
-      body: JSON.stringify({ timeline: chibiProject, preview_seconds: previewSec }),
+      body: JSON.stringify({
+        char_id: newPkgId || 'chibi_hero',
+        source_base64: slicerData.source_base64,
+        padding_px: slicerPadding,
+        target_max_dim: slicerMaxDim,
+        items: slicerData.crops.map((c) => ({ box: c.box, slot_type: c.slot_type, name: c.name, alpha_trim: slicerMode !== 'grid' })),
+      }),
     })
-    setRenderJob({ job_id: data.job_id, status: 'running', progress: 0, rendered_frames: 0, total_frames: data.total_frames })
-    notify('info', previewSec ? 'Đang render Scene Preview...' : 'Đang render Full Video MP4...', `${data.total_frames} frames`)
-  }
-
-  const handleSaveManifest = async () => {
-    await apiJson(`/api/chibi/characters/${encodeURIComponent(charManifest.id)}`, {
-      method: 'POST',
-      body: JSON.stringify(charManifest),
-    })
-    notify('success', 'Đã lưu Character Manifest', `assets/chibi_characters/${charManifest.id}/manifest.json`)
-  }
-
-  const curScene = chibiProject.scenes?.[selectedSceneIdx] || { characters: [], timeline: [], duration: 5 }
-  const curChar = curScene.characters?.[selectedCharIdx] || null
-
-  const updateCurChar = (patch) => {
-    const scenes = (chibiProject.scenes || []).map((sc, idx) => {
-      if (idx !== selectedSceneIdx) return sc
-      const chars = (sc.characters || []).map((c, ci) => (ci === selectedCharIdx ? { ...c, ...patch } : c))
-      return { ...sc, characters: chars }
-    })
-    setChibiProject({ ...chibiProject, scenes })
-  }
-
-  if (studioTab === 'project') {
-    return (
-      <div className="card" style={{ margin: 16 }}>
-        <h2>Quản lý Project (Save / Load / Autosave / Package .ZIP)</h2>
-        <div className="actions-row" style={{ marginBottom: 12 }}>
-          <input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Tên project" />
-          <button className="btn btn-primary" onClick={async () => {
-            await apiJson('/api/projects/save', { method: 'POST', body: JSON.stringify({ name: projectName, timeline: chibiProject }) })
-            notify('success', 'Đã lưu Project', projectName)
-            refreshProjects()
-          }}>Save Project</button>
-          <button className="btn btn-blue" onClick={async () => {
-            const res = await apiJson(`/api/projects/package/${encodeURIComponent(projectName)}`, { method: 'POST', body: JSON.stringify({ timeline: chibiProject }) })
-            window.open(res.zip_url, '_blank')
-            notify('success', 'Đã đóng gói Project di động (.zip)')
-          }}>Package Portable .ZIP</button>
-          <button className="btn" onClick={() => apiJson('/api/open-output', { method: 'POST' })}>Open Output Folder</button>
-        </div>
-        <div>
-          {projectsList.map((p) => (
-            <div key={p.name} style={{ display: 'flex', gap: 12, padding: 8, borderBottom: '1px solid #2b3245', alignItems: 'center' }}>
-              <b>{p.name}</b>
-              <span className="badge">{p.engine}</span>
-              <span style={{ color: '#9aa4b8', fontSize: 12 }}>{p.saved_at}</span>
-              <button className="btn" onClick={async () => {
-                const res = await apiJson(`/api/projects/load/${encodeURIComponent(p.name)}`)
-                setChibiProject(res.timeline)
-                notify('success', 'Đã nạp Project', p.name)
-              }}>Load Project</button>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (studioTab === 'settings') {
-    const proj = chibiProject.project || {}
-    const updateProj = (patch) => setChibiProject({ ...chibiProject, project: { ...proj, ...patch } })
-    return (
-      <div className="card" style={{ margin: 16 }}>
-        <h2>Cài đặt Export & Preview</h2>
-        <div className="grid-3">
-          <div className="field">
-            <label>Độ phân giải</label>
-            <select
-              value={`${proj.width || 1920}x${proj.height || 1080}`}
-              onChange={(e) => {
-                const [w, h] = e.target.value.split('x').map(Number)
-                updateProj({ width: w, height: h })
-              }}
-            >
-              <option value="1280x720">720p (1280x720 - 16:9)</option>
-              <option value="1920x1080">1080p (1920x1080 - 16:9)</option>
-              <option value="2560x1440">1440p (2560x1440 - 16:9)</option>
-              <option value="3840x2160">4K (3840x2160 - 16:9)</option>
-              <option value="1080x1920">Shorts/Reels (1080x1920 - 9:16)</option>
-              <option value="1080x1080">Square (1080x1080 - 1:1)</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>Export FPS</label>
-            <select value={proj.fps || 30} onChange={(e) => updateProj({ fps: Number(e.target.value) })}>
-              <option value={24}>24 FPS</option>
-              <option value={30}>30 FPS</option>
-              <option value={60}>60 FPS</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>Preview FPS</label>
-            <select value={previewFps} onChange={(e) => setPreviewFps(Number(e.target.value))}>
-              <option value={5}>5 FPS (Nhanh)</option>
-              <option value={15}>15 FPS (Cân bằng)</option>
-              <option value={30}>30 FPS (Mượt)</option>
-            </select>
-          </div>
-        </div>
-        <CloudSettingsPanel apiJson={apiJson} notify={notify} />
-      </div>
-    )
+    notify?.('success', `Đã lưu ${res.saved?.length || 0} sprite vào gói '${res.char_id}'`)
+    refreshPackages()
+    handleOpenPackage(res.char_id)
   }
 
   return (
-    <div style={{ padding: 12 }}>
-      {/* Thanh công cụ Chibi Studio */}
-      <div className="actions-row" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
-        <label className="btn btn-blue">
-          Import Assets
-          <input type="file" multiple style={{ display: 'none' }} onChange={(e) => handleUploadFiles(e.target.files)} />
-        </label>
-        <button className="btn" onClick={() => setSetupOpen(!setupOpen)}>Character Setup Editor</button>
-        <button className="btn" onClick={handleExportCatalog}>Export Asset Catalog</button>
-        <button className="btn" onClick={handleValidate}>Validate Project</button>
-        <button className="btn" onClick={() => fetchFramePreview(currentTime)}>Preview Scene</button>
-        <button className="btn btn-blue" onClick={() => handleRenderChibi(curScene.duration || 5)}>Render Scene</button>
-        <button className="btn btn-primary" onClick={() => handleRenderChibi(null)}>Render Full Video</button>
-        <button className="btn" onClick={() => apiJson('/api/open-output', { method: 'POST' })}>Open Output Folder</button>
-        <button className="btn" onClick={() => setLeftOpen(!leftOpen)}>{leftOpen ? 'Ẩn Library' : 'Hiện Library'}</button>
-        <button className="btn" onClick={() => setRightOpen(!rightOpen)}>{rightOpen ? 'Ẩn Inspector' : 'Hiện Inspector'}</button>
-        <button className="btn" onClick={() => setBottomOpen(!bottomOpen)}>{bottomOpen ? 'Ẩn Timeline' : 'Hiện Timeline'}</button>
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Thanh 4 tab chính của Chibi Engine V2 */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid #263043', paddingBottom: 10 }}>
+        {CHIBI_TABS.map((t) => (
+          <button key={t.id} className={`btn ${chibiTab === t.id ? 'btn-blue' : ''}`} onClick={() => setChibiTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+        <span style={{ marginLeft: 'auto', fontSize: 12, color: '#9aa4b8', alignSelf: 'center' }}>
+          Chibi V2 · Limbless Package Engine · {scenes.length} cảnh ({totalDuration.toFixed(1)}s)
+        </span>
       </div>
 
-      {valReport && (
-        <div className="card" style={{ marginBottom: 10, borderColor: valReport.ok ? '#22c55e' : '#ef4444' }}>
-          <b>Validation: {valReport.ok ? 'Hợp lệ' : `${valReport.error_count} lỗi`}</b>
-          {valReport.issues?.slice(0, 5).map((iss, i) => (
-            <div key={i} style={{ fontSize: 12, color: iss.level === 'error' ? '#fca5a5' : '#fde68a' }}>
-              [{iss.level.toUpperCase()}] {iss.scene_id} {iss.json_path}: {iss.reason} → {iss.fix}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Character Setup Editor */}
-      {setupOpen && (
-        <div className="card" style={{ marginBottom: 12, borderColor: '#38bdf8' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3>Character Setup Editor (Kéo thả căn chỉnh layer & lưu manifest.json)</h3>
-            <button className="btn" onClick={() => setSetupOpen(false)}>Đóng</button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr 260px', gap: 12 }}>
-            <div>
-              <div className="field">
-                <label>Character ID</label>
-                <input value={charManifest.id} onChange={(e) => setCharManifest({ ...charManifest, id: e.target.value })} />
+      {/* TAB 1: SCENE STUDIO (Storyboard + Preview + Collapsible Timeline + Render) */}
+      {chibiTab === 'scene_studio' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0 }}>Scene Storyboard ({scenes.length} cảnh)</h3>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn" onClick={handleValidate}>✓ Validate</button>
+                <button className="btn btn-blue" onClick={() => handlePreviewScene(selectedSceneIdx)}>👁️ Preview Cảnh</button>
+                <button className="btn btn-blue" onClick={() => handleRenderMp4(null)}>🎬 Render Full MP4</button>
               </div>
-              {charManifest.layers.map((l, idx) => (
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12 }}>
+              {scenes.map((sc, idx) => (
                 <div
-                  key={l.name}
-                  onClick={() => setActiveLayerIdx(idx)}
+                  key={sc.id || idx}
+                  onClick={() => setSelectedSceneIdx(idx)}
                   style={{
-                    padding: 6, marginBottom: 4, borderRadius: 6, cursor: 'pointer',
-                    background: idx === activeLayerIdx ? '#1e3a5f' : '#1b202d',
+                    background: '#111622',
+                    border: selectedSceneIdx === idx ? '2px solid #3b82f6' : '1px solid #263043',
+                    borderRadius: 8,
+                    padding: 10,
+                    cursor: 'pointer',
                   }}
                 >
-                  <b>{l.name}</b> (z={l.z_index}) {l.parent ? `→ ${l.parent}` : ''}
+                  <div style={{ height: 110, background: '#0b0f19', borderRadius: 6, marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                    {sceneThumbs[idx] ? <img src={sceneThumbs[idx]} alt={sc.id} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 12, color: '#64748b' }}>Nhấn Preview để tạo thumbnail</span>}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{sc.id || `scene_${idx + 1}`} · {sc.duration || 5}s</div>
+                  <div style={{ fontSize: 11, color: '#9aa4b8', marginTop: 4 }}>
+                    BG: {sc.background?.asset || 'none'} · Chars: {(sc.characters || []).length}
+                  </div>
+                  <div style={{ fontSize: 11, color: valReport ? (valReport.ok ? '#10b981' : '#f59e0b') : '#9aa4b8', marginTop: 2 }}>
+                    Validate: {valReport ? (valReport.ok ? 'OK' : 'Check') : 'Chưa kiểm'} · Render: {renderJob?.status || 'Sẵn sàng'}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                    <button className="btn" onClick={(e) => { e.stopPropagation(); handlePreviewScene(idx) }}>Preview</button>
+                    <button className="btn" onClick={(e) => { e.stopPropagation(); setChibiTab('json_editor') }}>Sửa JSON</button>
+                    <button className="btn" onClick={(e) => { e.stopPropagation(); handleRenderMp4(idx) }}>Render</button>
+                  </div>
                 </div>
               ))}
             </div>
-            {/* Canvas kéo thả layer */}
-            <div
-              style={{ position: 'relative', height: 340, background: '#111622', borderRadius: 8, overflow: 'hidden', border: '1px solid #2b3245' }}
-              onMouseMove={(e) => {
-                if (!dragRef.current) return
-                const rect = e.currentTarget.getBoundingClientRect()
-                const dx = e.clientX - dragRef.current.startX
-                const dy = e.clientY - dragRef.current.startY
-                const layers = charManifest.layers.map((l, i) => i === activeLayerIdx ? { ...l, x: Math.round(dragRef.current.origX + dx), y: Math.round(dragRef.current.origY + dy) } : l)
-                setCharManifest({ ...charManifest, layers })
-              }}
-              onMouseUp={() => { dragRef.current = null }}
-            >
-              {charManifest.layers.map((l, idx) => (
-                <div
-                  key={l.name}
-                  onMouseDown={(e) => {
-                    setActiveLayerIdx(idx)
-                    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: l.x, origY: l.y }
-                  }}
-                  style={{
-                    position: 'absolute',
-                    left: 180 + l.x - 28,
-                    top: 170 + l.y - 18,
-                    padding: '4px 8px',
-                    borderRadius: 6,
-                    cursor: 'grab',
-                    zIndex: l.z_index,
-                    border: idx === activeLayerIdx ? '2px solid #38bdf8' : '1px dashed #64748b',
-                    background: 'rgba(30,41,59,0.75)',
-                    fontSize: 12,
-                  }}
-                >
-                  {l.name}
-                </div>
-              ))}
+          </div>
+
+          {previewImgUrl && (
+            <div className="panel">
+              <h3>Preview Cảnh {selectedSceneIdx + 1}</h3>
+              <img src={previewImgUrl} alt="Chibi Preview" style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 6 }} />
             </div>
-            <div>
-              {charManifest.layers[activeLayerIdx] && (() => {
-                const al = charManifest.layers[activeLayerIdx]
-                const setL = (patch) => setCharManifest({
-                  ...charManifest,
-                  layers: charManifest.layers.map((item, i) => (i === activeLayerIdx ? { ...item, ...patch } : item)),
-                })
-                return (
-                  <>
-                    <div className="field"><label>Layer Sprite Asset ID</label><input value={al.sprite || ''} onChange={(e) => setL({ sprite: e.target.value })} /></div>
-                    <div className="field"><label>Parent Layer</label><input value={al.parent || ''} onChange={(e) => setL({ parent: e.target.value || null })} /></div>
-                    <div className="field"><label>Z-Index</label><input type="number" value={al.z_index} onChange={(e) => setL({ z_index: Number(e.target.value) })} /></div>
-                    <div className="field"><label>Scale</label><input type="number" step="0.05" value={al.scale} onChange={(e) => setL({ scale: Number(e.target.value) })} /></div>
-                    <button className="btn btn-primary" onClick={handleSaveManifest}>Lưu manifest.json</button>
-                  </>
-                )
-              })()}
+          )}
+
+          {videoUrl && (
+            <div className="panel">
+              <h3>Video Thành Phẩm MP4</h3>
+              <video src={videoUrl} controls style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 6 }} />
             </div>
+          )}
+
+          <div className="panel">
+            <button className="btn" onClick={() => setTimelineOpen((v) => !v)}>
+              {timelineOpen ? '▼ Thu gọn Timeline chi tiết' : '▶ Mở Timeline chi tiết'}
+            </button>
+            {timelineOpen && (
+              <div style={{ marginTop: 10, fontSize: 12, color: '#9aa4b8' }}>
+                {(scenes[selectedSceneIdx]?.timeline || []).map((ev, i) => (
+                  <div key={i} style={{ padding: 6, borderBottom: '1px solid #1e293b' }}>
+                    t={ev.time}s · <b>{ev.target}</b> → <code>{ev.action}</code> ({ev.duration || 0}s)
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Bố cục chính 3 cột */}
-      <div style={{ display: 'grid', gridTemplateColumns: `${leftOpen ? '270px ' : ''}1fr${rightOpen ? ' 280px' : ''}`, gap: 12 }}>
-        {/* Thanh bên trái: Asset Library */}
-        {leftOpen && (
-          <aside className="card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleUploadFiles(e.dataTransfer.files) }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
-              {ASSET_CATS.map((c) => (
-                <button key={c} className={`scene-pill ${activeCat === c ? 'active' : ''}`} onClick={() => setActiveCat(c)}>{c}</button>
-              ))}
+      {/* TAB 2: CHARACTER BUILDER (Package Manager + Smart Sprite Sheet Slicer) */}
+      {chibiTab === 'char_builder' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 16 }}>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h3>Character Package Manager</h3>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input value={newPkgId} onChange={(e) => setNewPkgId(e.target.value)} placeholder="Character ID" />
+              <label className="btn btn-blue" style={{ cursor: 'pointer' }}>
+                📦 Import Package (.zip)
+                <input type="file" accept=".zip" style={{ display: 'none' }} onChange={handleImportPackageZip} />
+              </label>
             </div>
-            <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Tìm asset ID / tag..." style={{ width: '100%', marginBottom: 8 }} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, maxHeight: 380, overflowY: 'auto' }}>
-              {assets.map((a) => (
-                <div key={a.id} style={{ background: '#181c26', padding: 6, borderRadius: 6, fontSize: 11, border: a.missing ? '1px solid #ef4444' : '1px solid #2b3245' }}>
-                  {a.thumbnail_url && <img src={a.thumbnail_url} alt={a.id} style={{ width: '100%', height: 56, objectFit: 'contain' }} />}
-                  <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.id}</div>
-                  <div style={{ color: '#9aa4b8' }}>{a.width}x{a.height} {a.has_alpha ? 'α' : ''}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
+              {packages.map((pkg) => (
+                <div
+                  key={pkg.char_id}
+                  onClick={() => handleOpenPackage(pkg.char_id)}
+                  style={{
+                    background: '#111622',
+                    border: openPkg?.char_id === pkg.char_id ? '2px solid #3b82f6' : '1px solid #263043',
+                    borderRadius: 8,
+                    padding: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ height: 100, background: '#0b0f19', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                    {pkg.preview_url ? <img src={pkg.preview_url} alt={pkg.char_id} style={{ maxHeight: 100, objectFit: 'contain' }} /> : <span style={{ fontSize: 11, color: '#64748b' }}>Chưa có preview</span>}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: 13, marginTop: 6 }}>{pkg.name}</div>
+                  <div style={{ fontSize: 11, color: '#9aa4b8' }}>
+                    Parts: {pkg.counts?.parts || 0} · Expr: {pkg.counts?.expressions || 0} · Poses: {pkg.counts?.poses || 0}
+                  </div>
                 </div>
               ))}
             </div>
-          </aside>
-        )}
+            {openPkg && (
+              <div style={{ background: '#111622', padding: 10, borderRadius: 8, fontSize: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <b>Gói đang mở: {openPkg.char_id}</b>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button className="btn" onClick={() => handleExportPackageZip(openPkg.char_id, false)}>Xuất .zip</button>
+                    <button className="btn btn-blue" onClick={() => handleExportPackageZip(openPkg.char_id, true)}>Lưu lên R2</button>
+                  </div>
+                </div>
+                <div>Parts: {Object.keys(openPkg.parts || {}).join(', ') || '(trống)'}</div>
+                <div>Expressions: {Object.keys(openPkg.expressions || {}).join(', ') || '(trống)'}</div>
+                <div>Poses: {Object.keys(openPkg.poses || {}).join(', ') || '(trống)'}</div>
+              </div>
+            )}
+          </div>
 
-        {/* Khu vực trung tâm: Preview Video */}
-        <section className="card" ref={previewContainerRef}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-            <div className="actions-row">
-              <button className="btn btn-blue" onClick={() => setIsPlaying(!isPlaying)}>{isPlaying ? 'Pause' : 'Play'}</button>
-              <button className="btn" onClick={() => { const t = Math.max(0, currentTime - 1 / 30); setCurrentTime(t); fetchFramePreview(t) }}>Prev Frame</button>
-              <button className="btn" onClick={() => { const t = Math.min(totalDuration, currentTime + 1 / 30); setCurrentTime(t); fetchFramePreview(t) }}>Next Frame</button>
-              <button className="btn" onClick={() => setShowSafeArea(!showSafeArea)}>Safe Area</button>
-              <button className="btn" onClick={() => previewContainerRef.current?.requestFullscreen?.()}>Fullscreen</button>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12 }}>{currentTime.toFixed(2)}s / {totalDuration.toFixed(2)}s</span>
-              <select value={zoomPct} onChange={(e) => setZoomPct(Number(e.target.value))}>
-                <option value={75}>75%</option>
-                <option value={100}>100%</option>
-                <option value={125}>125%</option>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h3>Smart Sprite Sheet Slicer (Nano Banana / AI)</h3>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select value={slicerMode} onChange={(e) => setSlicerMode(e.target.value)}>
+                <option value="auto">Auto Detect Transparent Regions</option>
+                <option value="grid">Grid Slicing</option>
               </select>
+              <label style={{ fontSize: 12 }}>Padding(px): <input type="number" value={slicerPadding} onChange={(e) => setSlicerPadding(Number(e.target.value))} style={{ width: 55 }} /></label>
+              <label style={{ fontSize: 12 }}>Scale Max: <input type="number" value={slicerMaxDim} onChange={(e) => setSlicerMaxDim(Number(e.target.value))} style={{ width: 65 }} /></label>
+              {slicerMode === 'grid' && (
+                <>
+                  <label style={{ fontSize: 12 }}>Rows: <input type="number" value={slicerRows} onChange={(e) => setSlicerRows(Number(e.target.value))} style={{ width: 45 }} /></label>
+                  <label style={{ fontSize: 12 }}>Cols: <input type="number" value={slicerCols} onChange={(e) => setSlicerCols(Number(e.target.value))} style={{ width: 45 }} /></label>
+                </>
+              )}
+              <label className="btn btn-blue" style={{ cursor: 'pointer' }}>
+                ✂️ Chọn Sprite Sheet PNG
+                <input type="file" accept="image/png,image/webp" style={{ display: 'none' }} onChange={handleSlicerUpload} />
+              </label>
             </div>
-          </div>
-          <input
-            type="range" min={0} max={Math.max(0.1, totalDuration)} step={0.03}
-            value={currentTime}
-            onChange={(e) => { const t = Number(e.target.value); setCurrentTime(t); fetchFramePreview(t) }}
-            style={{ width: '100%', marginBottom: 8 }}
-          />
-          <div style={{ position: 'relative', background: '#0e1118', minHeight: 340, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 8 }}>
-            {videoUrl ? (
-              <video src={videoUrl} controls style={{ maxWidth: `${zoomPct}%`, maxHeight: 420 }} />
-            ) : previewImgUrl ? (
-              <img src={previewImgUrl} alt="Chibi Preview" style={{ maxWidth: `${zoomPct}%`, maxHeight: 420 }} />
-            ) : (
-              <span style={{ color: '#9aa4b8' }}>Bấm Play hoặc Preview Scene để xem khung hình Chibi</span>
-            )}
-            {showSafeArea && (
-              <div style={{ position: 'absolute', inset: '8%', border: '1px dashed rgba(56,189,248,0.65)', pointerEvents: 'none' }} />
-            )}
-          </div>
-          {renderJob && renderJob.status === 'running' && (
-            <div style={{ marginTop: 8, fontSize: 13 }}>Đang render: {renderJob.rendered_frames}/{renderJob.total_frames} ({renderJob.progress}%)</div>
-          )}
-        </section>
-
-        {/* Thanh bên phải: Inspector */}
-        {rightOpen && (
-          <aside className="card">
-            <h3 style={{ marginTop: 0 }}>Inspector</h3>
-            {curChar ? (
+            {slicerData && (
               <>
-                <div className="field"><label>Character ID</label><input value={curChar.id} readOnly /></div>
-                <div className="grid-2">
-                  <div className="field"><label>Pos X</label><input type="number" step="0.02" value={curChar.position?.[0] ?? 0.5} onChange={(e) => updateCurChar({ position: [Number(e.target.value), curChar.position?.[1] ?? 0.88] })} /></div>
-                  <div className="field"><label>Pos Y</label><input type="number" step="0.02" value={curChar.position?.[1] ?? 0.88} onChange={(e) => updateCurChar({ position: [curChar.position?.[0] ?? 0.5, Number(e.target.value)] })} /></div>
-                </div>
-                <div className="grid-2">
-                  <div className="field"><label>Height</label><input type="number" step="0.05" value={curChar.height ?? 0.6} onChange={(e) => updateCurChar({ height: Number(e.target.value) })} /></div>
-                  <div className="field"><label>Z-Index</label><input type="number" value={curChar.z_index ?? 10} onChange={(e) => updateCurChar({ z_index: Number(e.target.value) })} /></div>
-                </div>
-                <div className="field">
-                  <label>Emotion</label>
-                  <select value={curChar.emotion || 'normal'} onChange={(e) => updateCurChar({ emotion: e.target.value })}>
-                    {EMOTIONS.map((em) => <option key={em} value={em}>{em}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Facing</label>
-                  <select value={curChar.facing || 'right'} onChange={(e) => updateCurChar({ facing: e.target.value })}>
-                    <option value="right">right</option>
-                    <option value="left">left</option>
-                  </select>
-                </div>
-              </>
-            ) : (
-              <p style={{ color: '#9aa4b8', fontSize: 13 }}>Chọn nhân vật trong scene để chỉnh Transform & Emotion.</p>
-            )}
-          </aside>
-        )}
-      </div>
-
-      {/* Khu vực bên dưới: Multi-Track Timeline */}
-      {bottomOpen && (
-        <section className="card" style={{ marginTop: 12 }}>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-            {(chibiProject.scenes || []).map((sc, i) => (
-              <button key={sc.id || i} className={`scene-pill ${i === selectedSceneIdx ? 'active' : ''}`} onClick={() => { setSelectedSceneIdx(i); setSelectedCharIdx(0) }}>
-                {sc.id || `Scene ${i + 1}`} ({sc.duration}s)
-              </button>
-            ))}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {TRACKS.map((tr) => (
-              <div key={tr} style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 12, color: '#9aa4b8' }}>{tr}</span>
-                <div style={{ height: 22, background: '#181c26', borderRadius: 4, position: 'relative', overflow: 'hidden' }}>
-                  {tr === 'Character' && (curScene.timeline || []).map((ev, ei) => (
-                    <div key={ei} title={`${ev.target}: ${ev.action}`} style={{
-                      position: 'absolute',
-                      left: `${(Number(ev.time || 0) / Math.max(1, curScene.duration || 5)) * 100}%`,
-                      width: `${Math.max(4, (Number(ev.duration || 0.5) / Math.max(1, curScene.duration || 5)) * 100)}%`,
-                      height: '100%', background: '#2563eb', fontSize: 10, paddingLeft: 4, color: '#fff',
-                    }}>{ev.action}</div>
+                <img src={slicerData.preview_base64} alt="Slicer Preview" style={{ maxHeight: 240, objectFit: 'contain', background: '#0b0f19', borderRadius: 6 }} />
+                <div style={{ maxHeight: 210, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8 }}>
+                  {(slicerData.crops || []).map((c, idx) => (
+                    <div key={idx} style={{ background: '#111622', padding: 6, borderRadius: 6, fontSize: 11 }}>
+                      <img src={c.thumb_base64} alt={c.name} style={{ height: 55, width: '100%', objectFit: 'contain' }} />
+                      <input
+                        value={c.name}
+                        onChange={(e) => {
+                          const next = [...slicerData.crops]
+                          next[idx] = { ...c, name: e.target.value }
+                          setSlicerData({ ...slicerData, crops: next })
+                        }}
+                        style={{ width: '100%', marginTop: 4 }}
+                      />
+                      <select
+                        value={c.slot_type}
+                        onChange={(e) => {
+                          const next = [...slicerData.crops]
+                          next[idx] = { ...c, slot_type: e.target.value }
+                          setSlicerData({ ...slicerData, crops: next })
+                        }}
+                        style={{ width: '100%', marginTop: 4 }}
+                      >
+                        <option value="parts">parts (head/body/eyes/mouth/floating_hand)</option>
+                        <option value="expressions">expressions</option>
+                        <option value="poses">poses</option>
+                        <option value="full_body">full_body</option>
+                      </select>
+                    </div>
                   ))}
                 </div>
+                <button className="btn btn-blue" onClick={handleSlicerCommit}>💾 Lưu trực tiếp vào Character Package '{newPkgId}'</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: ANIMATION LIBRARY */}
+      {chibiTab === 'anim_lib' && (
+        <div className="panel">
+          <h3>Chibi V2 Smart Animation Controller (20 Hành Động Tự Động)</h3>
+          <p style={{ fontSize: 13, color: '#9aa4b8' }}>
+            Quy tắc Limbless Chibi: Đầu và thân liền khối, không tự sinh tay chân vector, bàn tay tròn mặc định ẩn và chỉ hiện khi hold_item/give_item/receive_item hoặc JSON yêu cầu.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+            {CHIBI_V2_ACTIONS.map((a) => (
+              <div key={a.id} style={{ background: '#111622', padding: 10, borderRadius: 8, border: '1px solid #263043' }}>
+                <div style={{ fontWeight: 700, color: '#60a5fa' }}>{a.id}</div>
+                <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 4 }}>{a.desc}</div>
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      )}
+
+      {/* TAB 4: JSON EDITOR (JSON-first Workflow) */}
+      {chibiTab === 'json_editor' && (
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h3>JSON-first Workflow</h3>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={handleExportCatalog}>1. Export Asset Catalog</button>
+            <button className="btn" onClick={() => { try { setChibiProject(JSON.parse(jsonDraft)); notify?.('success', 'Đã áp dụng JSON') } catch (e) { notify?.('error', 'JSON lỗi', e.message) } }}>2. Áp dụng JSON</button>
+            <button className="btn" onClick={handleValidate}>3. Validate</button>
+            <button className="btn btn-blue" onClick={() => { handlePreviewScene(selectedSceneIdx); setChibiTab('scene_studio') }}>4. Preview</button>
+            <button className="btn btn-blue" onClick={() => handleRenderMp4(null)}>5. Render MP4</button>
+          </div>
+          <textarea
+            value={jsonDraft}
+            onChange={(e) => setJsonDraft(e.target.value)}
+            rows={18}
+            style={{ width: '100%', fontFamily: 'monospace', fontSize: 12, background: '#0b0f19', color: '#e2e8f0', padding: 10, borderRadius: 6 }}
+          />
+        </div>
       )}
     </div>
   )
 }
-

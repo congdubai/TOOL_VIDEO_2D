@@ -524,8 +524,148 @@ def api_get_chibi_char(char_id: str) -> dict[str, Any]:
 
 @app.post("/api/chibi/characters/{char_id}")
 def api_save_chibi_char(char_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
+    from studio.character_package import generate_package_preview
     out = save_character_manifest(char_id, manifest)
+    generate_package_preview(char_id, _ASSET_MANAGER)
     return {"ok": True, "path": str(out), "manifest": load_character_manifest(char_id)}
+
+
+@app.get("/api/chibi/packages")
+def api_chibi_packages() -> dict[str, Any]:
+    from studio.character_package import list_character_packages
+    return {"packages": list_character_packages()}
+
+
+@app.get("/api/chibi/packages/{char_id}")
+def api_chibi_package_detail(char_id: str) -> dict[str, Any]:
+    from studio.character_package import get_character_package
+    return get_character_package(char_id)
+
+
+@app.get("/api/chibi/packages/{char_id}/preview")
+def api_chibi_package_preview(char_id: str) -> FileResponse:
+    from studio.character_package import generate_package_preview, get_package_dir
+    prev = get_package_dir(char_id) / "preview.png"
+    if not prev.exists():
+        generate_package_preview(char_id, _ASSET_MANAGER)
+    if not prev.exists():
+        raise HTTPException(status_code=404, detail="Chưa có ảnh preview cho gói nhân vật.")
+    return FileResponse(prev)
+
+
+@app.post("/api/chibi/packages/{char_id}/export")
+def api_chibi_package_export(char_id: str, sync_r2: bool = False) -> Response:
+    from studio.character_package import export_character_package_zip
+    data = export_character_package_zip(char_id)
+    if sync_r2:
+        try:
+            _CLOUD_LIBRARY.provider.upload_bytes(f"characters/{char_id}/{char_id}_package.zip", data, "application/zip")
+        except Exception:
+            pass
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{char_id}_package.zip"'},
+    )
+
+
+@app.post("/api/chibi/packages/import")
+async def api_chibi_package_import(request: Request, char_id: str = Query("chibi_imported")) -> dict[str, Any]:
+    from studio.character_package import import_character_package_zip
+    form = await request.form()
+    up = form.get("file")
+    if up is None:
+        raise HTTPException(status_code=400, detail="Thiếu file .zip để import Character Package.")
+    raw = await up.read()
+    pkg = import_character_package_zip(char_id, raw)
+    return {"ok": True, "package": pkg}
+
+
+@app.post("/api/chibi/slicer/detect")
+async def api_chibi_slicer_detect(request: Request) -> dict[str, Any]:
+    import base64
+    import io
+    from studio.sprite_slicer import crop_and_normalize_sprite, detect_transparent_regions, grid_slice_boxes, render_slicer_preview
+
+    form = await request.form()
+    up = form.get("file")
+    if up is None:
+        raise HTTPException(status_code=400, detail="Thiếu file sprite sheet.")
+    raw = await up.read()
+    img = Image.open(io.BytesIO(raw)).convert("RGBA")
+    mode = str(form.get("mode", "auto")).lower()
+    padding_px = int(form.get("padding_px", 6))
+    rows = int(form.get("rows", 2))
+    cols = int(form.get("cols", 4))
+
+    if mode == "grid":
+        boxes = grid_slice_boxes(img.width, img.height, rows=rows, cols=cols)
+    else:
+        boxes = detect_transparent_regions(img, padding_px=padding_px)
+
+    prev_img = render_slicer_preview(img, boxes)
+    pbuf = io.BytesIO()
+    prev_img.save(pbuf, format="PNG")
+    prev_b64 = "data:image/png;base64," + base64.b64encode(pbuf.getvalue()).decode("ascii")
+
+    src_buf = io.BytesIO()
+    img.save(src_buf, format="PNG")
+    src_b64 = "data:image/png;base64," + base64.b64encode(src_buf.getvalue()).decode("ascii")
+
+    crops: list[dict[str, Any]] = []
+    for idx, b in enumerate(boxes):
+        patch = crop_and_normalize_sprite(img, b, alpha_trim=(mode != "grid"), padding_px=padding_px)
+        cbuf = io.BytesIO()
+        patch.save(cbuf, format="PNG")
+        crops.append({
+            "index": idx,
+            "box": b,
+            "width": patch.width,
+            "height": patch.height,
+            "name": f"sprite_{idx + 1}",
+            "slot_type": "parts",
+            "thumb_base64": "data:image/png;base64," + base64.b64encode(cbuf.getvalue()).decode("ascii"),
+        })
+
+    return {"width": img.width, "height": img.height, "boxes": boxes, "preview_base64": prev_b64, "source_base64": src_b64, "crops": crops}
+
+
+@app.post("/api/chibi/slicer/commit")
+def api_chibi_slicer_commit(payload: dict[str, Any]) -> dict[str, Any]:
+    import base64
+    import io
+    from studio.character_package import save_sliced_sprites_to_package
+    from studio.sprite_slicer import crop_and_normalize_sprite
+
+    char_id = str(payload.get("char_id") or "chibi_hero").strip()
+    b64 = str(payload.get("source_base64") or "")
+    if "," in b64:
+        b64 = b64.split(",", 1)[1]
+    if not b64:
+        raise HTTPException(status_code=400, detail="Thiếu source_base64.")
+    src_img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGBA")
+    padding_px = int(payload.get("padding_px", 6))
+    target_max_dim = payload.get("target_max_dim")
+    anchor_x = float(payload.get("anchor_x", 0.5))
+    anchor_y = float(payload.get("anchor_y", 0.5))
+
+    items = payload.get("items", [])
+    sprites: list[tuple[str, str, Image.Image]] = []
+    for it in items:
+        box = it.get("box")
+        if not box or len(box) < 4:
+            continue
+        patch = crop_and_normalize_sprite(
+            src_img,
+            box,
+            alpha_trim=bool(it.get("alpha_trim", True)),
+            padding_px=padding_px,
+            target_max_dim=int(target_max_dim) if target_max_dim else None,
+        )
+        sprites.append((str(it.get("slot_type", "parts")), str(it.get("name", "sprite")), patch))
+
+    res = save_sliced_sprites_to_package(char_id, sprites, anchor_x=anchor_x, anchor_y=anchor_y)
+    return {"ok": True, **res}
 
 
 @app.get("/api/asset-catalog")

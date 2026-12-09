@@ -19,14 +19,14 @@ CHIBI_ACTIONS: tuple[str, ...] = (
     "shake", "tremble", "tilt", "rotate", "fall", "recover", "sit", "sleep", "wake_up", "bow",
     # Head & face
     "nod", "shake_head", "head_tilt", "look_left", "look_right", "look_up", "look_down",
-    "blink", "talk", "laugh", "cry", "gasp", "set_emotion",
+    "blink", "talk", "laugh", "cry", "angry", "shocked", "confused", "gasp", "set_emotion",
     # Hand
     "hand_raise", "hand_lower", "hand_move", "hand_wave", "hands_clasp",
     "hand_to_chin", "hand_to_mouth", "hand_to_eye", "hand_to_head", "hand_reach",
     "hand_hide", "hand_show", "hold_item", "give_item", "receive_item", "use_item", "drop_item", "throw_item",
     # Special
     "surprise", "panic", "faint", "disappear", "appear", "transform",
-    "teleport", "magic_cast", "float", "glow", "recoil", "dodge",
+    "teleport", "magic", "magic_cast", "float", "glow", "recoil", "dodge",
 )
 
 
