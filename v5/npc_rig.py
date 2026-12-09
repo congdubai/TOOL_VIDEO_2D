@@ -475,6 +475,7 @@ def draw_npc_character(
         joint_overrides=joint_overrides,
         walk_speed=speed_mult,
         ik_targets=ik_targets,
+        hold=hold,
     )
 
     render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
@@ -556,8 +557,12 @@ def draw_npc_character(
     # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
     _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    _draw_cartoon_hand(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.85, l_hand_kind, -1.0, outline_rgb, skin_rgb)
-    _draw_cartoon_hand(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.85, r_hand_kind, 1.0, outline_rgb, skin_rgb)
+    hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
+    from v5.hands import draw_vector_hand_v2
+    l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
+    r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
+    draw_vector_hand_v2(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.88, l_hand_kind, side_sign=-1.0, view=hand_view, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+    draw_vector_hand_v2(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.88, r_hand_kind, side_sign=1.0, view=hand_view, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center

@@ -50,13 +50,18 @@ class ValidationIssue:
 class ValidationReport:
     errors: list[ValidationIssue] = field(default_factory=list)
     warnings: list[ValidationIssue] = field(default_factory=list)
+    suggestions: list[ValidationIssue] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return len(self.errors) == 0
 
     def summary_text(self) -> str:
-        lines = [e.format_line() for e in self.errors] + [w.format_line() for w in self.warnings]
+        lines = (
+            [e.format_line() for e in self.errors]
+            + [w.format_line() for w in self.warnings]
+            + [s.format_line() for s in self.suggestions]
+        )
         return "\n".join(lines)
 
 
@@ -91,7 +96,7 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     rep = ValidationReport()
     st = style_lib.load_style()
     palette = st.get_palette()
-    valid_poses = set(_get_valid_poses()) | {"standing_up"}
+    valid_poses = set(_get_valid_poses()) | {"standing_up", "walk_with_phone", "walk_carrying", "start_walk", "stop_walk", "turn_around"}
     valid_exprs = set(VALID_EXPRESSIONS)
     mc_expr_file = config.ASSETS_DIR / "characters" / "main_character" / "expressions.json"
     mc_pose_file = config.ASSETS_DIR / "characters" / "main_character" / "poses.json"
@@ -238,11 +243,14 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
                 if tr.get("scope", "scene") == "scene" and isinstance(kt, (int, float)) and (kt < -1e-6 or kt > dur + 1e-3):
                     rep.warnings.append(ValidationIssue("warning", sid, tid, "t", f"{apath}.keyframes[{k_idx}].t", kt, f"Keyframe t={kt} nằm ngoài thời lượng cảnh [0, {dur:.2f}].", "Điều chỉnh t nằm trong [0, duration]."))
 
+    from v7.validator import run_smart_validation
+    run_smart_validation(data, rep, ValidationIssue)
     return rep
 
 
 def export_v4_json_schema(out_path: Path | None = None) -> Path:
     """Xuất file schema_v4.json mô tả cấu trúc chuẩn V7 Pure Vector cho AI bên ngoài."""
+    from v5.hands import SUPPORTED_HAND_POSES
     from v6.interaction import LAYER_ORDER, SUPPORTED_INTERACTIONS
     from v6.vector_props import VECTOR_PROP_DEFAULTS
     target = out_path or (config.BASE_DIR / "schema_v4.json")
@@ -252,6 +260,8 @@ def export_v4_json_schema(out_path: Path | None = None) -> Path:
         "version": "7.0",
         "supported_render_modes": ["vector_only", "hybrid_vector"],
         "supported_vector_props": list(VECTOR_PROP_DEFAULTS.keys()),
+        "supported_hand_poses": list(SUPPORTED_HAND_POSES),
+        "supported_motion_path_types": ["straight", "polyline", "quadratic_bezier", "cubic_bezier", "svg_path"],
         "supported_interactions": list(SUPPORTED_INTERACTIONS),
         "supported_layers": list(LAYER_ORDER),
         "supported_object_types": list(SUPPORTED_OBJECT_TYPES),

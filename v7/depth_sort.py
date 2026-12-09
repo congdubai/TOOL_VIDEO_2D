@@ -107,17 +107,44 @@ def sort_depth_entities(
 def draw_depth_debug_overlay(
     canvas_rgba: Image.Image,
     ordered_entities: list[DepthEntity],
+    scene: dict[str, Any] | None = None,
+    out_w: int = 1280,
+    out_h: int = 720,
+    debug_options: dict[str, bool] | None = None,
 ) -> Image.Image:
-    """Vẽ debug overlay hiển thị ground contact, depth anchor và thứ tự render (chỉ khi bật debug_depth_overlay)."""
+    """Vẽ debug overlay (depth anchor, ground contact, render order, collision, walkable area, motion path)."""
     ov = canvas_rgba.copy()
     draw = ImageDraw.Draw(ov)
-    for rank, ent in enumerate(ordered_entities):
-        gx, gy = ent.ground_xy if ent.ground_xy is not None else (60.0 + rank * 12.0, ent.depth_y)
-        col = (16, 185, 129, 255) if ent.kind == "character" else (245, 158, 11, 255)
-        draw.line([(gx - 26, ent.depth_y), (gx + 26, ent.depth_y)], fill=col, width=2)
-        draw.ellipse([gx - 5, ent.depth_y - 5, gx + 5, ent.depth_y + 5], fill=col, outline=(255, 255, 255, 255))
-        label = f"#{rank} {ent.entity_id} (y={int(round(ent.depth_y))})"
-        draw.rectangle([gx + 8, ent.depth_y - 16, gx + 8 + len(label) * 6 + 6, ent.depth_y - 2], fill=(15, 23, 42, 200))
-        draw.text((gx + 11, ent.depth_y - 15), label, fill=(255, 255, 255, 255))
+    opts = debug_options or {}
+    show_all = not opts
+
+    if scene and (show_all or opts.get("walkable_area", True)):
+        wa = scene.get("walkable_area")
+        if isinstance(wa, dict):
+            x0, y0 = float(wa.get("x_min", 0.0)) * out_w, float(wa.get("y_min", 0.0)) * out_h
+            x1, y1 = float(wa.get("x_max", 1.0)) * out_w, float(wa.get("y_max", 1.0)) * out_h
+            draw.rectangle([x0, y0, x1, y1], outline=(34, 197, 94, 220), width=2)
+
+    if scene and (show_all or opts.get("collision", True)):
+        for ob in (scene.get("obstacle_zones") or scene.get("collision_boundaries") or []):
+            if not isinstance(ob, dict):
+                continue
+            bx = float(ob.get("x", 0.5)) * out_w
+            by = float(ob.get("y", 0.5)) * out_h
+            bw = float(ob.get("width", 0.1)) * out_w
+            bh = float(ob.get("height", 0.1)) * out_h
+            piv = ob.get("pivot") or [0.5, 1.0]
+            left, top = bx - float(piv[0]) * bw, by - float(piv[1]) * bh
+            draw.rectangle([left, top, left + bw, top + bh], outline=(239, 68, 68, 220), width=2)
+
+    if show_all or opts.get("depth", True) or opts.get("anchors", True):
+        for rank, ent in enumerate(ordered_entities):
+            gx, gy = ent.ground_xy if ent.ground_xy is not None else (60.0 + rank * 12.0, ent.depth_y)
+            col = (16, 185, 129, 255) if ent.kind == "character" else (245, 158, 11, 255)
+            draw.line([(gx - 26, ent.depth_y), (gx + 26, ent.depth_y)], fill=col, width=2)
+            draw.ellipse([gx - 5, ent.depth_y - 5, gx + 5, ent.depth_y + 5], fill=col, outline=(255, 255, 255, 255))
+            label = f"#{rank} {ent.entity_id} (y={int(round(ent.depth_y))})"
+            draw.rectangle([gx + 8, ent.depth_y - 16, gx + 8 + len(label) * 6 + 6, ent.depth_y - 2], fill=(15, 23, 42, 200))
+            draw.text((gx + 11, ent.depth_y - 15), label, fill=(255, 255, 255, 255))
     return ov
 

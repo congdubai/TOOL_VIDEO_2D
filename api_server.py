@@ -780,6 +780,7 @@ def favicon() -> Response:
 @app.get("/api/v7/capabilities")
 @app.get("/api/v6/profiles")
 def api_v6_profiles() -> dict[str, Any]:
+    from v5.hands import SUPPORTED_HAND_POSES
     from v6.interaction import LAYER_ORDER, SUPPORTED_INTERACTIONS
     from v6.vector_props import VECTOR_PROP_DEFAULTS
 
@@ -799,6 +800,7 @@ def api_v6_profiles() -> dict[str, Any]:
     return {
         "engine": "V7 Pure Vector Engine",
         "vector_props": list(VECTOR_PROP_DEFAULTS.keys()),
+        "hand_poses": list(SUPPORTED_HAND_POSES),
         "interactions": list(SUPPORTED_INTERACTIONS),
         "layers": list(LAYER_ORDER),
         "gpu": gpu_info,

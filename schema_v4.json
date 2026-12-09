@@ -14,6 +14,31 @@
     "vector_desk",
     "vector_plant"
   ],
+  "supported_hand_poses": [
+    "relaxed_hand",
+    "open_hand",
+    "fist",
+    "pointing",
+    "thumbs_up",
+    "thumbs_down",
+    "holding",
+    "gripping",
+    "waving",
+    "pinch",
+    "typing",
+    "writing",
+    "touching",
+    "palm_up",
+    "palm_down",
+    "peace"
+  ],
+  "supported_motion_path_types": [
+    "straight",
+    "polyline",
+    "quadratic_bezier",
+    "cubic_bezier",
+    "svg_path"
+  ],
   "supported_interactions": [
     "sit_on_chair",
     "sit_on_sofa",
@@ -22,6 +47,9 @@
     "stand_beside_table",
     "hold_phone",
     "hold_book",
+    "hold_cup",
+    "use_keyboard",
+    "use_computer",
     "pick_up_object",
     "put_down_object",
     "open_door",

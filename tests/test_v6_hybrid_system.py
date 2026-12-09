@@ -171,6 +171,53 @@ class TestV7PureVectorSystem(unittest.TestCase):
         f_dbg = render_v4_scene_frame(doc_dbg, doc_dbg["scenes"][0], None, 640, 360, 1.5, 1.5, 0.375, rng)
         self.assertFalse(np.array_equal(f_clean, f_dbg))
 
+    def test_vector_hand_v2_all_16_poses_and_motion_path_and_smart_validator(self) -> None:
+        import cairo
+        from v4.animation import evaluate_motion_path_spec
+        from v5.hands import SUPPORTED_HAND_POSES, draw_vector_hand_v2
+
+        # 1. Tất cả 16 hand poses vẽ sạch không lỗi
+        self.assertEqual(len(SUPPORTED_HAND_POSES), 16)
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 128, 128)
+        ctx = cairo.Context(surf)
+        for hp in SUPPORTED_HAND_POSES:
+            for side in (-1.0, 1.0):
+                for view in ("front", "side", "back"):
+                    draw_vector_hand_v2(ctx, 64, 64, 1.0, hp, side_sign=side, view=view)
+
+        # 2. Motion path Bezier & SVG path với tốc độ đều
+        q_spec = {"type": "quadratic_bezier", "points": [[0.1, 0.5], [0.5, 0.1], [0.9, 0.5]], "duration": 2.0, "auto_rotate": True}
+        x0, y0, d0, _, _ = evaluate_motion_path_spec(q_spec, 0.0, 2.0)
+        x1, y1, d1, _, _ = evaluate_motion_path_spec(q_spec, 1.0, 2.0)
+        x2, y2, d2, _, _ = evaluate_motion_path_spec(q_spec, 2.0, 2.0)
+        self.assertAlmostEqual(x0, 0.1, places=2)
+        self.assertAlmostEqual(x2, 0.9, places=2)
+        self.assertAlmostEqual(d1 / max(1e-6, d2), 0.5, places=1)
+
+        # 3. Smart Validator 3 cấp độ (WARNING ngồi không ghế + collision + SUGGESTION)
+        bad_doc = {
+            "schema_version": "7.0",
+            "title": "Smart Validator Test",
+            "resolution": "1280x720",
+            "fps": 30,
+            "scenes": [{
+                "id": "sc_warn",
+                "start": 0.0,
+                "end": 6.0,
+                "obstacle_zones": [{"id": "sofa_obs", "x": 0.5, "y": 0.85, "width": 0.3, "height": 0.2}],
+                "characters": [{"id": "main_character", "position": [0.5, 0.8], "pose": "sitting", "scale": 0.4}],
+            }],
+        }
+        rep = validate_v4_document(bad_doc)
+        self.assertTrue(rep.ok)  # Warning/Suggestion không chặn import
+        self.assertGreaterEqual(len(rep.warnings), 2)
+        self.assertGreaterEqual(len(rep.suggestions), 1)
+
+        # 4. Validate v7_smart_animation_upgrade_demo.json
+        upg_doc = json.loads((config.BASE_DIR / "demos" / "v7_smart_animation_upgrade_demo.json").read_text(encoding="utf-8"))
+        rep_upg = validate_v4_document(upg_doc)
+        self.assertTrue(rep_upg.ok, rep_upg.summary_text())
+
 
 if __name__ == "__main__":
     unittest.main()

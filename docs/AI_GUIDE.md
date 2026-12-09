@@ -191,5 +191,18 @@ AI có thể tự thiết kế nhân vật mới hoàn toàn trong JSON (không 
   - `debug_depth_overlay`: `true` | `false` (mặc định `false` — chỉ bật để kiểm tra anchor và thứ tự render).
 - Đồ vật nhiều lớp (`vector_sofa`, `vector_desk`, `vector_bed`, `vector_table`) tự tách lớp `rear` và `front`: khi nhân vật đi phía trước (`foot_y > sofa_y`) toàn bộ sofa nằm sau nhân vật; khi đi sau nằm sau sofa; khi `sit_on_sofa` nhân vật nằm giữa lớp lưng và tay vịn trước.
 
-### 8.5. Demo V7 chuẩn Schema
-- Xem ví dụ 3 cảnh Vector chuẩn tại `demos/v7_pure_vector_demo.json`, demo kiểm thử 9 trường hợp depth sorting tại `demos/v7_depth_sorting_demo.json`, và schema tại `schema_v4.json`.
+### 8.5. Vector Hand System V2 (16 Hand Poses)
+- Hỗ trợ 16 tư thế bàn tay cartoon 4 ngón nối khít cổ tay (`l_hand_gesture`, `r_hand_gesture`, `hand_gesture`):
+  `relaxed_hand`, `open_hand`, `fist`, `pointing`, `thumbs_up`, `thumbs_down`, `holding`, `gripping`, `waving`, `pinch`, `typing`, `writing`, `touching`, `palm_up`, `palm_down`, `peace`.
+- Đi bộ đa dạng: `walking`, `walk_with_phone`, `walk_carrying`, `start_walk`, `stop_walk`, `turn_around`, `running`.
+
+### 8.6. Motion Path, Collision & Smart Validator (3 cấp độ)
+- `motion_path` trên `objects[]` và `characters[]`: hỗ trợ `"type": "straight" | "polyline" | "quadratic_bezier" | "cubic_bezier" | "svg_path"`, `duration`, `start_t`, `loop`, `reverse`, `easing`, `auto_rotate` (tốc độ đều theo độ dài cung).
+- Collision & Walkable: khai báo `walkable_area: {x_min, x_max, y_min, y_max}` và `obstacle_zones: [{id, x, y, width, height}]` trên scene để Validator kiểm tra nguy cơ xuyên vật thể.
+- `validate_v4_document` trả về 3 cấp độ: `errors` (chặn render), `warnings` (ngồi không ghế, xuyên vật cản, đứng yên khi walking...), `suggestions` (gợi ý thẩm mỹ). Không tự động sửa JSON gốc.
+
+### 8.7. Demo V7 chuẩn Schema
+- Demo 3 cảnh Vector chuẩn: `demos/v7_pure_vector_demo.json`
+- Demo 9 trường hợp Depth Sorting: `demos/v7_depth_sorting_demo.json`
+- Demo tổng hợp Nâng cấp V7 (TEST 1–7): `demos/v7_smart_animation_upgrade_demo.json`
+- Schema JSON: `schema_v4.json`.

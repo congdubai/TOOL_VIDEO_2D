@@ -16,7 +16,7 @@ import gpu_compositor
 import style as style_lib
 import subtitles
 from scene_builder import SceneBuildResult
-from v4.animation import evaluate_movement_path, evaluate_pose_track, evaluate_scene_animations, expand_animation_tracks
+from v4.animation import evaluate_motion_path_spec, evaluate_movement_path, evaluate_pose_track, evaluate_scene_animations, expand_animation_tracks
 from v4.graphics import draw_v4_object, to_px
 from v4.svg_renderer import parse_color
 from v5.perf_cache import (
@@ -77,6 +77,7 @@ def compute_world_transforms(
     out_w: int,
     out_h: int,
     local_t: float,
+    scene_dur: float = 4.0,
 ) -> tuple[list[tuple[dict[str, Any], dict[str, Any]]], dict[str, dict[str, Any]]]:
     """Tính world transform (x, y, rotation, scale_x, scale_y, opacity, visible) cho mọi node."""
     by_id: dict[str, dict[str, Any]] = {}
@@ -99,6 +100,12 @@ def compute_world_transforms(
             "opacity": float(ov.get("opacity", obj.get("opacity", 1.0))),
             "visible": bool(ov.get("visible", obj.get("visible", True))),
         }
+        if isinstance(obj.get("motion_path"), dict) and "x" not in ov and "y" not in ov:
+            mx, my, _, _, mang = evaluate_motion_path_spec(obj["motion_path"], local_t, scene_dur)
+            loc["x"] = mx
+            loc["y"] = my
+            if bool(obj["motion_path"].get("auto_rotate", False)):
+                loc["rotation"] = mang
         return loc
 
     def resolve_node(oid: str, stack: set[str]) -> dict[str, Any]:
@@ -314,7 +321,7 @@ def compile_v4_scene(
     def _is_dynamic_obj(o: dict[str, Any]) -> bool:
         oid = str(o.get("id", ""))
         otype = str(o.get("type", "")).lower()
-        if oid in animated_ids or o.get("attach") is not None:
+        if oid in animated_ids or o.get("attach") is not None or o.get("motion_path") is not None:
             return True
         if otype in ("flow_particles", "counter"):
             return True
@@ -523,7 +530,14 @@ def render_v4_scene_frame(
         scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
 
-        if isinstance(ch.get("movement_path"), list) and ch["movement_path"] and "x" not in ov and "y" not in ov:
+        if isinstance(ch.get("motion_path"), dict) and "x" not in ov and "y" not in ov:
+            nx, ny, d_norm, dx_norm, _ = evaluate_motion_path_spec(ch["motion_path"], local_t, scene_dur)
+            fx = to_px(nx, out_w)
+            fy = to_px(ny, out_h)
+            dist_px = d_norm * out_w
+            if (facing == "auto" or (facing == "front" and pose in ("walking", "running"))) and abs(dx_norm) > 1e-4:
+                facing = "right" if dx_norm >= 0 else "left"
+        elif isinstance(ch.get("movement_path"), list) and ch["movement_path"] and "x" not in ov and "y" not in ov:
             nx, ny, d_norm, dx_norm = evaluate_movement_path(ch["movement_path"], local_t, scene_dur)
             fx = to_px(nx, out_w)
             fy = to_px(ny, out_h)
@@ -611,8 +625,8 @@ def render_v4_scene_frame(
                 ly = patch_gy + (wy - fy)
                 ik_local[tk] = (lx, ly)
 
-        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
-        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture"))))
+        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture")))))
+        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture")))))
 
         is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating"))
         char_rgba = character.draw_character(
@@ -676,7 +690,7 @@ def render_v4_scene_frame(
     world_map: dict[str, dict[str, Any]] = {}
     sorted_dyn: list[tuple[dict[str, Any], dict[str, Any]]] = []
     if dyn_all:
-        sorted_dyn, world_map = compute_world_transforms(dyn_all, anim_state, char_anchors, out_w, out_h, local_t)
+        sorted_dyn, world_map = compute_world_transforms(dyn_all, anim_state, char_anchors, out_w, out_h, local_t, scene_dur=scene_dur)
 
     depth_entities: list[DepthEntity] = []
     for idx_c, cm in enumerate(char_depth_meta):
@@ -813,7 +827,14 @@ def render_v4_scene_frame(
     if not static_over_drawn_cpu and compiled.static_over_rgba is not None:
         canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
     if show_debug_depth:
-        canvas_rgba = draw_depth_debug_overlay(canvas_rgba, ordered_entities)
+        canvas_rgba = draw_depth_debug_overlay(
+            canvas_rgba,
+            ordered_entities,
+            scene=scene,
+            out_w=out_w,
+            out_h=out_h,
+            debug_options=scene.get("debug_options") or v4_doc.get("debug_options"),
+        )
 
     cam_img = canvas_rgba.convert("RGB")
     if cam_box is not None:

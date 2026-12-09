@@ -4,6 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
+INTERACTION_STATES: tuple[str, ...] = (
+    "approaching",
+    "reaching",
+    "grabbing",
+    "holding",
+    "using",
+    "releasing",
+    "leaving",
+)
+
 INTERACTION_TO_POSE: dict[str, str] = {
     "sit_on_chair": "sitting",
     "sit_on_sofa": "sitting",
@@ -12,6 +22,9 @@ INTERACTION_TO_POSE: dict[str, str] = {
     "stand_beside_table": "standing",
     "hold_phone": "holding_phone",
     "hold_book": "holding_book",
+    "hold_cup": "standing_talk",
+    "use_keyboard": "typing",
+    "use_computer": "typing",
     "pick_up_object": "pointing",
     "put_down_object": "pointing",
     "open_door": "pointing",
@@ -116,15 +129,28 @@ def resolve_character_interaction(
         out["y"] = ground_pt[1]
         out["z_index"] = int(prop_obj.get("z_index", 20)) - 1
 
-    elif interaction in ("hold_phone", "hold_book"):
-        out["hold"] = {"right": "phone" if interaction == "hold_phone" else "book"}
+    elif interaction in ("hold_phone", "hold_book", "hold_cup"):
+        item_name = "phone" if interaction == "hold_phone" else ("book" if interaction == "hold_book" else "cup")
+        out["hold"] = {"right": item_name, "hand": "right"}
+        out["r_hand_gesture"] = "holding"
+
+    elif interaction in ("use_keyboard", "use_computer"):
+        kb_pt = _norm_anchor_to_world(
+            prop_obj.get("keyboard_anchor") or prop_obj.get("surface_anchor") or meta.get("surface_anchor"),
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        out["ik_targets"] = {"r_hand": kb_pt, "l_hand": (kb_pt[0] - 26.0, kb_pt[1])}
+        out["r_hand_gesture"] = "typing"
+        out["l_hand_gesture"] = "typing"
 
     elif interaction in ("pick_up_object", "put_down_object", "open_door"):
+        anc_key = "door_handle_anchor" if interaction == "open_door" else ("grip_anchor" if "grip_anchor" in prop_obj else "hand_anchor")
         hand_pt = _norm_anchor_to_world(
-            prop_obj.get("hand_anchor") or meta.get("hand_anchor"),
+            prop_obj.get(anc_key) or prop_obj.get("hand_anchor") or meta.get("hand_anchor"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
         out["ik_targets"] = {"r_hand": hand_pt}
+        out["r_hand_gesture"] = "gripping" if interaction == "pick_up_object" else "touching"
 
     elif interaction == "walk_behind_object":
         out["z_index"] = int(prop_obj.get("z_index", 20)) - 2

@@ -15,7 +15,7 @@ import character as v4_char
 import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
-from v5.npc_rig import _draw_cartoon_hand
+from v5.hands import draw_vector_hand_v2
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
@@ -194,6 +194,7 @@ def draw_main_character(
         joint_overrides=joint_overrides,
         walk_speed=speed_mult,
         ik_targets=ik_targets,
+        hold=hold,
     )
 
     render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
@@ -267,20 +268,21 @@ def draw_main_character(
         ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
         ctx.stroke()
 
-    def _draw_hand(ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
-        if gesture and gesture != "round":
-            _draw_cartoon_hand(ctx, ha_pt[0], ha_pt[1], s * 0.85, gesture, side_sign, outline_rgb, skin_rgb)
-            return
-        ctx.save()
-        ctx.translate(ha_pt[0], ha_pt[1])
-        ctx.scale(12.5 * s, 14.0 * s)
-        ctx.arc(0, 0, 1.0, 0, 6.2832)
-        ctx.restore()
-        ctx.set_source_rgb(*skin_rgb)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(3.6 * s)
-        ctx.stroke()
+    def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
+        wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
+        hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
+        draw_vector_hand_v2(
+            ctx,
+            ha_pt[0],
+            ha_pt[1],
+            s * 0.92,
+            gesture or "relaxed_hand",
+            side_sign=side_sign,
+            view=hand_view,
+            wrist_rotation_deg=wrist_deg * 0.35,
+            outline_rgb=outline_rgb,
+            skin_rgb=skin_rgb,
+        )
 
     # 3. Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
     torso_rad = math.radians(skel.angles["torso"])
@@ -300,8 +302,8 @@ def draw_main_character(
     # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
     _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    _draw_hand(skel.l_hand, l_hand_gesture, -1.0)
-    _draw_hand(skel.r_hand, r_hand_gesture, 1.0)
+    _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
+    _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
     head_cx, head_cy = skel.head_center

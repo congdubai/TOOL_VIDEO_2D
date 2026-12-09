@@ -248,16 +248,34 @@ def _resolve_single_pose_angles(
     """Tính (angles, vert_off, jump_norm, is_sitting) dùng chung Animation Engine V4/V5."""
     poses_v4 = v4_char.load_poses()
 
-    if pose == "walking":
+    if pose in ("walking", "walk_with_phone", "walk_carrying", "start_walk", "stop_walk"):
         if distance_px > 1.0:
-            full_cycle_px = max(76.0, 170.0 * scale)
+            # Tăng nhịp bước ~44% so với 170px trước đây (118px/chu kỳ = ~110-120 bước/phút)
+            full_cycle_px = max(64.0, 118.0 * scale)
             u_cycle = (distance_px / full_cycle_px) % 1.0
         else:
-            # Chu kỳ đầy đủ ~0.95s ở mức normal (1.05 Hz)
-            walk_hz = 1.05 * (max(0.2, walk_speed) / 1.45)
+            walk_hz = 1.48 * (max(0.2, walk_speed) / 1.45)
             u_cycle = (t * walk_hz) % 1.0
         ang, bob = _sample_8phase_cycle(_WALK_8_PHASES, u_cycle)
+        if pose == "start_walk":
+            ramp = min(1.0, max(0.2, scene_u * 2.5))
+            for k in ("l_arm", "r_arm", "l_leg", "r_leg"):
+                ang[k] *= ramp
+        elif pose == "stop_walk":
+            ramp = max(0.0, min(1.0, (1.0 - scene_u) * 2.5))
+            for k in ("l_arm", "r_arm", "l_leg", "r_leg"):
+                ang[k] *= ramp
+        elif pose == "walk_with_phone":
+            ang["r_arm"] = 44.0
+            ang["r_elbow"] = 92.0
+            ang["head"] = 6.0
+        elif pose == "walk_carrying":
+            ang["l_arm"], ang["l_elbow"] = 36.0, 66.0
+            ang["r_arm"], ang["r_elbow"] = 40.0, 68.0
         return ang, bob * scale, 0.0, False
+
+    if pose == "turn_around":
+        return {"torso": 2.0, "head": -4.0, "l_arm": -12.0, "l_elbow": 18.0, "r_arm": 14.0, "r_elbow": 18.0, "l_leg": -10.0, "l_knee": -8.0, "r_leg": 10.0, "r_knee": -4.0}, 0.0, 0.0, False
 
     if pose == "running":
         if distance_px > 1.0:
@@ -321,6 +339,7 @@ def solve_skeleton(
     joint_overrides: dict[str, float] | None = None,
     walk_speed: float = 1.45,
     ik_targets: dict[str, tuple[float, float]] | None = None,
+    hold: dict[str, Any] | None = None,
 ) -> SkeletonPose:
     """Giải hệ xương FK/IK phân cấp (hip -> torso -> shoulders/neck/hips -> elbows/knees -> hands/feet)."""
     ang, vert_off, jump_norm, is_sit = _resolve_single_pose_angles(
@@ -342,6 +361,19 @@ def solve_skeleton(
         for lk in ("l_leg", "l_knee", "r_leg", "r_knee"):
             ang[lk] = float(sit_src[lk])
         is_sit = True
+
+    # Chuyển động tay bất đối xứng khi đang cầm đồ vật lúc đi/chạy
+    if hold and pose in ("walking", "running"):
+        h_hand = str(hold.get("hand") or ("both" if hold.get("both") else ("left" if "left" in hold else "right"))).lower()
+        if h_hand in ("right", "r"):
+            ang["r_arm"] = 44.0
+            ang["r_elbow"] = 88.0
+        elif h_hand in ("left", "l"):
+            ang["l_arm"] = 44.0
+            ang["l_elbow"] = 88.0
+        elif h_hand == "both":
+            ang["l_arm"], ang["l_elbow"] = 36.0, 68.0
+            ang["r_arm"], ang["r_elbow"] = 40.0, 68.0
 
     if joint_overrides:
         for k, v in joint_overrides.items():
