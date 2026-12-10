@@ -7,17 +7,18 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from voice_config import DEFAULT_PARAGRAPH_PAUSE_SEC, DEFAULT_SENTENCE_PAUSE_SEC
+from core.emotion_profiles import CORE_25_EMOTIONS, EMOTION_ALIASES, resolve_emotion_profile
 from core.smart_pause import compute_smart_pause
 
-EMOTION_TAGS = {
-    "neutral", "happy", "sad", "angry", "excited", "surprised", "curious",
-    "serious", "worried", "calm", "confident", "dramatic", "fearful",
-    "disappointed", "warm", "empathetic", "mysterious", "enthusiastic", "sarcastic",
+EMOTION_TAGS = set(CORE_25_EMOTIONS) | {
+    "angry", "worried", "fearful", "disappointed", "empathetic",
+    "enthusiastic", "sarcastic", "whisper",
 }
 
 STYLE_TAGS = {
-    "narrator", "documentary", "storytelling", "educational", "conversational",
-    "professional", "gentle", "energetic", "whisper", "soft", "strong", "emphasis",
+    "narrator", "documentary", "storytelling", "educational", "explaining",
+    "conversational", "professional", "gentle", "energetic", "epic",
+    "whisper", "whispering", "soft", "strong", "emphasis",
 }
 
 NONVERBAL_TAGS = {
@@ -25,7 +26,7 @@ NONVERBAL_TAGS = {
     "cười", "thở dài", "hắng giọng",
 }
 
-TECH_SIMPLE_TAGS = {"slow", "fast", "reset"}
+TECH_SIMPLE_TAGS = {"slow", "fast", "normal", "reset"}
 TECH_KV_TAGS = {"speed", "pause", "volume", "pitch"}
 
 TAG_PATTERN = re.compile(r"\[([^\[\]]+)\]")
@@ -50,6 +51,8 @@ class ParsedSentence:
     speed: float = 1.0
     volume: float = 1.0
     pitch: float = 1.0
+    pitch_semitones: float = 0.0
+    emphasis_active: bool = False
     pause_before: float = 0.0
     pause_after: float = DEFAULT_SENTENCE_PAUSE_SEC
     pause_after_explicit: bool = False
@@ -68,6 +71,8 @@ class ParsedSentence:
             "speed": self.speed,
             "volume": self.volume,
             "pitch": self.pitch,
+            "pitch_semitones": self.pitch_semitones,
+            "emphasis_active": self.emphasis_active,
             "pause_before": self.pause_before,
             "pause_after": self.pause_after,
             "pause_after_explicit": self.pause_after_explicit,
@@ -96,20 +101,21 @@ class ParsedScript:
         }
 
 
-def _parse_single_tag(raw: str) -> Tuple[str, Optional[float], bool]:
-    """Trả về (tag_name, numeric_value_if_kv, is_valid)."""
+def _parse_single_tag(raw: str) -> Tuple[str, Optional[float], bool, str]:
+    """Trả về (tag_name, numeric_value_if_kv, is_valid, raw_val_str)."""
     token = raw.strip().lower()
-    if ":" in token:
-        key, val_str = token.split(":", 1)
+    sep = "=" if "=" in token else (":" if ":" in token else "")
+    if sep:
+        key, val_str = token.split(sep, 1)
         key = key.strip()
         val_str = val_str.strip()
         if key in TECH_KV_TAGS:
             try:
                 val = float(val_str)
-                return key, val, True
+                return key, val, True, val_str
             except ValueError:
-                return token, None, False
-        return token, None, False
+                return token, None, False, val_str
+        return token, None, False, val_str
 
     if (
         token in EMOTION_TAGS
@@ -117,8 +123,8 @@ def _parse_single_tag(raw: str) -> Tuple[str, Optional[float], bool]:
         or token in NONVERBAL_TAGS
         or token in TECH_SIMPLE_TAGS
     ):
-        return token, None, True
-    return token, None, False
+        return token, None, True, ""
+    return token, None, False, ""
 
 
 def _split_vietnamese_sentences(text: str) -> List[str]:
@@ -194,6 +200,8 @@ def parse_script(
     current_speed = 1.0
     current_volume = 1.0
     current_pitch = 1.0
+    current_pitch_st = 0.0
+    emphasis_for_sentence = False
     pending_pause_before = 0.0
 
     paragraphs = re.split(r"\n\s*\n", stripped)
@@ -224,7 +232,7 @@ def parse_script(
 
             for raw_tag in tags_found:
                 unit_raw_tags.append(f"[{raw_tag}]")
-                name, val, valid = _parse_single_tag(raw_tag)
+                name, val, valid, raw_val = _parse_single_tag(raw_tag)
                 if not valid:
                     tag_str = f"[{raw_tag}]"
                     if tag_str not in parsed.invalid_tags:
@@ -233,27 +241,58 @@ def parse_script(
                     continue
 
                 if name in EMOTION_TAGS:
-                    current_emotion = name
+                    current_emotion = EMOTION_ALIASES.get(name, name)
                 elif name in STYLE_TAGS:
-                    current_style = name
+                    if name == "emphasis":
+                        emphasis_for_sentence = True
+                    elif name in ("explaining", "documentary", "storytelling", "epic", "whispering", "whisper"):
+                        current_emotion = EMOTION_ALIASES.get(name, name)
+                        current_style = EMOTION_ALIASES.get(name, name)
+                    else:
+                        current_style = name
                 elif name in NONVERBAL_TAGS:
                     unit_nonverbal.append(name)
                 elif name == "slow":
                     current_speed = 0.88
                 elif name == "fast":
                     current_speed = 1.15
+                elif name == "normal":
+                    current_speed = 1.0
+                    current_volume = 1.0
+                    current_pitch = 1.0
+                    current_pitch_st = 0.0
                 elif name == "reset":
                     current_emotion = "neutral"
                     current_style = "narrator"
                     current_speed = 1.0
                     current_volume = 1.0
                     current_pitch = 1.0
+                    current_pitch_st = 0.0
+                    emphasis_for_sentence = False
                 elif name == "speed" and val is not None:
-                    current_speed = max(0.5, min(2.0, val))
+                    clamped_spd = max(0.65, min(1.50, val))
+                    if abs(clamped_spd - val) > 1e-3:
+                        unit_warnings.append(f"[speed={val}] vượt ngưỡng tự nhiên [0.65..1.50]; đã giới hạn về {clamped_spd:.2f}.")
+                    current_speed = clamped_spd
                 elif name == "volume" and val is not None:
-                    current_volume = max(0.1, min(2.0, val))
+                    clamped_vol = max(0.25, min(1.60, val))
+                    if abs(clamped_vol - val) > 1e-3:
+                        unit_warnings.append(f"[volume={val}] vượt ngưỡng an toàn [0.25..1.60]; đã giới hạn về {clamped_vol:.2f}.")
+                    current_volume = clamped_vol
                 elif name == "pitch" and val is not None:
-                    current_pitch = max(0.5, min(2.0, val))
+                    # Hỗ trợ cả semitones ([pitch=-1], [pitch=+1.5]) lẫn hệ số cũ ([pitch:1.05])
+                    if raw_val.startswith("+") or val < 0.5 or val > 2.0:
+                        st_clamped = max(-3.0, min(3.0, val))
+                        if abs(st_clamped - val) > 1e-3:
+                            unit_warnings.append(f"[pitch={val}] vượt ngưỡng tự nhiên [-3..+3] semitones; đã giới hạn về {st_clamped:+.2f}.")
+                        current_pitch_st = st_clamped
+                        current_pitch = round(2.0 ** (st_clamped / 12.0), 4)
+                    else:
+                        import math
+                        st_from_mul = 12.0 * math.log2(max(0.5, min(2.0, val)))
+                        st_clamped = max(-3.0, min(3.0, st_from_mul))
+                        current_pitch_st = round(st_clamped, 3)
+                        current_pitch = round(2.0 ** (st_clamped / 12.0), 4)
                 elif name == "pause" and val is not None:
                     pause_val = max(0.0, min(10.0, val))
                     # Nếu là dòng chỉ chứa thẻ [pause:X], gắn khoảng nghỉ vào câu trước (tránh cộng dồn default pause)
@@ -298,7 +337,9 @@ def parse_script(
                 style=current_style,
                 speed=round(current_speed, 3),
                 volume=round(current_volume, 3),
-                pitch=round(current_pitch, 3),
+                pitch=round(current_pitch, 4),
+                pitch_semitones=round(current_pitch_st, 3),
+                emphasis_active=emphasis_for_sentence,
                 pause_before=round(pending_pause_before, 3),
                 pause_after=round(pause_after, 3),
                 pause_after_explicit=pause_explicit,
@@ -310,6 +351,7 @@ def parse_script(
             parsed.total_chars += len(clean_text)
             parsed.warnings.extend(unit_warnings)
             pending_pause_before = 0.0
+            emphasis_for_sentence = False
             if current_style == "emphasis":
                 current_style = "narrator"
 

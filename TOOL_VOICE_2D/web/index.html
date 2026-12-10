@@ -174,6 +174,39 @@
           </table>
         </div>
       </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>6. Emotion Profile Editor &amp; Voice Preview (25 cảm xúc)</h2>
+          <div class="form-row">
+            <button class="btn btn-sm" id="btnExportProfiles">⬇ Export Profiles</button>
+            <label class="btn btn-sm" style="cursor:pointer">
+              ⬆ Import Profiles
+              <input type="file" id="fileImportProfiles" accept=".json" style="display:none" />
+            </label>
+            <button class="btn btn-sm btn-danger" id="btnResetProfiles">↺ Khôi phục mặc định</button>
+          </div>
+        </div>
+        <div class="form-row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <label>Cảm xúc:
+            <select id="epSelect"></select>
+          </label>
+          <label>Speed: <input type="number" id="epSpeed" min="0.7" max="1.4" step="0.01" style="width:76px" /></label>
+          <label>Pitch (st): <input type="number" id="epPitch" min="-3" max="3" step="0.1" style="width:72px" /></label>
+          <label>Volume: <input type="number" id="epVolume" min="0.4" max="1.35" step="0.02" style="width:76px" /></label>
+          <label>Energy: <input type="number" id="epEnergy" min="0.5" max="1.4" step="0.02" style="width:76px" /></label>
+          <label>Nghỉ câu (s): <input type="number" id="epSentPause" min="0.05" max="2.0" step="0.02" style="width:76px" /></label>
+          <label>Nghỉ vế (s): <input type="number" id="epPhrasePause" min="0.05" max="1.0" step="0.02" style="width:76px" /></label>
+          <label class="checkbox-label"><input type="checkbox" id="epWhisper" /> Whisper filter</label>
+          <button class="btn btn-primary btn-sm" id="btnSaveProfile">💾 Lưu Profile</button>
+        </div>
+        <div class="form-row" style="gap:10px;flex-wrap:wrap;align-items:center">
+          <input type="text" id="previewText" style="flex:1;min-width:260px" value="Imagine a world without humans, where silence slowly takes over every city." />
+          <label class="checkbox-label"><input type="checkbox" id="chkCompareNeutral" checked /> So sánh với giọng gốc (Neutral)</label>
+          <button class="btn btn-accent btn-sm" id="btnVoicePreview">🔊 Nghe thử &amp; So sánh</button>
+        </div>
+        <div id="previewResults" class="form-row" style="gap:16px;margin-top:10px;flex-wrap:wrap"></div>
+      </section>
     </section>
   </main>
 

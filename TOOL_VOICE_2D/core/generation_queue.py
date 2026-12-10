@@ -219,6 +219,8 @@ class GenerationQueue:
             speed=float(sentence.get("speed", 1.0)),
             volume=float(sentence.get("volume", 1.0)),
             pitch=float(sentence.get("pitch", 1.0)),
+            pitch_semitones=sentence.get("pitch_semitones"),
+            emphasis_active=bool(sentence.get("emphasis_active", False)),
             capabilities=caps,
             default_ref_audio=ref_audio,
             emotion_references=emotion_refs,
@@ -239,6 +241,11 @@ class GenerationQueue:
             "speed_method": plan.speed_method,
             "volume": plan.effective_volume,
             "pitch": plan.effective_pitch,
+            "pitch_semitones": plan.effective_pitch_semitones,
+            "energy": plan.effective_energy,
+            "dynamic_range": plan.dynamic_range,
+            "emphasis_boost": plan.emphasis_boost,
+            "whisper_mode": plan.whisper_mode,
             "sample_rate": sr,
             "seed": sentence.get("seed"),
         }
@@ -287,6 +294,11 @@ class GenerationQueue:
             speed=post_speed,
             volume=plan.effective_volume,
             trim_silence=True,
+            pitch_semitones=plan.effective_pitch_semitones,
+            energy=plan.effective_energy,
+            dynamic_range=plan.dynamic_range,
+            emphasis_boost=plan.emphasis_boost,
+            whisper_mode=plan.whisper_mode,
         )
         n_samples = write_wav(seg_abs, proc_audio, proc_sr)
         if n_samples <= 0:

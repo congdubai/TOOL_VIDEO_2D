@@ -16,12 +16,23 @@ from voice_config import (
     ALLOWED_AUDIO_EXTENSIONS,
     APP_NAME,
     APP_VERSION,
+    BASE_DIR,
+    DEFAULT_SAMPLE_RATE,
     MAX_UPLOAD_AUDIO_MB,
     OUTPUT_DIR,
     WEB_DIR,
 )
-from core.audio_processor import compute_waveform_peaks
+from core.audio_processor import compute_waveform_peaks, postprocess_segment_audio, write_wav
 from core.cache_manager import CacheManager
+from core.emotion_adapter import adapt_emotion_for_engine
+from core.emotion_profiles import (
+    CORE_25_EMOTIONS,
+    list_core_25_profiles,
+    load_emotion_profiles,
+    reset_emotion_profiles,
+    save_emotion_profiles,
+    update_emotion_profile,
+)
 from core.generation_queue import GenerationQueue
 from core.gpu_manager import get_system_status
 from core.project_manager import ProjectManager
@@ -141,11 +152,179 @@ def api_release_vram() -> Dict[str, Any]:
 @app.get("/api/tags")
 def api_tags() -> Dict[str, Any]:
     return {
+        "core_25_emotions": list(CORE_25_EMOTIONS),
         "emotions": sorted(EMOTION_TAGS),
         "styles": sorted(STYLE_TAGS),
         "nonverbal": sorted(NONVERBAL_TAGS),
-        "technical": ["slow", "fast", "speed:0.9", "speed:1.1", "pause:0.3", "pause:0.5", "pause:1.0", "reset"],
+        "technical": [
+            "pause=0.5", "pause=1.0", "pause=2.0",
+            "slow", "fast", "normal", "emphasis", "soft", "strong", "reset",
+            "speed=1.05", "pitch=-1", "volume=0.9",
+        ],
+        "profiles": load_emotion_profiles(),
     }
+
+
+class EmotionProfilePatchReq(BaseModel):
+    speed: Optional[float] = None
+    pitch_semitones: Optional[float] = None
+    energy: Optional[float] = None
+    volume: Optional[float] = None
+    sentence_pause: Optional[float] = None
+    phrase_pause: Optional[float] = None
+    emphasis: Optional[float] = None
+    dynamic_range: Optional[float] = None
+    whisper_mode: Optional[bool] = None
+    description: Optional[str] = None
+
+
+class EmotionProfilesImportReq(BaseModel):
+    profiles: Dict[str, Dict[str, Any]]
+
+
+class VoicePreviewReq(BaseModel):
+    text: str
+    emotion: str = "neutral"
+    style: str = "narrator"
+    engine_id: str = "kokoro_en"
+    voice_id: Optional[str] = None
+    speed: float = 1.0
+    pitch_semitones: Optional[float] = None
+    volume: float = 1.0
+    compare_neutral: bool = True
+    device: str = "auto"
+
+
+@app.get("/api/emotion-profiles")
+def api_get_emotion_profiles() -> Dict[str, Any]:
+    return {
+        "core_25": list(CORE_25_EMOTIONS),
+        "profiles": load_emotion_profiles(),
+        "core_list": list_core_25_profiles(),
+    }
+
+
+@app.put("/api/emotion-profiles/{emotion_id}")
+def api_update_emotion_profile(emotion_id: str, req: EmotionProfilePatchReq) -> Dict[str, Any]:
+    updated = update_emotion_profile(emotion_id, req.model_dump(exclude_none=True))
+    return {"profile": updated, "profiles": load_emotion_profiles()}
+
+
+@app.post("/api/emotion-profiles/reset")
+def api_reset_emotion_profiles() -> Dict[str, Any]:
+    profiles = reset_emotion_profiles()
+    return {"profiles": profiles, "core_list": list_core_25_profiles(profiles)}
+
+
+@app.get("/api/emotion-profiles/export")
+def api_export_emotion_profiles() -> JSONResponse:
+    return JSONResponse(
+        content={"version": "2.0", "core_emotions": list(CORE_25_EMOTIONS), "profiles": load_emotion_profiles()},
+        headers={"Content-Disposition": 'attachment; filename="emotion_profiles.json"'},
+    )
+
+
+@app.post("/api/emotion-profiles/import")
+def api_import_emotion_profiles(req: EmotionProfilesImportReq) -> Dict[str, Any]:
+    save_emotion_profiles(req.profiles)
+    profiles = load_emotion_profiles()
+    return {"ok": True, "profiles": profiles, "core_list": list_core_25_profiles(profiles)}
+
+
+@app.post("/api/voice-preview")
+def api_voice_preview(req: VoicePreviewReq) -> Dict[str, Any]:
+    clean_text = (req.text or "").strip()
+    if not clean_text:
+        raise HTTPException(status_code=400, detail="Vui lòng nhập câu cần nghe thử.")
+
+    eng = engine_manager.get_engine(req.engine_id)
+    caps = eng.get_capabilities()
+    ref_audio: Optional[Path] = None
+    preset_voice: Optional[str] = req.voice_id
+    emotion_refs: Dict[str, str] = {}
+    if req.voice_id:
+        try:
+            prof = voice_registry.get_profile(req.voice_id)
+            if prof.reference_audio:
+                ref_audio = Path(prof.reference_audio)
+            emotion_refs = prof.emotion_references
+            preset_voice = prof.preset_voice_id if prof.is_preset else None
+        except (FileNotFoundError, ValueError):
+            pass
+
+    preview_dir = BASE_DIR / ".cache" / "previews"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    import uuid
+
+    def _render_one(emo_name: str, spd: float, pst: Optional[float], vol: float) -> Dict[str, Any]:
+        plan = adapt_emotion_for_engine(
+            spoken_text=clean_text,
+            emotion=emo_name,
+            style=req.style,
+            nonverbal_tags=[],
+            speed=spd,
+            volume=vol,
+            pitch=1.0,
+            pitch_semitones=pst,
+            capabilities=caps,
+            default_ref_audio=ref_audio,
+            emotion_references=emotion_refs,
+        )
+        synth_kwargs: Dict[str, Any] = {}
+        if plan.speed_method == "native_model":
+            synth_kwargs["speed"] = plan.applied_speed
+        res = engine_manager.synthesize(
+            engine_id=req.engine_id,
+            device=req.device,
+            allow_cpu_fallback=True,
+            text=plan.text_for_engine,
+            voice_id=preset_voice if plan.selected_ref_audio is None else None,
+            ref_audio=plan.selected_ref_audio,
+            **synth_kwargs,
+        )
+        post_speed = plan.applied_speed if plan.speed_method == "ffmpeg_atempo" else 1.0
+        proc_audio, proc_sr = postprocess_segment_audio(
+            res.audio,
+            res.sample_rate,
+            target_sr=DEFAULT_SAMPLE_RATE,
+            speed=post_speed,
+            volume=plan.effective_volume,
+            trim_silence=True,
+            pitch_semitones=plan.effective_pitch_semitones,
+            energy=plan.effective_energy,
+            dynamic_range=plan.dynamic_range,
+            emphasis_boost=plan.emphasis_boost,
+            whisper_mode=plan.whisper_mode,
+        )
+        fname = f"preview_{uuid.uuid4().hex[:10]}.wav"
+        fpath = preview_dir / fname
+        n_samples = write_wav(fpath, proc_audio, proc_sr)
+        return {
+            "filename": fname,
+            "url": f"api/voice-preview/file/{fname}",
+            "duration": round(n_samples / proc_sr, 3) if proc_sr > 0 else 0.0,
+            "requested_emotion": plan.requested_emotion,
+            "applied_emotion": plan.applied_emotion,
+            "emotion_method": plan.emotion_method,
+            "applied_speed": plan.applied_speed,
+            "effective_pitch_semitones": plan.effective_pitch_semitones,
+            "effective_volume": plan.effective_volume,
+            "whisper_mode": plan.whisper_mode,
+            "warnings": plan.warnings,
+        }
+
+    styled = _render_one(req.emotion, req.speed, req.pitch_semitones, req.volume)
+    baseline = _render_one("neutral", 1.0, 0.0, 1.0) if req.compare_neutral and req.emotion != "neutral" else None
+    return {"preview": styled, "baseline": baseline, "capabilities": caps.to_dict()}
+
+
+@app.get("/api/voice-preview/file/{filename}")
+def api_get_voice_preview_file(filename: str) -> FileResponse:
+    safe_name = Path(filename).name
+    fpath = BASE_DIR / ".cache" / "previews" / safe_name
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy file nghe thử.")
+    return FileResponse(fpath, media_type="audio/wav")
 
 
 @app.get("/api/engines")

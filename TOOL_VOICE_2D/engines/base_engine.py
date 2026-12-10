@@ -25,6 +25,8 @@ class EngineCapabilities:
     supports_style_instruction: bool = False
     supports_speed_control: bool = False
     supports_pitch_control: bool = False
+    supports_whispering: bool = False
+    supports_prosody_simulation: bool = True
     supports_seed: bool = False
     native_sample_rate: int = 48000
     supported_languages: List[str] = field(default_factory=lambda: ["vi"])
@@ -46,6 +48,8 @@ class EngineCapabilities:
             "supports_style_instruction": self.supports_style_instruction,
             "supports_speed_control": self.supports_speed_control,
             "supports_pitch_control": self.supports_pitch_control,
+            "supports_whispering": self.supports_whispering,
+            "supports_prosody_simulation": self.supports_prosody_simulation,
             "supports_seed": self.supports_seed,
             "native_sample_rate": self.native_sample_rate,
             "supported_languages": list(self.supported_languages),

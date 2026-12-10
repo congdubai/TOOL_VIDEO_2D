@@ -34,14 +34,22 @@ function notify(type, title, desc = "") {
 }
 
 const QUICK_TAGS = [
-  "[curious]", "[serious]", "[surprised]", "[dramatic]", "[calm]",
-  "[excited]", "[emphasis]", "[narrator]", "[laugh]", "[sigh]",
-  "[clear_throat]", "[slow]", "[fast]", "[pause:0.5]", "[pause:1.0]", "[reset]",
+  "[neutral]", "[calm]", "[warm]", "[curious]", "[mysterious]",
+  "[dramatic]", "[serious]", "[surprised]", "[sad]", "[happy]",
+  "[excited]", "[whispering]", "[ominous]", "[tense]", "[thoughtful]",
+  "[hopeful]", "[amazed]", "[emotional]", "[urgent]", "[confident]",
+  "[explaining]", "[documentary]", "[storytelling]", "[epic]", "[fearful]",
+  "[pause=0.5]", "[pause=1.0]", "[pause=2.0]", "[slow]", "[fast]", "[normal]",
+  "[emphasis]", "[soft]", "[strong]", "[speed=1.05]", "[pitch=-1]", "[volume=0.9]", "[reset]",
 ];
 
 const EMOTION_OPTIONS = [
-  "neutral", "curious", "serious", "surprised", "dramatic", "calm",
-  "excited", "happy", "sad", "worried", "confident", "warm", "whisper", "emphasis",
+  "neutral", "calm", "warm", "curious", "mysterious",
+  "dramatic", "serious", "surprised", "sad", "happy",
+  "excited", "whispering", "ominous", "tense", "thoughtful",
+  "hopeful", "amazed", "emotional", "urgent", "confident",
+  "explaining", "documentary", "storytelling", "epic", "fearful",
+  "angry", "worried", "emphasis",
 ];
 
 async function api(url, opts = {}) {
@@ -511,6 +519,137 @@ function bindEvents() {
     }
     renderSentenceTable();
   };
+
+  initEmotionProfileEditor();
+}
+
+let emotionProfilesCache = {};
+
+function fillProfileForm(eid) {
+  const p = emotionProfilesCache[eid];
+  if (!p) return;
+  document.getElementById("epSpeed").value = p.speed ?? 1.0;
+  document.getElementById("epPitch").value = p.pitch_semitones ?? 0.0;
+  document.getElementById("epVolume").value = p.volume ?? 1.0;
+  document.getElementById("epEnergy").value = p.energy ?? 1.0;
+  document.getElementById("epSentPause").value = p.sentence_pause ?? 0.24;
+  document.getElementById("epPhrasePause").value = p.phrase_pause ?? 0.14;
+  document.getElementById("epWhisper").checked = Boolean(p.whisper_mode);
+}
+
+async function loadEmotionProfilesUI() {
+  try {
+    const data = await api("/api/emotion-profiles");
+    emotionProfilesCache = data.profiles || {};
+    const sel = document.getElementById("epSelect");
+    const prevVal = sel.value;
+    const keys = (data.core_25 || Object.keys(emotionProfilesCache));
+    sel.innerHTML = keys.map((k) => `<option value="${k}">${emotionProfilesCache[k]?.label || k}</option>`).join("");
+    if (prevVal && emotionProfilesCache[prevVal]) sel.value = prevVal;
+    fillProfileForm(sel.value);
+  } catch (e) {
+    logMsg(`Không tải được Emotion Profiles: ${e.message}`);
+  }
+}
+
+function initEmotionProfileEditor() {
+  const sel = document.getElementById("epSelect");
+  if (!sel) return;
+  sel.onchange = () => fillProfileForm(sel.value);
+
+  document.getElementById("btnSaveProfile").onclick = async () => {
+    const eid = sel.value;
+    try {
+      const res = await api(`/api/emotion-profiles/${encodeURIComponent(eid)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speed: parseFloat(document.getElementById("epSpeed").value),
+          pitch_semitones: parseFloat(document.getElementById("epPitch").value),
+          volume: parseFloat(document.getElementById("epVolume").value),
+          energy: parseFloat(document.getElementById("epEnergy").value),
+          sentence_pause: parseFloat(document.getElementById("epSentPause").value),
+          phrase_pause: parseFloat(document.getElementById("epPhrasePause").value),
+          whisper_mode: document.getElementById("epWhisper").checked,
+        }),
+      });
+      emotionProfilesCache = res.profiles || emotionProfilesCache;
+      notify("success", `Đã lưu Emotion Profile [${eid}]`);
+    } catch (e) {
+      notify("error", "Lưu profile thất bại", e.message);
+    }
+  };
+
+  document.getElementById("btnResetProfiles").onclick = async () => {
+    try {
+      const res = await api("/api/emotion-profiles/reset", { method: "POST" });
+      emotionProfilesCache = res.profiles || {};
+      fillProfileForm(sel.value);
+      notify("info", "Đã khôi phục Emotion Profiles mặc định");
+    } catch (e) {
+      notify("error", "Khôi phục thất bại", e.message);
+    }
+  };
+
+  document.getElementById("btnExportProfiles").onclick = () => {
+    window.open(`${API_BASE}/api/emotion-profiles/export`, "_blank");
+  };
+
+  document.getElementById("fileImportProfiles").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const res = await api("/api/emotion-profiles/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profiles: parsed.profiles || parsed }),
+      });
+      emotionProfilesCache = res.profiles || {};
+      fillProfileForm(sel.value);
+      notify("success", "Đã import Emotion Profiles");
+    } catch (err) {
+      notify("error", "Import thất bại", err.message);
+    }
+  };
+
+  document.getElementById("btnVoicePreview").onclick = async () => {
+    const box = document.getElementById("previewResults");
+    box.innerHTML = "<span>⏳ Đang tạo audio nghe thử...</span>";
+    try {
+      const engSel = document.getElementById("engineSelect")?.value || "kokoro_en";
+      const voiceSel = document.getElementById("voiceSelect")?.value || null;
+      const res = await api("/api/voice-preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: document.getElementById("previewText").value,
+          emotion: sel.value,
+          engine_id: engSel,
+          voice_id: voiceSel,
+          speed: parseFloat(document.getElementById("epSpeed").value),
+          pitch_semitones: parseFloat(document.getElementById("epPitch").value),
+          volume: parseFloat(document.getElementById("epVolume").value),
+          compare_neutral: document.getElementById("chkCompareNeutral").checked,
+        }),
+      });
+      const p = res.preview;
+      const b = res.baseline;
+      const warnHtml = (p.warnings || []).length ? `<div style="font-size:12px;color:#fbbf24">${p.warnings[0]}</div>` : "";
+      box.innerHTML = `
+        <div>
+          <strong>[${p.requested_emotion}] (${p.emotion_method}, ${p.duration}s)</strong><br/>
+          <audio controls src="${API_BASE}/${p.url}?t=${Date.now()}"></audio>
+          ${warnHtml}
+        </div>
+        ${b ? `<div><strong>[neutral - Giọng gốc] (${b.duration}s)</strong><br/><audio controls src="${API_BASE}/${b.url}?t=${Date.now()}"></audio></div>` : ""}
+      `;
+    } catch (err) {
+      box.innerHTML = `<span style="color:#f87171">Lỗi nghe thử: ${err.message}</span>`;
+    }
+  };
+
+  loadEmotionProfilesUI();
 }
 
 (async function init() {

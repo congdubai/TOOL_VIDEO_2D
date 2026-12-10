@@ -61,12 +61,22 @@ def compute_smart_pause(
         else:
             base = 0.22
 
-    if emo in ("dramatic", "mysterious", "worried") or st == "emphasis":
+    if emo in ("dramatic", "mysterious", "ominous", "epic", "amazed") or st == "emphasis":
         base = max(base, cfg.dramatic_pause_sec)
-    elif emo in ("excited", "angry", "fast"):
+    elif emo in ("excited", "angry", "urgent", "tense", "fast"):
         base = max(0.15, base - 0.04)
-    elif emo in ("calm", "sad", "gentle"):
-        base = min(0.35, base + 0.04)
+    elif emo in ("calm", "sad", "thoughtful", "emotional", "whispering", "whisper", "gentle"):
+        base = min(0.45, base + 0.06)
+
+    # Tôn trọng cấu hình sentence_pause tùy chỉnh từ Emotion Profile nếu cao hơn base mặc định
+    try:
+        from core.emotion_profiles import resolve_emotion_profile
+        prof = resolve_emotion_profile(emo)
+        prof_pause = float(prof.get("sentence_pause", base))
+        if emo != "neutral":
+            base = round((base + prof_pause) * 0.5, 3)
+    except Exception:
+        pass
 
     return round(base, 3)
 

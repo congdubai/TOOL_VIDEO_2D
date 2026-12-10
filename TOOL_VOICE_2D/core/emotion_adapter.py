@@ -1,10 +1,12 @@
-"""Emotion Adapter trung thực: phân biệt requested_emotion vs applied_emotion và speed thực tế."""
+"""Emotion Adapter trung thực: ánh xạ 25 cảm xúc, prosody & chuyển tiếp mượt theo năng lực thực tế của model."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
+from core.emotion_profiles import EMOTION_ALIASES, resolve_emotion_profile
 from engines.base_engine import EngineCapabilities
 
 VIENEU_NATIVE_NONVERBAL_MAP = {
@@ -17,29 +19,10 @@ VIENEU_NATIVE_NONVERBAL_MAP = {
     "hắng giọng": "[hắng giọng]",
 }
 
-EMOTION_PROSODY_FALLBACK: Dict[str, Dict[str, float]] = {
-    "neutral": {"speed": 1.0, "volume": 1.0},
-    "curious": {"speed": 1.01, "volume": 1.03},
-    "surprised": {"speed": 1.05, "volume": 1.06},
-    "serious": {"speed": 0.96, "volume": 1.0},
-    "dramatic": {"speed": 0.93, "volume": 1.06},
-    "calm": {"speed": 0.95, "volume": 0.95},
-    "excited": {"speed": 1.07, "volume": 1.06},
-    "happy": {"speed": 1.04, "volume": 1.04},
-    "sad": {"speed": 0.92, "volume": 0.92},
-    "worried": {"speed": 0.97, "volume": 0.96},
-    "confident": {"speed": 1.0, "volume": 1.05},
-    "warm": {"speed": 0.97, "volume": 0.98},
-    "whisper": {"speed": 0.93, "volume": 0.72},
-    "soft": {"speed": 0.96, "volume": 0.85},
-    "strong": {"speed": 1.0, "volume": 1.10},
-    "emphasis": {"speed": 0.95, "volume": 1.08},
-}
-
 
 @dataclass
 class AdaptedSynthesisPlan:
-    """Kế hoạch tổng hợp minh bạch về cảm xúc và tốc độ thực sự áp dụng."""
+    """Kế hoạch tổng hợp minh bạch về cảm xúc, prosody và tốc độ thực sự áp dụng."""
 
     text_for_engine: str
     selected_ref_audio: Optional[Path] = None
@@ -51,8 +34,21 @@ class AdaptedSynthesisPlan:
     speed_method: str = "none"  # native_model | ffmpeg_atempo | none
     effective_volume: float = 1.0
     effective_pitch: float = 1.0
+    effective_pitch_semitones: float = 0.0
+    effective_energy: float = 1.0
+    dynamic_range: float = 1.0
+    emphasis_boost: float = 0.0
+    whisper_mode: bool = False
+    intonation: str = "balanced"
     warnings: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
+
+
+def _smooth_step_value(prev: float, target: float, max_delta: float) -> float:
+    diff = target - prev
+    if abs(diff) <= max_delta:
+        return target
+    return prev + math.copysign(max_delta, diff)
 
 
 def adapt_emotion_for_engine(
@@ -67,8 +63,12 @@ def adapt_emotion_for_engine(
     capabilities: EngineCapabilities,
     default_ref_audio: Optional[Path] = None,
     emotion_references: Optional[Dict[str, str]] = None,
+    pitch_semitones: Optional[float] = None,
+    emphasis_active: bool = False,
+    prev_plan: Optional[AdaptedSynthesisPlan] = None,
+    profiles_override: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> AdaptedSynthesisPlan:
-    """Ánh xạ thẻ cảm xúc/phong cách/tốc độ theo đúng năng lực thực tế của engine."""
+    """Ánh xạ thẻ cảm xúc/phong cách/tốc độ/pitch theo đúng năng lực thực tế của engine."""
     warnings: List[str] = []
     notes: List[str] = []
 
@@ -87,8 +87,9 @@ def adapt_emotion_for_engine(
                 )
 
     selected_ref = default_ref_audio
-    norm_emo = (emotion or "neutral").strip().lower()
-    norm_style = (style or "narrator").strip().lower()
+    raw_emo = (emotion or "neutral").strip().lower()
+    norm_emo = EMOTION_ALIASES.get(raw_emo, raw_emo)
+    norm_style = EMOTION_ALIASES.get((style or "narrator").strip().lower(), (style or "narrator").strip().lower())
 
     requested_emotion = norm_emo
     applied_emotion = "neutral"
@@ -96,58 +97,88 @@ def adapt_emotion_for_engine(
 
     # Ưu tiên 1: Emotion reference audio trong Voice Profile
     if emotion_references:
-        if norm_emo != "neutral" and norm_emo in emotion_references:
-            cand = Path(emotion_references[norm_emo])
-            if cand.exists():
-                selected_ref = cand
-                applied_emotion = norm_emo
-                emotion_method = "reference_audio"
-                notes.append(f"Dùng audio tham chiếu cảm xúc '{norm_emo}': {cand.name}.")
-        elif norm_style in emotion_references:
-            cand = Path(emotion_references[norm_style])
-            if cand.exists():
-                selected_ref = cand
-                applied_emotion = norm_style
-                emotion_method = "reference_audio"
-                notes.append(f"Dùng audio tham chiếu phong cách '{norm_style}': {cand.name}.")
+        for cand_key in (norm_emo, raw_emo, norm_style):
+            if cand_key and cand_key != "neutral" and cand_key in emotion_references:
+                cand = Path(emotion_references[cand_key])
+                if cand.exists():
+                    selected_ref = cand
+                    applied_emotion = cand_key
+                    emotion_method = "reference_audio"
+                    notes.append(f"Dùng audio tham chiếu cảm xúc '{cand_key}': {cand.name}.")
+                    break
 
     # Ưu tiên 2: Native nonverbal tag
     if emotion_method == "none" and native_injected:
         applied_emotion = nonverbal_tags[0]
         emotion_method = "native_tag"
 
-    # Ưu tiên 3: Tốc độ & emphasis thực tế
+    # Lấy cấu hình Emotion Profile chuẩn
+    profile = resolve_emotion_profile(norm_emo, profiles=profiles_override)
+
     requested_speed = round(float(speed), 3)
     applied_speed = requested_speed
     eff_volume = float(volume)
-    eff_pitch = float(pitch)
 
-    if norm_style == "emphasis":
-        if abs(applied_speed - 1.0) < 1e-3:
-            applied_speed = EMOTION_PROSODY_FALLBACK["emphasis"]["speed"]
+    if pitch_semitones is not None:
+        eff_pitch_st = float(pitch_semitones)
+    elif abs(float(pitch) - 1.0) > 1e-3:
+        eff_pitch_st = 12.0 * math.log2(max(0.5, min(2.0, float(pitch))))
+    else:
+        eff_pitch_st = 0.0
+
+    eff_energy = float(profile.get("energy", 1.0))
+    dyn_range = float(profile.get("dynamic_range", 1.0))
+    whisper_mode = bool(profile.get("whisper_mode", False) or norm_style in ("whisper", "whispering"))
+    emphasis_boost = float(profile.get("emphasis", 0.0))
+    intonation = str(profile.get("intonation", "balanced"))
+
+    # Áp dụng style tức thời (soft, strong, emphasis)
+    if norm_style == "soft":
         if abs(eff_volume - 1.0) < 1e-3:
-            eff_volume = EMOTION_PROSODY_FALLBACK["emphasis"]["volume"]
-        notes.append("Áp dụng [emphasis] bằng tốc độ chậm nhẹ (0.95x) và tăng âm lượng (+8%).")
+            eff_volume = 0.85
+        eff_energy *= 0.85
+    elif norm_style == "strong":
+        if abs(eff_volume - 1.0) < 1e-3:
+            eff_volume = 1.09
+        eff_energy *= 1.12
+        emphasis_boost = max(emphasis_boost, 0.22)
 
+    if emphasis_active or norm_style == "emphasis":
+        if abs(applied_speed - 1.0) < 1e-3:
+            applied_speed = 0.94
+        if abs(eff_volume - 1.0) < 1e-3:
+            eff_volume = 1.07
+        emphasis_boost = max(emphasis_boost, 0.24)
+        notes.append("Áp dụng [emphasis] cho câu hiện tại (chậm nhẹ 0.94x + tăng nhấn giọng).")
+
+    # Áp dụng Emotion Profile (prosody simulation khi model không hỗ trợ native emotion)
     if emotion_method == "none" and norm_emo != "neutral":
-        if norm_emo in EMOTION_PROSODY_FALLBACK:
-            preset = EMOTION_PROSODY_FALLBACK[norm_emo]
-            if abs(applied_speed - 1.0) < 1e-3:
-                applied_speed = preset["speed"]
-            if abs(eff_volume - 1.0) < 1e-3:
-                eff_volume = preset["volume"]
-            applied_emotion = f"{norm_emo}_prosody_sim"
-            emotion_method = "prosody_simulated"
-            warnings.append(
-                f"Model '{capabilities.engine_id}' không sinh trực tiếp cảm xúc [{norm_emo}]; "
-                f"đã mô phỏng bằng speed={applied_speed}x, volume={eff_volume:.2f}."
-            )
-        else:
-            applied_emotion = "neutral"
-            emotion_method = "none"
-            warnings.append(
-                f"Cảm xúc [{norm_emo}] không được engine '{capabilities.engine_id}' hỗ trợ; giữ trung tính."
-            )
+        if abs(applied_speed - 1.0) < 1e-3:
+            applied_speed = float(profile.get("speed", 1.0))
+        if abs(eff_volume - 1.0) < 1e-3:
+            eff_volume = float(profile.get("volume", 1.0))
+        if abs(eff_pitch_st) < 1e-3:
+            eff_pitch_st = float(profile.get("pitch_semitones", 0.0))
+
+        applied_emotion = f"{norm_emo}_prosody_sim"
+        emotion_method = "prosody_simulated"
+        extra = " + whisper_filter" if whisper_mode and not capabilities.supports_whispering else ""
+        warnings.append(
+            f"Model '{capabilities.engine_id}' không hỗ trợ native [{norm_emo}]; "
+            f"đang mô phỏng bằng prosody (speed={applied_speed:.2f}x, pitch={eff_pitch_st:+.2f}st, vol={eff_volume:.2f}{extra})."
+        )
+
+    # Smooth Emotion Transition giữa 2 câu liên tiếp để giữ nhận diện giọng & tránh nhảy gắt
+    if prev_plan is not None and not whisper_mode and not prev_plan.whisper_mode:
+        if abs(float(volume) - 1.0) < 1e-3:
+            eff_volume = _smooth_step_value(prev_plan.effective_volume, eff_volume, 0.16)
+        if abs(float(pitch_semitones or 0.0)) < 1e-3 and abs(float(pitch) - 1.0) < 1e-3:
+            eff_pitch_st = _smooth_step_value(prev_plan.effective_pitch_semitones, eff_pitch_st, 1.4)
+
+    eff_pitch_st = round(max(-3.0, min(3.0, eff_pitch_st)), 3)
+    eff_pitch = round(2.0 ** (eff_pitch_st / 12.0), 4)
+    applied_speed = round(max(0.65, min(1.50, applied_speed)), 3)
+    eff_volume = round(max(0.25, min(1.50, eff_volume)), 3)
 
     if abs(applied_speed - 1.0) > 0.01:
         speed_method = "native_model" if capabilities.supports_speed_control else "ffmpeg_atempo"
@@ -161,10 +192,16 @@ def adapt_emotion_for_engine(
         applied_emotion=applied_emotion,
         emotion_method=emotion_method,
         requested_speed=requested_speed,
-        applied_speed=round(applied_speed, 3),
+        applied_speed=applied_speed,
         speed_method=speed_method,
-        effective_volume=round(eff_volume, 3),
-        effective_pitch=round(eff_pitch, 3),
+        effective_volume=eff_volume,
+        effective_pitch=eff_pitch,
+        effective_pitch_semitones=eff_pitch_st,
+        effective_energy=round(eff_energy, 3),
+        dynamic_range=round(dyn_range, 3),
+        emphasis_boost=round(emphasis_boost, 3),
+        whisper_mode=whisper_mode,
+        intonation=intonation,
         warnings=warnings,
         notes=notes,
     )

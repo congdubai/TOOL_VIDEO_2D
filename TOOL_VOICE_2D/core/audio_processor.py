@@ -162,12 +162,46 @@ def apply_peak_limit_and_gain(
     return np.clip(arr, -1.0, 1.0).astype(np.float32)
 
 
-def change_speed_ffmpeg(audio: np.ndarray, sample_rate: int, speed: float) -> np.ndarray:
-    """Thay đổi tốc độ bằng bộ lọc atempo của FFmpeg (giữ nguyên cao độ tự nhiên)."""
-    if abs(speed - 1.0) <= 0.01 or len(audio) == 0:
+def change_speed_and_pitch_ffmpeg(
+    audio: np.ndarray,
+    sample_rate: int,
+    speed: float = 1.0,
+    pitch_semitones: float = 0.0,
+    whisper_mode: bool = False,
+) -> np.ndarray:
+    """Thay đổi tốc độ, cao độ nhẹ (semitones) và lọc whisper bằng FFmpeg."""
+    has_speed = abs(speed - 1.0) > 0.01
+    has_pitch = abs(pitch_semitones) > 0.05
+    if (not has_speed and not has_pitch and not whisper_mode) or len(audio) == 0:
         return audio
 
-    clamped = max(0.5, min(2.0, float(speed)))
+    clamped_spd = max(0.5, min(2.0, float(speed)))
+    clamped_st = max(-3.0, min(3.0, float(pitch_semitones)))
+    pitch_factor = 2.0 ** (clamped_st / 12.0)
+
+    filters: List[str] = []
+    if has_pitch:
+        shifted_sr = max(8000, int(round(sample_rate * pitch_factor)))
+        comp_tempo = clamped_spd / pitch_factor
+        # FFmpeg atempo hỗ trợ [0.5..2.0] mỗi stage
+        filters.append(f"asetrate={shifted_sr}")
+        filters.append(f"aresample={sample_rate}")
+        while comp_tempo < 0.5:
+            filters.append("atempo=0.5")
+            comp_tempo /= 0.5
+        while comp_tempo > 2.0:
+            filters.append("atempo=2.0")
+            comp_tempo /= 2.0
+        if abs(comp_tempo - 1.0) > 0.005:
+            filters.append(f"atempo={comp_tempo:.4f}")
+    elif has_speed:
+        filters.append(f"atempo={clamped_spd:.4f}")
+
+    if whisper_mode:
+        filters.append("highpass=f=240")
+        filters.append("lowpass=f=5400")
+
+    filter_chain = ",".join(filters)
     with tempfile.TemporaryDirectory() as tmpdir:
         in_wav = Path(tmpdir) / "in.wav"
         out_wav = Path(tmpdir) / "out.wav"
@@ -179,7 +213,7 @@ def change_speed_ffmpeg(audio: np.ndarray, sample_rate: int, speed: float) -> np
                 "-i",
                 str(in_wav),
                 "-filter:a",
-                f"atempo={clamped:.4f}",
+                filter_chain,
                 "-ar",
                 str(sample_rate),
                 "-ac",
@@ -194,6 +228,32 @@ def change_speed_ffmpeg(audio: np.ndarray, sample_rate: int, speed: float) -> np
         return out_arr
 
 
+def change_speed_ffmpeg(audio: np.ndarray, sample_rate: int, speed: float) -> np.ndarray:
+    """Thay đổi tốc độ bằng bộ lọc atempo của FFmpeg (giữ nguyên cao độ tự nhiên)."""
+    return change_speed_and_pitch_ffmpeg(audio, sample_rate, speed=speed, pitch_semitones=0.0, whisper_mode=False)
+
+
+def _apply_prosody_dynamics(
+    audio: np.ndarray,
+    *,
+    energy: float = 1.0,
+    dynamic_range: float = 1.0,
+    emphasis_boost: float = 0.0,
+) -> np.ndarray:
+    """Điều chỉnh nhẹ năng lượng và độ tương phản động mà không làm méo tiếng."""
+    arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if len(arr) == 0:
+        return arr
+    # Subtle soft-saturation / expansion around mid levels
+    if abs(dynamic_range - 1.0) > 0.03:
+        exp_pow = max(0.78, min(1.22, 1.0 / max(0.75, min(1.30, dynamic_range))))
+        arr = np.sign(arr) * (np.abs(arr) ** exp_pow)
+    e_gain = max(0.60, min(1.25, float(energy))) * (1.0 + 0.12 * max(0.0, min(0.5, float(emphasis_boost))))
+    if abs(e_gain - 1.0) > 0.01:
+        arr = arr * e_gain
+    return arr.astype(np.float32)
+
+
 def postprocess_segment_audio(
     audio: np.ndarray,
     src_sr: int,
@@ -201,8 +261,13 @@ def postprocess_segment_audio(
     speed: float = 1.0,
     volume: float = 1.0,
     trim_silence: bool = True,
+    pitch_semitones: float = 0.0,
+    energy: float = 1.0,
+    dynamic_range: float = 1.0,
+    emphasis_boost: float = 0.0,
+    whisper_mode: bool = False,
 ) -> Tuple[np.ndarray, int]:
-    """Chuẩn hóa audio của một câu và trả về (samples, sample_rate)."""
+    """Chuẩn hóa audio của một câu (speed, pitch, prosody dynamics, whisper, gain) và trả về (samples, sample_rate)."""
     arr = np.asarray(audio, dtype=np.float32).reshape(-1)
     if src_sr != target_sr and len(arr) > 0:
         import soxr
@@ -212,11 +277,23 @@ def postprocess_segment_audio(
 
     if trim_silence:
         arr = trim_edge_silence(arr, sr)
-    if abs(speed - 1.0) > 0.01:
+    if abs(speed - 1.0) > 0.01 or abs(pitch_semitones) > 0.05 or whisper_mode:
         try:
-            arr = change_speed_ffmpeg(arr, sr, speed)
+            arr = change_speed_and_pitch_ffmpeg(
+                arr,
+                sr,
+                speed=speed,
+                pitch_semitones=pitch_semitones,
+                whisper_mode=whisper_mode,
+            )
         except Exception as exc:
-            logger.warning("FFmpeg atempo thất bại (%s), giữ nguyên tốc độ gốc.", exc)
+            logger.warning("FFmpeg speed/pitch/whisper thất bại (%s), giữ nguyên tín hiệu gốc.", exc)
+    arr = _apply_prosody_dynamics(
+        arr,
+        energy=energy,
+        dynamic_range=dynamic_range,
+        emphasis_boost=emphasis_boost,
+    )
     arr = apply_peak_limit_and_gain(arr, gain=volume, target_peak=0.92)
     arr = apply_fade(arr, sr, fade_ms=5.0)
     return arr, sr

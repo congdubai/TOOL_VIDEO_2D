@@ -84,7 +84,16 @@ class AssetManager:
         item = self._assets.get(asset_id)
         if not item:
             if self.cloud_library is not None:
-                return self.cloud_library.get_local_asset_path(asset_id)
+                p_cloud = self.cloud_library.get_local_asset_path(asset_id)
+                if p_cloud is not None:
+                    return p_cloud
+            if asset_id:
+                p_direct = Path(asset_id)
+                if p_direct.is_file():
+                    return p_direct
+                p_rel = (config.BASE_DIR / asset_id).resolve()
+                if p_rel.is_file():
+                    return p_rel
             return None
         rel = item.get("relative_path")
         if not rel:
