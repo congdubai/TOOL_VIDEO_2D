@@ -49,6 +49,7 @@ class TestEnglishAndSmartPause(unittest.TestCase):
             volume=1.0,
             pitch=1.0,
             capabilities=caps,
+            emotion_engine=True,
         )
         self.assertEqual(plan.requested_emotion, "dramatic")
         self.assertEqual(plan.emotion_method, "prosody_simulated")

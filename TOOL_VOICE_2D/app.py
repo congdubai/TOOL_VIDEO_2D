@@ -25,6 +25,11 @@ from voice_config import (
 from core.audio_processor import compute_waveform_peaks, postprocess_segment_audio, write_wav
 from core.cache_manager import CacheManager
 from core.emotion_adapter import adapt_emotion_for_engine
+from core.narration_settings import (
+    is_emotion_engine_enabled,
+    load_narration_settings,
+    save_narration_settings,
+)
 from core.emotion_profiles import (
     CORE_25_EMOTIONS,
     list_core_25_profiles,
@@ -182,6 +187,22 @@ class EmotionProfilesImportReq(BaseModel):
     profiles: Dict[str, Dict[str, Any]]
 
 
+class NarrationSettingsReq(BaseModel):
+    emotion_engine_enabled: Optional[bool] = None
+    default_speed: Optional[float] = None
+    pause_scale: Optional[float] = None
+
+
+@app.get("/api/narration-settings")
+def api_get_narration_settings() -> Dict[str, Any]:
+    return load_narration_settings()
+
+
+@app.put("/api/narration-settings")
+def api_put_narration_settings(req: NarrationSettingsReq) -> Dict[str, Any]:
+    return save_narration_settings(req.model_dump(exclude_none=True))
+
+
 class VoicePreviewReq(BaseModel):
     text: str
     emotion: str = "neutral"
@@ -313,9 +334,13 @@ def api_voice_preview(req: VoicePreviewReq) -> Dict[str, Any]:
             "warnings": plan.warnings,
         }
 
+    if not is_emotion_engine_enabled():
+        # Emotion Engine tắt: nghe thử giọng gốc (chỉ tốc độ narration), không nhân đôi speed profile
+        styled = _render_one("neutral", 1.0, 0.0, 1.0)
+        return {"preview": styled, "baseline": None, "capabilities": caps.to_dict(), "emotion_engine_enabled": False}
     styled = _render_one(req.emotion, req.speed, req.pitch_semitones, req.volume)
     baseline = _render_one("neutral", 1.0, 0.0, 1.0) if req.compare_neutral and req.emotion != "neutral" else None
-    return {"preview": styled, "baseline": baseline, "capabilities": caps.to_dict()}
+    return {"preview": styled, "baseline": baseline, "capabilities": caps.to_dict(), "emotion_engine_enabled": True}
 
 
 @app.get("/api/voice-preview/file/{filename}")

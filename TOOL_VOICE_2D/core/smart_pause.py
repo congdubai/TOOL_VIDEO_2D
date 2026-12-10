@@ -39,6 +39,26 @@ def compute_smart_pause(
     if not clean:
         return cfg.normal_sentence_min_sec
 
+    from core.narration_settings import load_narration_settings
+
+    _ns = load_narration_settings()
+    if not _ns["emotion_engine_enabled"]:
+        # Nhịp nghỉ tự nhiên theo dấu câu & độ dài câu, không phụ thuộc cảm xúc.
+        scale = float(_ns.get("pause_scale", 1.0))
+        if is_topic_transition:
+            return round(0.55 * scale, 3)
+        lc = clean[-1]
+        if lc in (",", ";", ":"):
+            nat = 0.14
+        elif lc in ("?", "!"):
+            nat = 0.34
+        elif clean.endswith("...") or lc == "…":
+            nat = 0.42
+        else:
+            wc = len(clean.split())
+            nat = 0.22 if wc <= 8 else (0.32 if wc >= 20 else 0.27)
+        return round(nat * scale, 3)
+
     if is_topic_transition:
         return round(cfg.topic_transition_sec, 3)
 

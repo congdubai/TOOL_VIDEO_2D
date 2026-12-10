@@ -557,6 +557,35 @@ function initEmotionProfileEditor() {
   if (!sel) return;
   sel.onchange = () => fillProfileForm(sel.value);
 
+  (async () => {
+    try {
+      const ns = await api("/api/narration-settings");
+      document.getElementById("chkEmotionEngine").checked = Boolean(ns.emotion_engine_enabled);
+      document.getElementById("nsDefaultSpeed").value = ns.default_speed;
+      document.getElementById("nsPauseScale").value = ns.pause_scale;
+    } catch (e) {
+      logMsg(`Không tải được narration settings: ${e.message}`);
+    }
+  })();
+  document.getElementById("btnSaveNarration").onclick = async () => {
+    try {
+      const ns = await api("/api/narration-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          emotion_engine_enabled: document.getElementById("chkEmotionEngine").checked,
+          default_speed: parseFloat(document.getElementById("nsDefaultSpeed").value),
+          pause_scale: parseFloat(document.getElementById("nsPauseScale").value),
+        }),
+      });
+      document.getElementById("nsDefaultSpeed").value = ns.default_speed;
+      document.getElementById("nsPauseScale").value = ns.pause_scale;
+      notify("success", "Đã lưu cài đặt narration", ns.emotion_engine_enabled ? "Emotion Engine: BẬT" : `Emotion Engine: TẮT — tốc độ ${ns.default_speed}x`);
+    } catch (e) {
+      notify("error", "Lưu cài đặt thất bại", e.message);
+    }
+  };
+
   document.getElementById("btnSaveProfile").onclick = async () => {
     const eid = sel.value;
     try {

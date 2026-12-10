@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from core.emotion_profiles import EMOTION_ALIASES, resolve_emotion_profile
+from core.narration_settings import effective_speed, is_emotion_engine_enabled
 from engines.base_engine import EngineCapabilities
 
 VIENEU_NATIVE_NONVERBAL_MAP = {
@@ -67,10 +68,44 @@ def adapt_emotion_for_engine(
     emphasis_active: bool = False,
     prev_plan: Optional[AdaptedSynthesisPlan] = None,
     profiles_override: Optional[Dict[str, Dict[str, Any]]] = None,
+    emotion_engine: Optional[bool] = None,
 ) -> AdaptedSynthesisPlan:
-    """Ánh xạ thẻ cảm xúc/phong cách/tốc độ/pitch theo đúng năng lực thực tế của engine."""
+    """Ánh xạ thẻ cảm xúc/phong cách/tốc độ/pitch theo đúng năng lực thực tế của engine.
+
+    Khi Emotion Engine tắt (mặc định): giữ giọng gốc của model, chỉ áp dụng tốc độ narration
+    (default_speed x hệ số tương đối của câu); bỏ qua pitch/volume/emotion profile/whisper/nonverbal.
+    """
     warnings: List[str] = []
     notes: List[str] = []
+
+    if emotion_engine is None:
+        emotion_engine = is_emotion_engine_enabled()
+    if not emotion_engine:
+        final_speed = effective_speed(speed)
+        if abs(final_speed - 1.0) > 0.01:
+            spd_method = "native_model" if capabilities.supports_speed_control else "ffmpeg_atempo"
+        else:
+            spd_method = "none"
+        return AdaptedSynthesisPlan(
+            text_for_engine=spoken_text.strip(),
+            selected_ref_audio=default_ref_audio,
+            requested_emotion="neutral",
+            applied_emotion="neutral",
+            emotion_method="none",
+            requested_speed=round(float(speed), 3),
+            applied_speed=final_speed,
+            speed_method=spd_method,
+            effective_volume=1.0,
+            effective_pitch=1.0,
+            effective_pitch_semitones=0.0,
+            effective_energy=1.0,
+            dynamic_range=1.0,
+            emphasis_boost=0.0,
+            whisper_mode=False,
+            intonation="model_native",
+            warnings=[],
+            notes=["Emotion Engine đang tắt: dùng giọng tự nhiên gốc của model, chỉ áp dụng tốc độ narration."],
+        )
 
     text_out = spoken_text.strip()
     native_injected = False

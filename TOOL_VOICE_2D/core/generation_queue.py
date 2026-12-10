@@ -15,6 +15,7 @@ from core.audio_processor import postprocess_segment_audio, write_wav
 from core.cache_manager import CacheManager
 from core.context_aligner import align_sentences_in_wav
 from core.emotion_adapter import adapt_emotion_for_engine
+from core.narration_settings import effective_speed, is_emotion_engine_enabled
 from core.project_manager import ProjectManager
 from core.voice_registry import VoiceRegistry
 from engines.engine_manager import EngineManager
@@ -343,6 +344,8 @@ class GenerationQueue:
         texts = [s.get("spoken_text") or s["original_text"] for s in group_sentences]
         joined_text = " ".join(texts)
         avg_speed = float(group_sentences[0].get("speed", 1.0))
+        if not is_emotion_engine_enabled():
+            avg_speed = effective_speed(avg_speed)
 
         synth_kwargs: Dict[str, Any] = {}
         speed_method = "native_model" if (caps.supports_speed_control and abs(avg_speed - 1.0) > 0.01) else ("ffmpeg_atempo" if abs(avg_speed - 1.0) > 0.01 else "none")

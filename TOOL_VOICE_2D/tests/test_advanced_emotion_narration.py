@@ -69,7 +69,7 @@ class TestAdvancedEmotionNarration(unittest.TestCase):
         )
         p2 = adapt_emotion_for_engine(
             spoken_text="Second", emotion="ominous", style="narrator", nonverbal_tags=[],
-            speed=1.0, volume=1.0, pitch=1.0, capabilities=caps, prev_plan=p1,
+            speed=1.0, volume=1.0, pitch=1.0, capabilities=caps, prev_plan=p1, emotion_engine=True,
         )
         self.assertEqual(p2.emotion_method, "prosody_simulated")
         self.assertLess(p2.applied_speed, 1.0)
