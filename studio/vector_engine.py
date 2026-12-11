@@ -213,6 +213,32 @@ class VectorEngine(AnimationEngine):
             if raw_audio:
                 ap = Path(str(raw_audio))
                 v4_audio = str(ap if ap.is_absolute() else ((self._base_dir or config.BASE_DIR) / ap).resolve())
+            sfx_events: list[dict[str, Any]] = []
+            for sc in doc.get("scenes", []):
+                s_start = float(sc.get("start", 0.0))
+                for ae in sc.get("audio_effects", []) or []:
+                    if isinstance(ae, dict):
+                        sfx_events.append({**ae, "start_t": s_start + float(ae.get("start_t", ae.get("t", 0.0)))})
+                tr = sc.get("transition")
+                if isinstance(tr, dict) and tr.get("sfx"):
+                    sfx_events.append({"sfx": tr["sfx"], "start_t": s_start, "volume": float(tr.get("sfx_volume", 0.5))})
+                if sc.get("animation_cues"):
+                    from v8.cues import compile_scene_cues
+                    compiled_cues, _ = compile_scene_cues(sc, doc.get("timeline_data") or doc.get("_timeline_data"))
+                    for cc in compiled_cues:
+                        if cc.get("sfx"):
+                            sfx_events.append({"sfx": cc["sfx"], "start_t": s_start + float(cc["start_t"]), "volume": float(cc.get("sfx_volume", 0.55))})
+            if sfx_events:
+                from v8.sfx_engine import render_scene_sfx_track
+                tot_dur = float(doc["scenes"][-1].get("end", 1.0)) if doc.get("scenes") else 1.0
+                sfx_wav = config.OUTPUT_DIR / "sfx.wav"
+                mixed_wav = config.OUTPUT_DIR / "mixed_narration_sfx.wav"
+                render_scene_sfx_track(
+                    sfx_events, tot_dur, sfx_wav,
+                    narration_wav=Path(v4_audio) if v4_audio else None,
+                    mixed_out_wav=mixed_wav if v4_audio else None,
+                )
+                v4_audio = str(mixed_wav if v4_audio else sfx_wav)
             return renderer.render_video(
                 timeline=tl_proxy,
                 frames=_tracked(),

@@ -29,7 +29,7 @@ class TestV7PureVectorSystem(unittest.TestCase):
     def test_v7_capabilities_and_no_ai_image_gen_routes(self) -> None:
         schema_path = export_v4_json_schema()
         schema_data = json.loads(schema_path.read_text(encoding="utf-8"))
-        self.assertEqual(schema_data["version"], "7.0")
+        self.assertIn(schema_data["version"], ("7.0", "8.0"))
         self.assertIn("vector_only", schema_data["supported_render_modes"])
         self.assertNotIn("supported_model_profiles", schema_data)
 

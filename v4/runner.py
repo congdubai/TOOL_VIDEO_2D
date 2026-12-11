@@ -84,9 +84,10 @@ def generate_v4_frames(
             s_start = float(sc["start"])
             s_end = float(sc["end"])
             s_frames = max(1, int(round(s_end * fps)) - int(round(s_start * fps)))
-            trans = str(sc.get("transition", "cut"))
-            trans_dur = float(sc.get("transition_duration", config.DEFAULT_TRANSITION_DURATION))
-            trans_frames = int(round(trans_dur * fps)) if trans != "cut" else 0
+            trans = sc.get("transition", "cut")
+            trans_name = str(trans.get("type", "cut") if isinstance(trans, dict) else trans)
+            trans_dur = float((trans.get("duration") if isinstance(trans, dict) and trans.get("duration") is not None else sc.get("transition_duration", config.DEFAULT_TRANSITION_DURATION)) or config.DEFAULT_TRANSITION_DURATION)
+            trans_frames = int(round(trans_dur * fps)) if trans_name != "cut" else 0
             last_f: np.ndarray | None = None
 
             for li in range(s_frames):
@@ -99,7 +100,8 @@ def generate_v4_frames(
                     v4_doc, sc, bg_map[s_idx], out_w, out_h, local_t, global_t, u, rng
                 )
                 if trans_frames > 0 and li < trans_frames:
-                    frame = animator._blend_transition(prev_last, frame, trans, (li + 1) / trans_frames)
+                    from v8.transitions import apply_v8_transition
+                    frame = apply_v8_transition(prev_last, frame, trans, (li + 1) / trans_frames)
                 last_f = frame
                 rendered += 1
                 yield s_idx, frame

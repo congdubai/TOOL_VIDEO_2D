@@ -206,3 +206,74 @@ AI có thể tự thiết kế nhân vật mới hoàn toàn trong JSON (không 
 - Demo 9 trường hợp Depth Sorting: `demos/v7_depth_sorting_demo.json`
 - Demo tổng hợp Nâng cấp V7 (TEST 1–7): `demos/v7_smart_animation_upgrade_demo.json`
 - Schema JSON: `schema_v4.json`.
+
+---
+
+## 9. V8 Cinematic Vector FX Engine
+
+V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu / explainer chuyên nghiệp, chạy **100% local**, tương thích ngược hoàn toàn với JSON V4/V5/V7, không ảnh hưởng Tab 1 (Voice) hay Tab 2 (Chibi).
+
+### 9.1. Cấu trúc JSON gốc & Quality Presets
+```json
+{
+  "schema_version": "8.0",
+  "title": "Video Title",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": { "preset": "standard" },
+  "scenes": [ ... ]
+}
+```
+- `quality_settings.preset`: `"preview"` (giảm mật độ particle 0.45x, bloom 0.25x, tắt hậu kỳ nặng), `"standard"` (mặc định, tối ưu YouTube 1080p, particle 1.0x, bloom 0.33x), `"ultra"` (particle 1.35x, shadow mềm hơn, bloom 0.5x).
+
+### 9.2. Thứ tự Compositing (Compositing Order)
+1. Static Background & Under-objects (`z_index < 100`)
+2. Dynamic Shadows (`scenes[].shadows[]`, vẽ 1 pass chống chồng bóng bẩn)
+3. Environment FX hậu cảnh (`scenes[].effects[]` có `z_index < 40`, ví dụ mưa ngoài cửa sổ)
+4. Dynamic Characters & Objects (sắp xếp theo V7 Depth Sorting + V8 `parallax_factor` & `object_effects`)
+5. Static Over-objects (`z_index >= 100`)
+6. Environment FX tiền cảnh (`scenes[].effects[]` có `z_index >= 40`)
+7. Dynamic Lighting (`scenes[].lighting[]`, light falloff 1/4 res + screen/additive blend)
+8. Camera 2.5D Crop/Zoom (`scenes[].camera_effects`)
+9. Cinematic Post Processing (`scenes[].post_processing`, **áp dụng trước phụ đề**)
+10. Motion Graphics & Narration Cues (`scenes[].motion_graphics[]`, `scenes[].animation_cues[]`)
+11. Phụ đề (`subtitle_overlay`, luôn giữ sắc nét, không bị mờ/grain)
+
+### 9.3. Environment FX (`scenes[].effects[]`)
+- **22 loại hỗ trợ**: `rain`, `raindrops`, `snow`, `dust`, `fog`, `smoke`, `steam`, `clouds`, `stars`, `sparkle`, `lightning`, `wind`, `falling_leaves`, `bubbles`, `fireflies`, `water_ripple`, `water_splash`, `embers`, `confetti`, `speed_lines`, `shockwave`, `floating_particles`.
+- **Tham số**: `type`, `intensity` (`0.0–2.0`, mặc định `1.0`), `density` (`0.1–2.5`, mặc định `1.0`), `speed` (`0.1–3.0`), `direction` (độ), `color` (hex), `opacity` (`0.0–1.0`), `size`, `spread`, `gravity`, `wind`, `seed` (int, deterministic), `start_t`, `end_t`, `fade_in`, `fade_out`, `z_index` (mặc định `60`; `< 40` vẽ sau nhân vật), `target_id`, `region`: `[x0, y0, x1, y1]` (chuẩn hóa `0..1` để giới hạn vùng, ví dụ mưa chỉ ngoài cửa sổ).
+
+### 9.4. Dynamic Lighting & Shadows (`scenes[].lighting[]`, `scenes[].shadows[]`)
+- **15 loại ánh sáng**: `ambient_light`, `point_light`, `spot_light`, `directional_light`, `area_light`, `rim_light`, `light_cone`, `god_rays`, `window_light`, `screen_light`, `neon_glow`, `flickering_light`, `pulsing_light`, `moving_light`, `day_night_light`.
+  - Tham số: `type`, `x`, `y`, `color`, `intensity` (`0.0–2.0`), `radius` (`0.05–1.5`), `angle`, `softness`, `target_id` (bám theo nhân vật/đồ vật chuyển động), `start_t`, `end_t`.
+- **7 loại bóng**: `contact_shadow`, `soft_shadow`, `drop_shadow`, `ambient_shadow`, `ground_shadow`, `long_shadow`, `dynamic_character_shadow`.
+  - Tham số: `type`, `intensity` (`0.0–1.0`), `opacity`, `angle`, `length`, `target_id`.
+
+### 9.5. Cinematic Post Processing (`scenes[].post_processing`)
+- **12 Color Presets**: `cinematic_warm`, `cinematic_cool`, `documentary`, `warm_cozy`, `dark_moody`, `clean_explainer`, `retro`, `sunset`, `night`, `dramatic`, `pastel`, `noir`.
+- **17 thông số điều chỉnh**: `bloom`, `glow`, `vignette`, `film_grain`, `color_grade`, `depth_of_field`, `background_blur`, `motion_blur`, `radial_blur`, `chromatic_aberration`, `exposure`, `contrast`, `saturation`, `temperature`, `highlights`, `shadows`, `fade`.
+
+### 9.6. Scene Transitions (`scenes[].transition`)
+- **24 chuyển cảnh (không làm lệch tổng thời lượng audio/timeline)**:
+  `cut`, `crossfade`, `dip_to_black`, `dip_to_white`, `flash`, `slide_left`, `slide_right`, `slide_up`, `slide_down`, `wipe`, `circle_reveal`, `iris_reveal`, `mask_reveal`, `zoom_in`, `zoom_out`, `whip_pan`, `blur_transition`, `spin_transition`, `push_transition`, `match_cut`, `glitch_transition`, `pixel_dissolve`, `radial_wipe`, `diagonal_wipe`.
+- Cấu hình: `{"type": "crossfade", "duration": 0.5, "easing": "ease_in_out", "sfx": "whoosh"}`.
+
+### 9.7. Camera 2.5D & Parallax (`scenes[].camera_effects` & `objects[].parallax_factor`)
+- **15 chế độ camera**: `slow_zoom_in`, `slow_zoom_out`, `pan`, `tilt`, `dolly_in`, `dolly_out`, `orbit`, `shake`, `handheld_drift`, `follow_target`, `focus_pull`, `rack_focus`, `push_in`, `pull_out`, `dramatic_snap`.
+- Trên object: `parallax_factor` (`0.1` sky, `0.3–0.5` far bg, `1.0` main plane giữ nguyên tương tác, `1.3` foreground), `camera_ignore: true` nếu cố định theo màn hình.
+
+### 9.8. Motion Graphics (`scenes[].motion_graphics[]`) & Object FX (`objects[].object_effects[]`)
+- **38 Motion Graphics**: `pop_label`, `kinetic_typography`, `typewriter`, `word_reveal`, `character_reveal`, `text_bounce`, `text_slide`, `text_scale`, `text_rotation`, `text_highlight`, `underline_reveal`, `handwriting_reveal`, `stamp_effect`, `thought_bubble`, `speech_bubble`, `lower_third`, `chapter_title`, `location_card`, `time_card`, `animated_counter`, `animated_progress_bar`, `animated_checklist`, `animated_arrows`, `animated_highlight`, `animated_circle`, `animated_diagram`, `split_screen`, `comparison_card`, `before_after`, `timeline_graphic`, `gauge`, `animated_bar_chart`, `animated_line_chart`, `animated_pie_chart`, `animated_donut_chart`, `network_diagram`, `flow_diagram`, `icon_reveal`.
+- **33 Object FX**: `pop_in`, `pop_out`, `bounce_in`, `bounce_out`, `elastic_in`, `elastic_out`, `fade_in`, `fade_out`, `slide_in`, `slide_out`, `rotate_in`, `rotate_out`, `scale_in`, `scale_out`, `squash_and_stretch`, `floating`, `breathing`, `pulsing`, `shaking`, `vibrating`, `wobble`, `swinging`, `spinning`, `orbiting`, `blinking`, `glowing`, `flickering`, `path_reveal`, `stroke_reveal`, `mask_reveal`, `dissolve`, `particle_dissolve`, `morph`.
+
+### 9.9. Audio SFX & Narration Cues (`scenes[].audio_effects[]`, `scenes[].animation_cues[]`)
+- **26 SFX tổng hợp local (`sfx.wav` + ducking với `narration.wav`)**: `whoosh`, `swoosh`, `pop`, `click`, `tick`, `tap`, `ding`, `thud`, `impact`, `boom`, `riser`, `sparkle`, `notification`, `keyboard`, `footsteps`, `door_open`, `door_close`, `paper`, `scribble`, `shutter`, `heartbeat`, `wind`, `rain`, `thunder`, `water`, `transition`.
+- **Narration-Synced Cues**: hỗ trợ `at: {"seconds": 1.5}`, `at: {"scene_ratio": 0.4}`, `at: {"sentence_id": "seg_1"}`, hoặc `at: {"word": "dopamine", "occurrence": 1}` (nếu timeline chỉ có timestamp cấp câu, engine sẽ neo về đầu câu và ghi cảnh báo trung thực, không đoán mù).
+
+### 9.10. Smart Scene Pacing & Giới hạn thực tế
+- Khuyến khích mỗi cảnh dài `3–8 giây`, luân phiên Wide Shot / Medium Shot / Close-up / Infographic / Split Screen / Data Visualization; không lạm dụng blur/grain hay chuyển cảnh dồn dập.
+- **Giới hạn thực tế**:
+  - `morph` chỉ nội suy scale/opacity/transform hoặc path tương thích, chưa hỗ trợ morphing giữa hai `<svg>` khác cấu trúc đỉnh.
+  - `orbit` camera là giả lập 2.5D trên mặt phẳng 2D bằng parallax + pan/zoom, không phải 3D mesh thật.
+  - Chưa có GPU shader riêng cho particle/lighting (xử lý bằng NumPy/Pillow vectorized trên CPU ở độ phân giải tối ưu + GPU fast-path giữ nguyên cho cảnh không dùng V8 FX).
+- **Demo & Kiểm thử**: `demos/v8_science_explainer_60s.json`, `tests/test_v8_cinematic_fx.py`.

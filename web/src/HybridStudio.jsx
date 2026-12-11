@@ -12,6 +12,7 @@ async function apiJson(url, options = {}) {
 
 const SUBTABS = [
   { id: 'project', label: '📁 Project' },
+  { id: 'fxstudio', label: '✨ FX Preview Studio' },
   { id: 'bglib', label: '🏞️ Background Library' },
   { id: 'proplib', label: '🪑 Prop Library' },
   { id: 'editor', label: '🎯 Interaction Editor' },
@@ -22,6 +23,14 @@ const SUBTABS = [
 export default function HybridStudio({ timeline, setTimeline, onRender, renderJob, previewUrl, onPreviewScene, notify }) {
   const [subTab, setSubTab] = useState('project')
   const [capsData, setCapsData] = useState({ vector_props: [], interactions: [], layers: [], gpu: {} })
+  const [fxCatalog, setFxCatalog] = useState({ groups: {}, quality_presets: ['preview', 'standard', 'ultra'] })
+  const [fxGroup, setFxGroup] = useState('Environment')
+  const [fxType, setFxType] = useState('rain')
+  const [fxIntensity, setFxIntensity] = useState(1.0)
+  const [fxTime, setFxTime] = useState(1.2)
+  const [fxQuality, setFxQuality] = useState('preview')
+  const [fxEnabled, setFxEnabled] = useState(true)
+  const [fxPreviewRes, setFxPreviewRes] = useState(null)
   const [library, setLibrary] = useState({ backgrounds: [], transparent_props: [], vector_objects: [], characters: [], effects: [], masks: [], interaction_metadata: [] })
   const [selectedProp, setSelectedProp] = useState(null)
   const [anchorTool, setAnchorTool] = useState('seat_anchor')
@@ -39,9 +48,14 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
 
   const refreshAll = async () => {
     try {
-      const [p, lib] = await Promise.all([apiJson('/api/v7/capabilities'), apiJson('/api/v6/library')])
+      const [p, lib, cat] = await Promise.all([
+        apiJson('/api/v7/capabilities'),
+        apiJson('/api/v6/library'),
+        apiJson('/api/v8/fx/catalog').catch(() => ({ groups: {}, quality_presets: ['preview', 'standard', 'ultra'] })),
+      ])
       setCapsData(p)
       setLibrary(lib.library || {})
+      if (cat?.groups) setFxCatalog(cat)
     } catch (e) {
       notify?.('error', 'Không tải được dữ liệu Vector V7', e.message)
     }
@@ -240,6 +254,67 @@ export default function HybridStudio({ timeline, setTimeline, onRender, renderJo
             ) : (
               <span style={{ color: '#9aa4b8' }}>Chọn một prop PNG/SVG nhập ngoài từ Prop Library để chỉnh anchor trực quan.</span>
             )}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'fxstudio' && (
+        <div className="panel" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h3>V8 FX Preview Studio</h3>
+            <label>Nhóm hiệu ứng:
+              <select value={fxGroup} onChange={(e) => {
+                const g = e.target.value
+                setFxGroup(g)
+                const list = fxCatalog.groups?.[g] || []
+                if (list.length) setFxType(list[0])
+              }}>
+                {Object.keys(fxCatalog.groups || {}).map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </label>
+            <label>Hiệu ứng:
+              <select value={fxType} onChange={(e) => setFxType(e.target.value)}>
+                {(fxCatalog.groups?.[fxGroup] || []).map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label><input type="checkbox" checked={fxEnabled} onChange={(e) => setFxEnabled(e.target.checked)} /> Bật hiệu ứng</label>
+            <label>Cường độ ({fxIntensity.toFixed(2)}):
+              <input type="range" min="0.1" max="2.0" step="0.05" value={fxIntensity} onChange={(e) => setFxIntensity(parseFloat(e.target.value))} />
+            </label>
+            <label>Thời điểm t ({fxTime.toFixed(1)}s):
+              <input type="range" min="0.1" max="3.0" step="0.1" value={fxTime} onChange={(e) => setFxTime(parseFloat(e.target.value))} />
+            </label>
+            <label>Chất lượng:
+              <select value={fxQuality} onChange={(e) => setFxQuality(e.target.value)}>
+                {(fxCatalog.quality_presets || ['preview', 'standard', 'ultra']).map((q) => <option key={q} value={q}>{q}</option>)}
+              </select>
+            </label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-blue" onClick={async () => {
+                const res = await apiJson('/api/v8/fx/preview', {
+                  method: 'POST',
+                  body: JSON.stringify({ group: fxGroup, type: fxType, intensity: fxEnabled ? fxIntensity : 0, time_sec: fxTime, quality: fxQuality }),
+                })
+                setFxPreviewRes(res)
+              }}>▶ Preview FX</button>
+              <button className="btn" onClick={() => { setFxIntensity(1.0); setFxTime(1.2); setFxEnabled(true) }}>↺ Reset</button>
+              {fxPreviewRes?.config && (
+                <button className="btn" onClick={() => {
+                  navigator.clipboard?.writeText(JSON.stringify(fxPreviewRes.config, null, 2))
+                  notify?.('success', 'Đã copy JSON hiệu ứng')
+                }}>📋 Copy JSON</button>
+              )}
+            </div>
+            {fxPreviewRes?.config && (
+              <pre style={{ fontSize: 11, background: '#0c101a', padding: 8, borderRadius: 6, overflow: 'auto', maxHeight: 160 }}>
+                {JSON.stringify(fxPreviewRes.config, null, 2)}
+              </pre>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0c101a', borderRadius: 8, minHeight: 340, padding: 10 }}>
+            {fxPreviewRes?.kind === 'image' && <img src={`data:image/png;base64,${fxPreviewRes.image_base64}`} alt="FX Preview" style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 6 }} />}
+            {fxPreviewRes?.kind === 'audio' && <audio controls src={`data:audio/wav;base64,${fxPreviewRes.audio_base64}`} />}
+            {!fxPreviewRes && <p style={{ opacity: 0.7 }}>Chọn nhóm & hiệu ứng rồi nhấn <b>Preview FX</b> để xem trước.</p>}
           </div>
         </div>
       )}

@@ -947,6 +947,122 @@ def api_v6_profiles() -> dict[str, Any]:
     }
 
 
+@app.get("/api/v8/fx/catalog")
+def api_v8_fx_catalog() -> dict[str, Any]:
+    from v8.camera_parallax import CAMERA_MODES_V8
+    from v8.environment_fx import ENVIRONMENT_EFFECT_TYPES
+    from v8.lighting_shadow import LIGHT_TYPES, SHADOW_TYPES
+    from v8.motion_graphics import MOTION_GRAPHIC_TYPES
+    from v8.object_fx import OBJECT_EFFECT_TYPES
+    from v8.post_processing import COLOR_PRESETS, POST_EFFECT_TYPES
+    from v8.quality import QUALITY_PROFILES
+    from v8.sfx_engine import SFX_TYPES
+    from v8.transitions import TRANSITION_TYPES
+
+    return {
+        "engine": "V8 Cinematic Vector FX Engine",
+        "groups": {
+            "Environment": list(ENVIRONMENT_EFFECT_TYPES),
+            "Lighting": list(LIGHT_TYPES),
+            "Shadow": list(SHADOW_TYPES),
+            "Camera": list(CAMERA_MODES_V8),
+            "Transition": list(TRANSITION_TYPES),
+            "Motion Graphics": list(MOTION_GRAPHIC_TYPES),
+            "Object Animation": list(OBJECT_EFFECT_TYPES),
+            "Post Processing": list(POST_EFFECT_TYPES),
+            "Audio SFX": list(SFX_TYPES),
+        },
+        "color_presets": list(COLOR_PRESETS.keys()),
+        "quality_presets": list(QUALITY_PROFILES.keys()),
+    }
+
+
+@app.post("/api/v8/fx/preview")
+def api_v8_fx_preview(payload: dict[str, Any]) -> dict[str, Any]:
+    import base64
+    import io
+    import numpy as np
+    from PIL import Image
+    import scene_builder
+    from v4.scene_graph import render_v4_scene_frame
+
+    group = str(payload.get("group", "Environment"))
+    fx_type = str(payload.get("type", "rain"))
+    intensity = float(payload.get("intensity", 1.0))
+    t_sec = float(payload.get("time_sec", 1.2))
+    quality = str(payload.get("quality", "preview"))
+    extra = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+
+    if group == "Audio SFX":
+        from v8.sfx_engine import synthesize_sfx_mono
+        import soundfile as sf
+        sig = synthesize_sfx_mono(fx_type, volume=min(1.0, 0.7 * intensity), pitch=float(extra.get("pitch", 1.0)))
+        buf = io.BytesIO()
+        sf.write(buf, sig, 48000, format="WAV", subtype="PCM_16")
+        return {
+            "ok": True,
+            "kind": "audio",
+            "audio_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
+            "config": {"sfx": fx_type, "volume": round(min(1.0, 0.7 * intensity), 2), **extra},
+        }
+
+    scene_cfg: dict[str, Any] = {
+        "id": "fx_preview",
+        "start": 0.0,
+        "end": 3.0,
+        "background": {"template": "living_room", "time_of_day": "night" if group == "Lighting" else "day"},
+        "characters": [{"id": "hero", "type": "hero", "position": [0.45, 0.85], "pose": "idle"}],
+        "objects": [],
+    }
+    fx_json: dict[str, Any] = {}
+    if group == "Environment":
+        cfg = {"type": fx_type, "intensity": intensity, "seed": 42, **extra}
+        scene_cfg["effects"] = [cfg]
+        fx_json = {"effects": [cfg]}
+    elif group == "Lighting":
+        cfg = {"type": fx_type, "intensity": intensity, "x": 0.5, "y": 0.45, **extra}
+        scene_cfg["lighting"] = [cfg]
+        fx_json = {"lighting": [cfg]}
+    elif group == "Shadow":
+        cfg = {"type": fx_type, "opacity": min(0.85, 0.35 * intensity), **extra}
+        scene_cfg["shadows"] = [cfg]
+        fx_json = {"shadows": [cfg]}
+    elif group == "Camera":
+        cfg = {"mode": fx_type, "intensity": intensity, "target_id": "hero", **extra}
+        scene_cfg["camera_effects"] = cfg
+        fx_json = {"camera_effects": cfg}
+    elif group == "Motion Graphics":
+        cfg = {"type": fx_type, "text": "DOPAMINE +42%", "x": 0.5, "y": 0.28, "start_t": 0.0, "end_t": 3.0, **extra}
+        scene_cfg["motion_graphics"] = [cfg]
+        fx_json = {"motion_graphics": [cfg]}
+    elif group == "Object Animation":
+        obj = {"id": "demo_box", "type": "rect", "x": 0.68, "y": 0.65, "width": 0.12, "height": 0.14, "fill": "#3b82f6", "object_effects": [{"type": fx_type, "intensity": intensity, **extra}]}
+        scene_cfg["objects"] = [obj]
+        fx_json = {"object_effects": obj["object_effects"]}
+    elif group == "Post Processing":
+        cfg = {fx_type: min(1.0, 0.45 * intensity), **extra} if fx_type not in ("contrast", "saturation") else {fx_type: 1.0 + 0.25 * intensity, **extra}
+        scene_cfg["post_processing"] = cfg
+        fx_json = {"post_processing": cfg}
+
+    doc = {"schema_version": "4.0", "title": "FX Preview", "quality_settings": {"preset": quality}, "scenes": [scene_cfg]}
+    bg_res = scene_builder.build_scene(template=scene_cfg["background"]["template"], width=640, height=360, time_of_day=scene_cfg["background"]["time_of_day"])
+    frame = render_v4_scene_frame(doc, scene_cfg, bg_res, 640, 360, t_sec, t_sec, t_sec / 3.0, np.random.default_rng(42))
+    if group == "Transition":
+        from v8.transitions import apply_v8_transition
+        prev = np.full_like(frame, 24, dtype=np.uint8)
+        frame = apply_v8_transition(prev, frame, {"type": fx_type, "intensity": intensity, **extra}, min(1.0, t_sec / 2.0))
+        fx_json = {"transition": {"type": fx_type, "duration": 0.6, "intensity": intensity}}
+
+    buf = io.BytesIO()
+    Image.fromarray(frame, mode="RGB").save(buf, format="PNG")
+    return {
+        "ok": True,
+        "kind": "image",
+        "image_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
+        "config": fx_json,
+    }
+
+
 @app.get("/api/v6/library")
 def api_v6_library() -> dict[str, Any]:
     from v6.asset_library import list_v6_library

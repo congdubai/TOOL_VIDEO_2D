@@ -245,19 +245,30 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
 
     from v7.validator import run_smart_validation
     run_smart_validation(data, rep, ValidationIssue)
+    from v8.validator import run_v8_validation
+    run_v8_validation(data, rep, ValidationIssue)
     return rep
 
 
 def export_v4_json_schema(out_path: Path | None = None) -> Path:
-    """Xuất file schema_v4.json mô tả cấu trúc chuẩn V7 Pure Vector cho AI bên ngoài."""
+    """Xuất file schema_v4.json mô tả cấu trúc chuẩn V8 Cinematic Vector FX cho AI bên ngoài."""
     from v5.hands import SUPPORTED_HAND_POSES
     from v6.interaction import LAYER_ORDER, SUPPORTED_INTERACTIONS
     from v6.vector_props import VECTOR_PROP_DEFAULTS
+    from v8.camera_parallax import CAMERA_MODES_V8
+    from v8.environment_fx import ENVIRONMENT_EFFECT_TYPES
+    from v8.lighting_shadow import LIGHT_TYPES, SHADOW_TYPES
+    from v8.motion_graphics import MOTION_GRAPHIC_TYPES
+    from v8.object_fx import OBJECT_EFFECT_TYPES
+    from v8.post_processing import COLOR_PRESETS, POST_EFFECT_TYPES
+    from v8.quality import QUALITY_PROFILES
+    from v8.sfx_engine import SFX_TYPES
+    from v8.transitions import TRANSITION_TYPES
     target = out_path or (config.BASE_DIR / "schema_v4.json")
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "TOOL_VIDEO_2D V7 Pure Vector Timeline Schema",
-        "version": "7.0",
+        "title": "TOOL_VIDEO_2D V8 Cinematic Vector FX Timeline Schema",
+        "version": "8.0",
         "supported_render_modes": ["vector_only", "hybrid_vector"],
         "supported_vector_props": list(VECTOR_PROP_DEFAULTS.keys()),
         "supported_hand_poses": list(SUPPORTED_HAND_POSES),
@@ -270,6 +281,17 @@ def export_v4_json_schema(out_path: Path | None = None) -> Path:
         "supported_poses": list(_get_valid_poses()),
         "supported_expressions": list(VALID_EXPRESSIONS),
         "supported_templates": list(scene_builder.TEMPLATE_CATALOG.keys()),
+        "supported_environment_fx": list(ENVIRONMENT_EFFECT_TYPES),
+        "supported_lighting": list(LIGHT_TYPES),
+        "supported_shadows": list(SHADOW_TYPES),
+        "supported_post_processing": list(POST_EFFECT_TYPES),
+        "supported_color_presets": list(COLOR_PRESETS.keys()),
+        "supported_transitions": list(TRANSITION_TYPES),
+        "supported_camera_modes": list(CAMERA_MODES_V8),
+        "supported_motion_graphics": list(MOTION_GRAPHIC_TYPES),
+        "supported_object_effects": list(OBJECT_EFFECT_TYPES),
+        "supported_sfx": list(SFX_TYPES),
+        "supported_quality_presets": list(QUALITY_PROFILES.keys()),
         "required": ["schema_version", "title", "scenes"],
     }
     target.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -739,14 +739,62 @@ def render_v4_scene_frame(
     if sub_text and str(sub_text).strip() and bool(sub_settings.get("burn_in", True)):
         sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
 
-    cam_box = _compute_v4_camera_box(
-        scene.get("camera", "static"),
-        anim_state,
-        world_map,
-        char_world_centers,
-        u,
-        out_w,
-        out_h,
+    cam_box = None
+    cam_cfg = scene.get("camera_effects") or scene.get("camera")
+    if isinstance(cam_cfg, dict) and (cam_cfg.get("mode") or cam_cfg.get("type")):
+        from v8.camera_parallax import compute_v8_camera_box
+        obj_centers = {
+            str(o.get("id", "")): (
+                float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0),
+                float(tf.get("y", 0.5)) * (out_h if abs(float(tf.get("y", 0.5))) <= 1.5 else 1.0),
+            )
+            for o, tf in sorted_dyn if o.get("id")
+        }
+        cam_box = compute_v8_camera_box(cam_cfg, char_world_centers, obj_centers, u, local_t, out_w, out_h)
+    if cam_box is None:
+        cam_box = _compute_v4_camera_box(
+            scene.get("camera", "static"),
+            anim_state,
+            world_map,
+            char_world_centers,
+            u,
+            out_w,
+            out_h,
+        )
+
+    # V8 Object FX & Parallax (giữ nguyên mặt phẳng tương tác khi parallax_factor == 1.0)
+    if sorted_dyn:
+        from v8.camera_parallax import compute_parallax_offset
+        from v8.object_fx import evaluate_object_fx
+        for idx_ent, ent in enumerate(ordered_entities):
+            if ent.kind == "object":
+                o_it, tf_it = ent.payload
+                tf_new = dict(tf_it)
+                if o_it.get("object_effects"):
+                    fx_st = evaluate_object_fx(o_it.get("object_effects"), local_t, scene_dur)
+                    tf_new["x"] = float(tf_new.get("x", 0.0)) + fx_st["dx"] / out_w
+                    tf_new["y"] = float(tf_new.get("y", 0.0)) + fx_st["dy"] / out_h
+                    tf_new["scale_x"] = float(tf_new.get("scale_x", tf_new.get("scale", 1.0))) * fx_st["scale_x"]
+                    tf_new["scale_y"] = float(tf_new.get("scale_y", tf_new.get("scale", 1.0))) * fx_st["scale_y"]
+                    tf_new["rotation"] = float(tf_new.get("rotation", 0.0)) + fx_st["rotation"]
+                    tf_new["opacity"] = float(tf_new.get("opacity", 1.0)) * fx_st["opacity"]
+                    if fx_st["reveal"] < 0.999 or fx_st["dissolve"] > 0.001 or fx_st["opacity"] < 0.999:
+                        tf_new["_v8_fx_state"] = fx_st
+                pf = float(o_it.get("parallax_factor", 1.0))
+                if cam_box is not None and abs(pf - 1.0) > 1e-3 and not o_it.get("camera_ignore"):
+                    pdx, pdy = compute_parallax_offset(cam_box, pf, out_w, out_h)
+                    tf_new["x"] = float(tf_new.get("x", 0.0)) + pdx / out_w
+                    tf_new["y"] = float(tf_new.get("y", 0.0)) + pdy / out_h
+                ent.payload = (o_it, tf_new)
+
+    has_v8_fx = bool(
+        scene.get("effects")
+        or scene.get("lighting")
+        or scene.get("shadows")
+        or scene.get("motion_graphics")
+        or scene.get("animation_cues")
+        or scene.get("post_processing")
+        or any(isinstance(o, dict) and o.get("object_effects") for o in (scene.get("objects") or []))
     )
 
     is_ai_scene = str(scene.get("render_mode") or "").lower() in ("ai_background", "hybrid")
@@ -762,7 +810,7 @@ def render_v4_scene_frame(
     tpl_ground_y = ground_y_norm * out_h
     show_debug_depth = bool(v4_doc.get("debug_depth_overlay", scene.get("debug_depth_overlay", False)))
 
-    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth:
+    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth and not has_v8_fx:
         dst_rgb = compiled.static_under_gpu.clone()
         static_over_drawn = compiled.static_over_gpu is None
         pending_objs: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -809,6 +857,27 @@ def render_v4_scene_frame(
         )
 
     canvas_rgba = compiled.static_under_rgba.copy()
+    if has_v8_fx:
+        from v8.quality import resolve_quality_profile
+        v8_quality = resolve_quality_profile(v4_doc, scene)
+        if scene.get("shadows"):
+            from v8.lighting_shadow import render_dynamic_shadows_layer
+            sh_layer = render_dynamic_shadows_layer(
+                scene["shadows"], char_depth_meta, out_w, out_h, shadow_softness=v8_quality.shadow_softness
+            )
+            if sh_layer is not None:
+                canvas_rgba.alpha_composite(sh_layer)
+        # Environment FX có z_index < 40 (phía sau nhân vật/đồ vật chính, ví dụ mưa ngoài cửa sổ)
+        for ef in scene.get("effects", []) or []:
+            if isinstance(ef, dict) and int(ef.get("z_index", 60)) < 40:
+                from v8.environment_fx import render_environment_effect
+                t_xy = char_world_centers.get(str(ef.get("target_id", "")))
+                ef_layer = render_environment_effect(
+                    ef, out_w, out_h, local_t, scene_dur,
+                    particle_scale=v8_quality.particle_scale, target_xy=t_xy,
+                )
+                if ef_layer is not None:
+                    canvas_rgba.alpha_composite(ef_layer)
     static_over_drawn_cpu = compiled.static_over_rgba is None
     for ent in ordered_entities:
         if not static_over_drawn_cpu and (ent.depth_mode == "foreground" or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y > tpl_ground_y + 4.0)):
@@ -816,7 +885,15 @@ def render_v4_scene_frame(
             static_over_drawn_cpu = True
         if ent.kind == "object":
             o_it, tf_it = ent.payload
-            canvas_rgba = draw_v4_object(canvas_rgba, o_it, tf_it, out_w, out_h, palette, st)
+            fx_st_patch = tf_it.get("_v8_fx_state") if isinstance(tf_it, dict) else None
+            if fx_st_patch is not None:
+                from v8.object_fx import apply_patch_object_fx
+                obj_patch = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+                obj_patch = draw_v4_object(obj_patch, o_it, tf_it, out_w, out_h, palette, st)
+                obj_patch = apply_patch_object_fx(obj_patch, fx_st_patch, seed=abs(hash(str(o_it.get("id", "obj")))) % 10000)
+                canvas_rgba.alpha_composite(obj_patch)
+            else:
+                canvas_rgba = draw_v4_object(canvas_rgba, o_it, tf_it, out_w, out_h, palette, st)
         else:
             char_rgba = ent.payload["rgba"]
             foot_xy = ent.payload["foot_xy"]
@@ -826,6 +903,32 @@ def render_v4_scene_frame(
             canvas_rgba.alpha_composite(char_rgba, dest=(px, py))
     if not static_over_drawn_cpu and compiled.static_over_rgba is not None:
         canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
+    if has_v8_fx:
+        from v8.quality import resolve_quality_profile
+        v8_quality = resolve_quality_profile(v4_doc, scene)
+        for ef in scene.get("effects", []) or []:
+            if isinstance(ef, dict) and int(ef.get("z_index", 60)) >= 40:
+                from v8.environment_fx import render_environment_effect
+                t_xy = char_world_centers.get(str(ef.get("target_id", "")))
+                ef_layer = render_environment_effect(
+                    ef, out_w, out_h, local_t, scene_dur,
+                    particle_scale=v8_quality.particle_scale, target_xy=t_xy,
+                )
+                if ef_layer is not None:
+                    canvas_rgba.alpha_composite(ef_layer)
+        if scene.get("lighting"):
+            from v8.lighting_shadow import apply_dynamic_lighting
+            obj_centers_lt = {
+                str(o.get("id", "")): (
+                    float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0),
+                    float(tf.get("y", 0.5)) * (out_h if abs(float(tf.get("y", 0.5))) <= 1.5 else 1.0),
+                )
+                for o, tf in sorted_dyn if o.get("id")
+            }
+            canvas_rgba = apply_dynamic_lighting(
+                canvas_rgba, scene["lighting"], out_w, out_h, local_t, scene_dur,
+                char_centers=char_world_centers, obj_centers=obj_centers_lt,
+            )
     if show_debug_depth:
         canvas_rgba = draw_depth_debug_overlay(
             canvas_rgba,
@@ -841,6 +944,23 @@ def render_v4_scene_frame(
         cam_img = cam_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=cam_box)
 
     frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
+    if has_v8_fx and scene.get("post_processing"):
+        from v8.post_processing import apply_cinematic_post_processing
+        from v8.quality import resolve_quality_profile
+        frame_arr = apply_cinematic_post_processing(
+            frame_arr, scene["post_processing"], rng, resolve_quality_profile(v4_doc, scene)
+        )
+    if has_v8_fx and (scene.get("motion_graphics") or scene.get("animation_cues")):
+        from v8.cues import compile_scene_cues
+        from v8.motion_graphics import render_motion_graphics_layer
+        tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
+        compiled_cues, _ = compile_scene_cues(scene, tl_data)
+        all_mg = list(scene.get("motion_graphics") or []) + compiled_cues
+        mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur)
+        if mg_layer is not None:
+            mg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+            mg_img.alpha_composite(mg_layer)
+            frame_arr = np.asarray(mg_img.convert("RGB"), dtype=np.uint8)
     if sub_overlay is not None:
         frame_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
         frame_img.alpha_composite(sub_overlay)

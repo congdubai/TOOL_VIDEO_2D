@@ -1,0 +1,241 @@
+"""V8 Motion Graphics Engine: 38+ vector explainer graphics rendered cleanly with Pillow."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+MOTION_GRAPHIC_TYPES: tuple[str, ...] = (
+    "pop_label", "kinetic_typography", "typewriter", "word_reveal",
+    "character_reveal", "text_bounce", "text_slide", "text_scale",
+    "text_rotation", "text_highlight", "underline_reveal",
+    "handwriting_reveal", "stamp_effect", "thought_bubble", "speech_bubble",
+    "lower_third", "chapter_title", "location_card", "time_card",
+    "animated_counter", "animated_progress_bar", "animated_checklist",
+    "animated_arrows", "animated_highlight", "animated_circle",
+    "animated_diagram", "split_screen", "comparison_card", "before_after",
+    "timeline_graphic", "gauge", "animated_bar_chart", "animated_line_chart",
+    "animated_pie_chart", "animated_donut_chart", "network_diagram",
+    "flow_diagram", "icon_reveal",
+)
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for name in ("arialbd.ttf", "arial.ttf", "segoeui.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(name, max(12, int(size)))
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def _rgb(val: Any, fallback: tuple[int, int, int]) -> tuple[int, int, int]:
+    if isinstance(val, (list, tuple)) and len(val) >= 3:
+        return (int(val[0]) & 255, int(val[1]) & 255, int(val[2]) & 255)
+    if isinstance(val, str) and val.startswith("#") and len(val) in (7, 9):
+        return (int(val[1:3], 16), int(val[3:5], 16), int(val[5:7], 16))
+    return fallback
+
+
+def _ease_out_back(u: float) -> float:
+    c1, c3 = 1.70158, 2.70158
+    return 1.0 + c3 * ((u - 1.0) ** 3) + c1 * ((u - 1.0) ** 2)
+
+
+def render_motion_graphics_layer(
+    items: list[dict[str, Any]],
+    out_w: int,
+    out_h: int,
+    local_t: float,
+    scene_dur: float,
+) -> Image.Image | None:
+    """Render toàn bộ motion_graphics[] đang hoạt động tại local_t."""
+    active = [m for m in (items or []) if isinstance(m, dict) and bool(m.get("enabled", True))]
+    if not active:
+        return None
+
+    layer = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer, "RGBA")
+    drew_any = False
+
+    for mg in active:
+        mtype = str(mg.get("type", "pop_label")).strip().lower()
+        if mtype not in MOTION_GRAPHIC_TYPES:
+            continue
+        t0 = float(mg.get("start_t", 0.0))
+        t1 = float(mg.get("end_t", scene_dur))
+        if local_t < t0 or local_t > t1:
+            continue
+        dur = max(0.05, float(mg.get("anim_duration", min(0.7, t1 - t0))))
+        u = max(0.0, min(1.0, (local_t - t0) / dur))
+        ease_u = u * u * (3.0 - 2.0 * u)
+
+        px = float(mg.get("x", 0.5)) * out_w
+        py = float(mg.get("y", 0.25)) * out_h
+        col = _rgb(mg.get("color"), (255, 255, 255))
+        accent = _rgb(mg.get("accent_color"), (59, 130, 246))
+        bg_col = _rgb(mg.get("bg_color"), (18, 24, 38))
+        text = str(mg.get("text", mg.get("title", "KEY INSIGHT")))
+        sub = str(mg.get("subtitle", ""))
+        fsize = int(round(float(mg.get("font_size", 36)) * (out_h / 1080.0)))
+        fnt = _font(fsize)
+        sfnt = _font(max(14, int(fsize * 0.62)))
+        alpha = int(245 * min(1.0, u * 3.0))
+        drew_any = True
+
+        if mtype in ("pop_label", "text_scale", "text_bounce", "stamp_effect"):
+            sc = _ease_out_back(u) if mtype in ("pop_label", "text_bounce") else (1.4 - 0.4 * ease_u if mtype == "stamp_effect" else ease_u)
+            sc = max(0.1, min(1.6, sc))
+            bw = max(140, len(text) * fsize * 0.62 + 44) * sc
+            bh = (fsize + 28) * sc
+            draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px + bw * 0.5, py + bh * 0.5], radius=14, fill=(*bg_col, int(215 * min(1.0, u * 2.5))), outline=(*accent, alpha), width=3)
+            draw.text((px, py), text, fill=(*col, alpha), font=_font(int(fsize * sc)), anchor="mm")
+
+        elif mtype in ("kinetic_typography", "text_slide", "text_rotation", "text_highlight", "underline_reveal", "handwriting_reveal"):
+            ox = (1.0 - ease_u) * -90.0 if mtype == "text_slide" else 0.0
+            if mtype == "text_highlight":
+                tw = len(text) * fsize * 0.56 * ease_u
+                draw.rectangle([px - tw * 0.5, py - fsize * 0.55, px + tw * 0.5, py + fsize * 0.55], fill=(*accent, 140))
+            draw.text((px + ox, py), text, fill=(*col, alpha), font=fnt, anchor="mm")
+            if mtype in ("underline_reveal", "handwriting_reveal"):
+                uw = max(80, len(text) * fsize * 0.54) * ease_u
+                draw.line([(px - uw * 0.5, py + fsize * 0.65), (px + uw * 0.5, py + fsize * 0.65)], fill=(*accent, alpha), width=5)
+
+        elif mtype in ("typewriter", "character_reveal", "word_reveal"):
+            if mtype == "word_reveal":
+                words = text.split()
+                k = max(1, int(round(len(words) * ease_u)))
+                shown = " ".join(words[:k])
+            else:
+                k = max(1, int(round(len(text) * ease_u)))
+                shown = text[:k]
+            draw.text((px, py), shown, fill=(*col, 245), font=fnt, anchor="mm")
+
+        elif mtype in ("lower_third", "chapter_title", "location_card", "time_card"):
+            bw = out_w * (0.42 if mtype == "chapter_title" else 0.34) * min(1.0, ease_u * 1.4)
+            bh = out_h * (0.14 if mtype == "chapter_title" else 0.10)
+            x0 = px - bw * 0.5 if mtype == "chapter_title" else px
+            y0 = py - bh * 0.5
+            draw.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=12, fill=(*bg_col, 225))
+            draw.rectangle([x0, y0, x0 + 10, y0 + bh], fill=(*accent, 255))
+            draw.text((x0 + 26, y0 + bh * 0.35), text, fill=(*col, 255), font=fnt, anchor="lm")
+            if sub:
+                draw.text((x0 + 26, y0 + bh * 0.74), sub, fill=(200, 212, 230, 235), font=sfnt, anchor="lm")
+
+        elif mtype in ("thought_bubble", "speech_bubble"):
+            bw = max(180, len(text) * fsize * 0.56 + 44)
+            bh = fsize + 36
+            draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px + bw * 0.5, py + bh * 0.5], radius=22, fill=(255, 255, 255, alpha), outline=(40, 48, 65, alpha), width=3)
+            if mtype == "thought_bubble":
+                draw.ellipse([px - 18, py + bh * 0.5 + 6, px - 2, py + bh * 0.5 + 22], fill=(255, 255, 255, alpha), outline=(40, 48, 65, alpha), width=2)
+            else:
+                draw.polygon([(px - 12, py + bh * 0.5), (px + 12, py + bh * 0.5), (px - 4, py + bh * 0.5 + 22)], fill=(255, 255, 255, alpha))
+            draw.text((px, py), text, fill=(25, 30, 40, alpha), font=fnt, anchor="mm")
+
+        elif mtype == "animated_counter":
+            v0 = float(mg.get("from_value", 0))
+            v1 = float(mg.get("to_value", 100))
+            suffix = str(mg.get("suffix", "%"))
+            cur_v = v0 + (v1 - v0) * ease_u
+            draw.text((px, py), f"{cur_v:,.0f}{suffix}", fill=(*accent, 255), font=_font(int(fsize * 1.4)), anchor="mm")
+            if sub:
+                draw.text((px, py + fsize * 0.9), sub, fill=(*col, 230), font=sfnt, anchor="mm")
+
+        elif mtype == "animated_progress_bar":
+            bw = float(mg.get("width", 0.36)) * out_w
+            bh = float(mg.get("height", 0.032)) * out_h
+            val = max(0.0, min(1.0, float(mg.get("value", 0.8)))) * ease_u
+            draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px + bw * 0.5, py + bh * 0.5], radius=int(bh * 0.5), fill=(40, 48, 66, 220))
+            draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px - bw * 0.5 + bw * val, py + bh * 0.5], radius=int(bh * 0.5), fill=(*accent, 255))
+
+        elif mtype == "gauge":
+            rad = float(mg.get("radius", 0.11)) * out_h
+            val = max(0.0, min(1.0, float(mg.get("value", 0.75)))) * ease_u
+            draw.arc([px - rad, py - rad, px + rad, py + rad], start=150, end=390, fill=(55, 65, 85, 210), width=16)
+            draw.arc([px - rad, py - rad, px + rad, py + rad], start=150, end=150 + int(240 * val), fill=(*accent, 255), width=16)
+            draw.text((px, py), f"{int(val * 100)}%", fill=(*col, 255), font=fnt, anchor="mm")
+
+        elif mtype == "animated_checklist":
+            items_list = mg.get("items", ["Item 1", "Item 2", "Item 3"])
+            for idx_i, lbl in enumerate(items_list):
+                iu = max(0.0, min(1.0, ease_u * len(items_list) - idx_i))
+                iy = py + idx_i * (fsize + 18)
+                draw.rounded_rectangle([px - 120, iy - 12, px - 96, iy + 12], radius=4, outline=(*accent, 255), width=3)
+                if iu > 0.3:
+                    draw.line([(px - 115, iy), (px - 108, iy + 7), (px - 99, iy - 7)], fill=(72, 220, 140, 255), width=3)
+                draw.text((px - 84, iy), str(lbl), fill=(*col, int(245 * min(1.0, iu + 0.2))), font=sfnt, anchor="lm")
+
+        elif mtype in ("animated_arrows", "animated_highlight", "animated_circle", "icon_reveal"):
+            rad = float(mg.get("radius", 0.09)) * out_h
+            if mtype == "animated_arrows":
+                x2 = px + (float(mg.get("dx", 0.12)) * out_w) * ease_u
+                y2 = py + (float(mg.get("dy", 0.0)) * out_h) * ease_u
+                draw.line([(px, py), (x2, y2)], fill=(*accent, 255), width=6)
+                draw.polygon([(x2, y2), (x2 - 18, y2 - 10), (x2 - 18, y2 + 10)], fill=(*accent, 255))
+            elif mtype == "animated_circle":
+                draw.arc([px - rad, py - rad, px + rad, py + rad], start=-90, end=-90 + int(360 * ease_u), fill=(*accent, 255), width=6)
+            else:
+                draw.rounded_rectangle([px - rad, py - rad * 0.6, px + rad, py + rad * 0.6], radius=14, outline=(*accent, alpha), width=5)
+
+        elif mtype in ("split_screen", "comparison_card", "before_after"):
+            left_lbl = str(mg.get("left_label", "BEFORE"))
+            right_lbl = str(mg.get("right_label", "AFTER"))
+            x_split = int(px * ease_u + (out_w * 0.5) * (1.0 - ease_u)) if mtype == "before_after" else int(out_w * 0.5)
+            draw.line([(x_split, 0), (x_split, out_h)], fill=(*accent, 240), width=5)
+            draw.rounded_rectangle([x_split - 180, 42, x_split - 24, 92], radius=10, fill=(*bg_col, 220))
+            draw.rounded_rectangle([x_split + 24, 42, x_split + 180, 92], radius=10, fill=(*accent, 220))
+            draw.text((x_split - 102, 67), left_lbl, fill=(255, 255, 255, 255), font=sfnt, anchor="mm")
+            draw.text((x_split + 102, 67), right_lbl, fill=(255, 255, 255, 255), font=sfnt, anchor="mm")
+
+        elif mtype in ("animated_bar_chart", "animated_line_chart"):
+            vals = [float(v) for v in mg.get("values", [0.4, 0.75, 0.55, 0.92])]
+            cw = float(mg.get("width", 0.34)) * out_w
+            ch = float(mg.get("height", 0.24)) * out_h
+            x0, y0 = px - cw * 0.5, py + ch * 0.5
+            draw.line([(x0, y0), (x0 + cw, y0)], fill=(200, 210, 230, 230), width=3)
+            step = cw / max(1, len(vals))
+            pts = []
+            for idx_v, v in enumerate(vals):
+                bh_v = ch * max(0.05, min(1.0, v)) * ease_u
+                bx = x0 + step * (idx_v + 0.5)
+                if mtype == "animated_bar_chart":
+                    draw.rounded_rectangle([bx - step * 0.32, y0 - bh_v, bx + step * 0.32, y0], radius=6, fill=(*accent, 235))
+                else:
+                    pts.append((bx, y0 - bh_v))
+            if mtype == "animated_line_chart" and len(pts) >= 2:
+                draw.line(pts, fill=(*accent, 255), width=5)
+                for p in pts:
+                    draw.ellipse([p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 6], fill=(255, 255, 255, 255), outline=(*accent, 255), width=3)
+
+        elif mtype in ("animated_pie_chart", "animated_donut_chart"):
+            vals = [max(0.01, float(v)) for v in mg.get("values", [35, 40, 25])]
+            tot = sum(vals)
+            rad = float(mg.get("radius", 0.13)) * out_h
+            cols = [(59, 130, 246), (16, 185, 129), (245, 158, 11), (239, 68, 68)]
+            ang = -90.0
+            for idx_v, v in enumerate(vals):
+                sweep = (v / tot) * 360.0 * ease_u
+                draw.pieslice([px - rad, py - rad, px + rad, py + rad], start=ang, end=ang + sweep, fill=(*cols[idx_v % len(cols)], 240))
+                ang += sweep
+            if mtype == "animated_donut_chart":
+                ir = rad * 0.52
+                draw.ellipse([px - ir, py - ir, px + ir, py + ir], fill=(*bg_col, 255))
+
+        elif mtype in ("timeline_graphic", "animated_diagram", "network_diagram", "flow_diagram"):
+            nodes = mg.get("nodes", ["Trigger", "Cue", "Reward"])
+            cw = float(mg.get("width", 0.44)) * out_w
+            x0 = px - cw * 0.5
+            step = cw / max(1, len(nodes) - 1) if len(nodes) > 1 else 0.0
+            for idx_n, lbl in enumerate(nodes):
+                nx = x0 + step * idx_n
+                ny = py + (math.sin(idx_n * 1.4) * 35 if mtype == "network_diagram" else 0.0)
+                if idx_n > 0:
+                    px_prev = x0 + step * (idx_n - 1)
+                    py_prev = py + (math.sin((idx_n - 1) * 1.4) * 35 if mtype == "network_diagram" else 0.0)
+                    draw.line([(px_prev, py_prev), (px_prev + (nx - px_prev) * ease_u, py_prev + (ny - py_prev) * ease_u)], fill=(*accent, 230), width=4)
+                draw.rounded_rectangle([nx - 56, ny - 26, nx + 56, ny + 26], radius=10, fill=(*bg_col, 235), outline=(*accent, 255), width=3)
+                draw.text((nx, ny), str(lbl), fill=(*col, 255), font=sfnt, anchor="mm")
+
+    return layer if drew_any else None
+

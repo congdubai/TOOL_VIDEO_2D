@@ -1,0 +1,147 @@
+{
+  "schema_version": "8.0",
+  "title": "Why Your Brain Craves Dopamine (V8 60s Science Explainer)",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {"preset": "standard"},
+  "style": {"theme": "studio_clean", "outline_width": 2.0},
+  "characters": [
+    {
+      "id": "hero",
+      "name": "Alex",
+      "role": "hero",
+      "appearance": {"hair_style": "short", "shirt_color": "#3b82f6", "pants_color": "#1e293b"}
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_night_scroll",
+      "start": 0.0,
+      "end": 10.0,
+      "template": "bedroom_night",
+      "subtitle": "2:00 AM. You told yourself one last video...",
+      "characters": [{"id": "hero", "position": [0.48, 0.82], "pose": "idle", "expression": "tired"}],
+      "objects": [
+        {"id": "phone", "type": "rounded_rect", "x": 0.56, "y": 0.62, "w": 0.035, "h": 0.06, "fill": "#0f172a"}
+      ],
+      "lighting": [
+        {"type": "ambient_light", "color": "#0f172a", "intensity": 0.45},
+        {"type": "screen_light", "target_id": "phone", "color": "#38bdf8", "intensity": 0.95, "radius": 0.35}
+      ],
+      "shadows": [{"type": "soft_shadow", "intensity": 0.5}],
+      "post_processing": {"preset": "dark_moody", "vignette": 0.35},
+      "motion_graphics": [
+        {"type": "time_card", "text": "02:14 AM", "x": 0.16, "y": 0.14, "start_t": 0.3, "duration": 3.0}
+      ],
+      "audio_effects": [{"type": "notification", "start_t": 0.5, "volume": 0.7}],
+      "camera_effects": {"mode": "slow_zoom_in", "zoom": 1.15}
+    },
+    {
+      "id": "s02_dopamine_brain",
+      "start": 10.0,
+      "end": 20.0,
+      "template": "studio_clean",
+      "subtitle": "Every swipe triggers a tiny burst of dopamine.",
+      "objects": [
+        {
+          "id": "brain_core",
+          "type": "circle",
+          "x": 0.5,
+          "y": 0.46,
+          "r": 0.12,
+          "fill": "#f472b6",
+          "object_effects": [{"type": "glowing"}, {"type": "pulsing", "intensity": 1.2}]
+        }
+      ],
+      "effects": [
+        {"type": "sparkle", "target_id": "brain_core", "intensity": 0.9, "seed": 5},
+        {"type": "floating_particles", "target_id": "brain_core", "intensity": 0.7, "seed": 8}
+      ],
+      "lighting": [
+        {"type": "point_light", "target_id": "brain_core", "color": "#ec4899", "intensity": 0.85, "radius": 0.45}
+      ],
+      "motion_graphics": [
+        {"type": "kinetic_typography", "text": "DOPAMINE LOOP", "x": 0.5, "y": 0.18, "start_t": 0.4, "duration": 3.5},
+        {"type": "animated_counter", "title": "Spike", "value": 140, "unit": "%", "x": 0.78, "y": 0.48, "start_t": 1.2, "duration": 3.0}
+      ],
+      "audio_effects": [{"type": "sparkle", "start_t": 0.4, "volume": 0.65}],
+      "transition": {"type": "crossfade", "duration": 0.5, "sfx": "whoosh"}
+    },
+    {
+      "id": "s03_window_focus",
+      "start": 20.0,
+      "end": 30.0,
+      "template": "office_desk",
+      "subtitle": "By morning, your focus feels fragmented.",
+      "characters": [{"id": "hero", "position": [0.42, 0.82], "pose": "thinking"}],
+      "lighting": [
+        {"type": "window_light", "x": 0.84, "y": 0.22, "color": "#fef08a", "intensity": 0.85, "radius": 0.65},
+        {"type": "god_rays", "x": 0.84, "y": 0.15, "color": "#fde68a", "intensity": 0.55, "radius": 0.75}
+      ],
+      "effects": [
+        {"type": "dust", "intensity": 0.75, "density": 1.0, "region": [0.42, 0.10, 0.96, 0.85], "seed": 11}
+      ],
+      "post_processing": {"preset": "cinematic_warm"},
+      "motion_graphics": [
+        {"type": "animated_line_chart", "title": "Focus Level", "values": [90, 72, 55, 38, 28], "x": 0.76, "y": 0.52, "start_t": 0.8, "duration": 4.0}
+      ],
+      "transition": {"type": "slide_left", "duration": 0.5}
+    },
+    {
+      "id": "s04_rain_outside",
+      "start": 30.0,
+      "end": 40.0,
+      "template": "room_living",
+      "subtitle": "Outside distractions pour in, while inside needs calm.",
+      "characters": [{"id": "hero", "position": [0.35, 0.82], "pose": "idle"}],
+      "effects": [
+        {"type": "rain", "intensity": 0.9, "density": 1.1, "z_index": 20, "region": [0.65, 0.10, 0.92, 0.55], "seed": 99}
+      ],
+      "lighting": [
+        {"type": "point_light", "x": 0.30, "y": 0.45, "color": "#f59e0b", "intensity": 0.85, "radius": 0.45}
+      ],
+      "post_processing": {"preset": "warm_cozy"},
+      "audio_effects": [{"type": "rain", "start_t": 0.0, "duration": 4.0, "volume": 0.35}],
+      "transition": {"type": "wipe", "duration": 0.45}
+    },
+    {
+      "id": "s05_before_after",
+      "start": 40.0,
+      "end": 50.0,
+      "template": "studio_clean",
+      "subtitle": "Compare mindless scrolling vs intentional breaks.",
+      "motion_graphics": [
+        {"type": "before_after", "left_label": "SCROLLING", "right_label": "DEEP WORK", "start_t": 0.2, "duration": 5.0},
+        {"type": "animated_bar_chart", "title": "Retention", "values": [22, 48, 84], "x": 0.75, "y": 0.55, "start_t": 1.0, "duration": 4.0}
+      ],
+      "post_processing": {"preset": "clean_explainer"},
+      "audio_effects": [{"type": "ding", "start_t": 1.0, "volume": 0.7}],
+      "transition": {"type": "circle_reveal", "duration": 0.5}
+    },
+    {
+      "id": "s06_walk_reset",
+      "start": 50.0,
+      "end": 60.0,
+      "template": "park_day",
+      "subtitle": "Step outside, reset your baseline, and reclaim your day.",
+      "characters": [
+        {"id": "hero", "position": [0.22, 0.84], "move_to": [0.78, 0.84], "pose": "walking", "expression": "happy"}
+      ],
+      "objects": [
+        {"id": "bg_cloud", "type": "cloud", "x": 0.45, "y": 0.18, "parallax_factor": 0.35}
+      ],
+      "shadows": [
+        {"type": "dynamic_character_shadow", "intensity": 0.55},
+        {"type": "contact_shadow", "intensity": 0.45}
+      ],
+      "camera_effects": {"mode": "follow_target", "target_id": "hero", "zoom": 1.18},
+      "post_processing": {"preset": "documentary"},
+      "motion_graphics": [
+        {"type": "chapter_title", "title": "RESET COMPLETE", "x": 0.5, "y": 0.22, "start_t": 1.0, "duration": 3.5}
+      ],
+      "audio_effects": [{"type": "chime", "start_t": 1.0, "volume": 0.75}],
+      "transition": {"type": "crossfade", "duration": 0.6}
+    }
+  ]
+}
+
