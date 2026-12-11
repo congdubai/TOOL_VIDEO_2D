@@ -68,7 +68,7 @@ class ValidationReport:
 def is_v4_document(data: dict[str, Any]) -> bool:
     """Nhận diện JSON V4/V5/V6/V7 (schema_version='4.x'..'7.x' hoặc có objects/assets/theme)."""
     sv = str(data.get("schema_version", ""))
-    if sv.startswith(("4", "5", "6", "7")):
+    if sv.startswith(("4", "5", "6", "7", "8")):
         return True
     if "assets" in data or "animation_presets" in data:
         return True

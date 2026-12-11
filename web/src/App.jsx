@@ -228,6 +228,7 @@ export default function App() {
     const file = e.target.files?.[0]
     if (!file) return
     setError('')
+    setBusy(true)
     try {
       const buf = await file.arrayBuffer()
       const res = await fetch(`/api/upload-audio?filename=${encodeURIComponent(file.name)}`, {
@@ -236,11 +237,17 @@ export default function App() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Upload audio lỗi')
-      updateTimeline({ ...timeline, audio: data.audio_path })
-      notify('success', 'Nạp Audio thành công', file.name)
+      setTimeline((prev) => {
+        const next = { ...prev, audio: data.audio_path }
+        setJsonText(JSON.stringify(next, null, 2))
+        return next
+      })
+      notify('success', 'Nạp Audio thành công', `${file.name} (${data.audio_path})`)
     } catch (err) {
       setError(err.message)
       notify('error', 'Upload Audio thất bại', err.message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -248,9 +255,10 @@ export default function App() {
     setError('')
     try {
       const parsed = JSON.parse(jsonText)
-      setTimeline(parsed)
+      const next = !parsed.audio && timeline?.audio ? { ...parsed, audio: timeline.audio } : parsed
+      updateTimeline(next)
       setSelectedScene(0)
-      notify('success', 'Áp dụng JSON thành công', `${parsed.scenes?.length || 0} cảnh`)
+      notify('success', 'Áp dụng JSON thành công', `${next.scenes?.length || 0} cảnh`)
     } catch (err) {
       setError(`JSON không hợp lệ: ${err.message}`)
       notify('error', 'JSON không hợp lệ', err.message)
@@ -283,11 +291,12 @@ export default function App() {
         }
         return sc
       })
-      updateTimeline(parsed)
+      const nextParsed = !parsed.audio && timeline?.audio ? { ...parsed, audio: timeline.audio } : parsed
+      updateTimeline(nextParsed)
       setSelectedScene(0)
       const data = await apiJson('/api/storyboard', {
         method: 'POST',
-        body: JSON.stringify({ timeline: parsed }),
+        body: JSON.stringify({ timeline: nextParsed }),
       })
       setPreviewUrl(data.image_url)
       setPreviewTab('preview')
@@ -521,6 +530,23 @@ export default function App() {
             <div className="field">
               <label>Audio (lip-sync / ghép nhạc nền)</label>
               <input type="file" accept="audio/*" onChange={handleUploadAudio} />
+              {timeline.audio ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 4, fontSize: 11, color: '#4ade80' }}>
+                  <span>✅ Đã gắn: <code>{timeline.audio}</code></span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '2px 6px', fontSize: 11 }}
+                    onClick={() => updateTimeline({ ...timeline, audio: undefined })}
+                  >
+                    Gỡ
+                  </button>
+                </div>
+              ) : (
+                <div style={{ marginTop: 4, fontSize: 11, color: '#9aa4b8' }}>
+                  Chưa gắn audio (video xuất ra sẽ không có tiếng).
+                </div>
+              )}
             </div>
           </div>
 

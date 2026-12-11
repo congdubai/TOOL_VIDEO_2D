@@ -440,6 +440,60 @@ class TestV8CinematicFX(unittest.TestCase):
         self.assertEqual(prev_sfx.status_code, 200)
         self.assertEqual(prev_sfx.json()["kind"], "audio")
 
+    def test_api_upload_audio_and_render_has_audio_stream(self) -> None:
+        import io
+        import subprocess
+        import time
+        import wave
+        from fastapi.testclient import TestClient
+        import api_server
+
+        buf = io.BytesIO()
+        samples = (np.sin(2.0 * np.pi * 440.0 * np.arange(24000) / 24000.0) * 12000).astype(np.int16)
+        with wave.open(buf, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(24000)
+            wf.writeframes(samples.tobytes())
+
+        client = TestClient(api_server.app)
+        up = client.post("/api/upload-audio?filename=test_unit_voice.wav", content=buf.getvalue())
+        self.assertEqual(up.status_code, 200)
+        audio_rel = up.json()["audio_path"]
+
+        doc = _make_base_doc([
+            {
+                "id": "s_aud",
+                "start": 0.0,
+                "end": 1.0,
+                "template": "studio_clean",
+                "characters": [{"id": "hero", "position": [0.5, 0.82], "pose": "idle"}],
+            }
+        ], quality="preview")
+        doc["title"] = "Unit Audio Mux Check"
+        doc["resolution"] = "640x360"
+        doc["fps"] = 12
+        doc["audio"] = audio_rel
+
+        r = client.post("/api/render", json={"timeline": doc})
+        self.assertEqual(r.status_code, 200, r.text)
+        job_id = r.json()["job_id"]
+        for _ in range(60):
+            st = client.get(f"/api/render/{job_id}").json()
+            if st["status"] in ("done", "error"):
+                break
+            time.sleep(0.2)
+        self.assertEqual(st["status"], "done", st)
+        mp4_path = ROOT / "output" / "Unit Audio Mux Check.mp4"
+        self.assertTrue(mp4_path.exists())
+        probe = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type,codec_name", "-of", "default=noprint_wrappers=1", str(mp4_path)],
+            text=True,
+        )
+        self.assertIn("codec_type=audio", probe)
+        mp4_path.unlink(missing_ok=True)
+        (ROOT / audio_rel).unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     unittest.main()

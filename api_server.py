@@ -305,6 +305,14 @@ def api_start_render(req: RenderRequest) -> dict[str, Any]:
         rep = validate_v4_document(req.timeline)
         if not rep.ok:
             raise HTTPException(status_code=400, detail=rep.summary_text())
+        raw_audio = req.timeline.get("audio")
+        v4_audio: str | None = None
+        if raw_audio:
+            ap = Path(str(raw_audio))
+            resolved_ap = ap if ap.is_absolute() else (config.BASE_DIR / ap).resolve()
+            if not resolved_ap.exists():
+                raise HTTPException(status_code=400, detail=f"Không tìm thấy file audio '{raw_audio}' tại {resolved_ap}")
+            v4_audio = str(resolved_ap)
         tl_proxy, frames_iter, total_frames = generate_v4_frames(
             req.timeline, preview_seconds=req.preview_seconds, regen=req.regen
         )
@@ -327,17 +335,49 @@ def api_start_render(req: RenderRequest) -> dict[str, Any]:
                                 _RENDER_JOBS[job_id]["progress"] = round(min(100.0, count * 100.0 / max(1, total_frames)), 1)
                         yield s_idx, fr
 
-                raw_audio = req.timeline.get("audio")
-                v4_audio = None
-                if raw_audio:
-                    ap = Path(str(raw_audio))
-                    v4_audio = str(ap if ap.is_absolute() else (config.BASE_DIR / ap).resolve())
+                final_audio = v4_audio
+                try:
+                    from v8.sfx_engine import render_scene_sfx_track
+                    sfx_events: list[dict[str, Any]] = []
+                    for sc in req.timeline.get("scenes", []):
+                        s_start = float(sc.get("start", 0.0))
+                        for ae in sc.get("audio_effects", []) or []:
+                            if isinstance(ae, dict):
+                                sfx_events.append({**ae, "start_t": s_start + float(ae.get("start_t", ae.get("t", 0.0)))})
+                        tr = sc.get("transition")
+                        if isinstance(tr, dict) and tr.get("sfx"):
+                            sfx_events.append({"sfx": tr["sfx"], "start_t": s_start, "volume": float(tr.get("sfx_volume", 0.5))})
+                        if sc.get("animation_cues"):
+                            from v8.cues import compile_scene_cues
+                            compiled_cues, _ = compile_scene_cues(sc, req.timeline.get("timeline_data") or req.timeline.get("_timeline_data"))
+                            for cc in compiled_cues:
+                                if cc.get("sfx"):
+                                    sfx_events.append({"sfx": cc["sfx"], "start_t": s_start + float(cc["start_t"]), "volume": float(cc.get("sfx_volume", 0.55))})
+                    if sfx_events:
+                        tot_dur = max(0.5, float(tl_proxy.duration))
+                        sfx_wav = config.OUTPUT_DIR / f"sfx_{job_id}.wav"
+                        narr_p = Path(v4_audio) if v4_audio and Path(v4_audio).exists() else None
+                        mix_wav = (config.OUTPUT_DIR / f"mixed_{job_id}.wav") if narr_p else None
+                        render_scene_sfx_track(
+                            sfx_events,
+                            tot_dur,
+                            sfx_wav,
+                            narration_wav=narr_p,
+                            mixed_out_wav=mix_wav,
+                        )
+                        if mix_wav and mix_wav.exists():
+                            final_audio = str(mix_wav)
+                        elif sfx_wav.exists():
+                            final_audio = str(sfx_wav)
+                except Exception as sfx_exc:
+                    print(f"[V8 SFX] Không thể trộn SFX ({sfx_exc}), dùng audio gốc.")
+
                 rs = req.timeline.get("render_settings", {})
                 out_file = renderer.render_video(
                     timeline=tl_proxy,
                     frames=_tracked(),
                     total_frames=total_frames,
-                    audio_path=v4_audio,
+                    audio_path=final_audio,
                     quality=str(rs.get("quality", "standard")),
                     bitrate=rs.get("bitrate"),
                 )
