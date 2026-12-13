@@ -15,6 +15,10 @@ _GPU_CHECKED: bool | None = None
 _GRID_BASE_CACHE: dict[tuple[int, int], tuple[Any, Any]] = {}
 _VIGNETTE_GPU_CACHE: dict[tuple[int, int, float], Any] = {}
 _SUBTITLE_GPU_CACHE: dict[tuple[int, int, int], Any] = {}
+_V8_VIGNETTE_GPU_CACHE: dict[tuple[int, int, float], Any] = {}
+_V8_DOF_MASK_GPU_CACHE: dict[tuple[int, int], Any] = {}
+_GAUSS_1D_GPU_CACHE: dict[int, Any] = {}
+_LIGHT_TENSOR_GPU_CACHE: dict[tuple[int, int], tuple[Any, Any]] = {}
 
 
 def is_gpu_available() -> bool:
@@ -231,4 +235,188 @@ def finalize_frame_gpu(
 
     out_u8 = torch.clamp(work * 255.0, 0.0, 255.0).to(torch.uint8)
     return out_u8.permute(1, 2, 0).contiguous().cpu().numpy()
+
+
+def apply_dynamic_lighting_gpu(
+    dst_rgb: Any,
+    lights: list[dict[str, Any]],
+    out_w: int,
+    out_h: int,
+    local_t: float,
+    scene_dur: float,
+    *,
+    char_centers: dict[str, tuple[float, float]] | None = None,
+    obj_centers: dict[str, tuple[float, float]] | None = None,
+) -> Any:
+    """Áp dụng V8 Dynamic Lighting trực tiếp trên tensor (3, H, W) ở VRAM GPU."""
+    import torch
+    import torch.nn.functional as F
+    from v8.lighting_shadow import compute_light_maps
+
+    maps = compute_light_maps(
+        lights, out_w, out_h, local_t, scene_dur,
+        char_centers=char_centers, obj_centers=obj_centers,
+    )
+    if maps is None:
+        return dst_rgb
+    darkness_alpha, ambient_tint, add_light = maps
+
+    work = dst_rgb.float()
+    if darkness_alpha > 1e-3:
+        work = work * (1.0 - darkness_alpha)
+
+    tkey = (id(ambient_tint), id(add_light))
+    cached = _LIGHT_TENSOR_GPU_CACHE.get(tkey)
+    if cached is not None:
+        amb_up, light_up = cached
+    else:
+        amb_up = None
+        if float(ambient_tint.max()) > 0.1:
+            amb_t = torch.from_numpy(np.clip(ambient_tint, 0.0, 255.0)).to(device="cuda").permute(2, 0, 1).unsqueeze(0) * (0.35 / 255.0)
+            amb_up = F.interpolate(amb_t, size=(out_h, out_w), mode="bilinear", align_corners=False).squeeze(0)
+        light_up = None
+        if float(add_light.max()) > 0.5:
+            lt_t = torch.from_numpy(np.clip(add_light, 0.0, 255.0)).to(device="cuda").permute(2, 0, 1).unsqueeze(0) * (1.0 / 255.0)
+            light_up = F.interpolate(lt_t, size=(out_h, out_w), mode="bilinear", align_corners=False).squeeze(0)
+        if len(_LIGHT_TENSOR_GPU_CACHE) > 64:
+            _LIGHT_TENSOR_GPU_CACHE.clear()
+        _LIGHT_TENSOR_GPU_CACHE[tkey] = (amb_up, light_up)
+
+    if amb_up is not None:
+        work = work + amb_up
+    if light_up is not None:
+        work = work + light_up * torch.clamp(1.0 - work * (255.0 / 290.0), min=0.0)
+    return torch.clamp(work, 0.0, 1.0).half()
+
+
+def _get_gauss_1d_kernel(k: int) -> Any:
+    import torch
+    if k not in _GAUSS_1D_GPU_CACHE:
+        sigma = max(0.8, 0.3 * ((k - 1) * 0.5 - 1) + 0.8)
+        coords = torch.arange(k, device="cuda", dtype=torch.float32) - (k - 1) * 0.5
+        g = torch.exp(-(coords * coords) / (2.0 * sigma * sigma))
+        g = g / g.sum()
+        _GAUSS_1D_GPU_CACHE[k] = g
+    return _GAUSS_1D_GPU_CACHE[k]
+
+
+def _separable_blur_gpu(img_3hw: Any, k: int) -> Any:
+    import torch.nn.functional as F
+    g = _get_gauss_1d_kernel(k)
+    pad = k // 2
+    kh = g.view(1, 1, 1, k).expand(3, 1, 1, k)
+    kv = g.view(1, 1, k, 1).expand(3, 1, k, 1)
+    x = img_3hw.unsqueeze(0)
+    x = F.conv2d(x, kh, padding=(0, pad), groups=3)
+    x = F.conv2d(x, kv, padding=(pad, 0), groups=3)
+    return x.squeeze(0)
+
+
+def apply_cinematic_post_processing_gpu(
+    dst_rgb: Any,
+    post_cfg: dict[str, Any] | None,
+    quality: Any,
+) -> Any:
+    """Chạy toàn bộ V8 Cinematic Post Processing trên GPU VRAM (3, H, W)."""
+    import torch
+    import torch.nn.functional as F
+    from v8.post_processing import COLOR_PRESETS, POST_EFFECT_TYPES
+
+    if not isinstance(post_cfg, dict) or not post_cfg or post_cfg.get("enabled") is False:
+        return dst_rgb
+
+    merged: dict[str, float] = {}
+    preset_name = str(post_cfg.get("preset", "")).strip().lower()
+    if preset_name in COLOR_PRESETS:
+        merged.update(COLOR_PRESETS[preset_name])
+    for k in POST_EFFECT_TYPES:
+        if k in post_cfg and post_cfg[k] is not None:
+            merged[k] = float(post_cfg[k])
+    if not merged:
+        return dst_rgb
+
+    work = dst_rgb.float()
+    _, h, w = work.shape
+
+    exp = float(merged.get("exposure", 0.0))
+    if abs(exp) > 1e-3:
+        work = work * (2.0 ** max(-1.5, min(1.5, exp)))
+
+    contrast = float(merged.get("contrast", 1.0))
+    if abs(contrast - 1.0) > 1e-3:
+        c = max(0.5, min(1.8, contrast))
+        work = (work - 0.5) * c + 0.5
+
+    temp = max(-0.5, min(0.5, float(merged.get("temperature", 0.0))))
+    if abs(temp) > 1e-3:
+        delta = temp * (42.0 / 255.0)
+        work[0] = work[0] + delta
+        work[2] = work[2] - delta
+
+    sat = merged.get("saturation")
+    if sat is not None and abs(float(sat) - 1.0) > 1e-3:
+        s_val = max(0.0, min(2.0, float(sat)))
+        luma = work[0:1] * 0.299 + work[1:2] * 0.587 + work[2:3] * 0.114
+        work = luma + (work - luma) * s_val
+
+    bloom_str = max(0.0, min(1.0, float(merged.get("bloom", merged.get("glow", 0.0)))))
+    if bloom_str > 0.01 and quality.enable_bloom:
+        bw = max(64, int(w * quality.post_scale))
+        bh = max(36, int(h * quality.post_scale))
+        bright = torch.clamp(work - (175.0 / 255.0), min=0.0)
+        small = F.interpolate(bright.unsqueeze(0), size=(bh, bw), mode="area").squeeze(0)
+        k = max(5, int(round(19 * quality.post_scale)) | 1)
+        blurred = _separable_blur_gpu(small, k)
+        bloom_up = F.interpolate(blurred.unsqueeze(0), size=(h, w), mode="bilinear", align_corners=False).squeeze(0)
+        work = work + bloom_up * (bloom_str * 1.35)
+
+    dof = max(0.0, min(1.0, float(merged.get("depth_of_field", merged.get("background_blur", 0.0)))))
+    if dof > 0.02 and quality.enable_blur:
+        k_dof = max(3, int(round(7 * dof)) | 1)
+        blurred_full = _separable_blur_gpu(work, k_dof)
+        dkey = (w, h)
+        if dkey not in _V8_DOF_MASK_GPU_CACHE:
+            xs = torch.linspace(-0.5, 0.5, w, device="cuda", dtype=torch.float32)
+            ys = torch.linspace(-0.5, 0.5, h, device="cuda", dtype=torch.float32)
+            yy, xx = torch.meshgrid(ys, xs, indexing="ij")
+            dist = torch.sqrt(xx * xx + yy * yy)
+            _V8_DOF_MASK_GPU_CACHE[dkey] = torch.clamp((dist - 0.22) * 2.0, 0.0, 1.0).unsqueeze(0)
+        edge_mask = _V8_DOF_MASK_GPU_CACHE[dkey] * dof
+        work = work * (1.0 - edge_mask) + blurred_full * edge_mask
+
+    mb = max(0.0, min(1.0, float(merged.get("motion_blur", 0.0))))
+    if mb > 0.02 and quality.enable_blur:
+        k_mb = max(3, int(round(9 * mb)) | 1)
+        pad = k_mb // 2
+        km = torch.full((3, 1, 1, k_mb), 1.0 / k_mb, device="cuda", dtype=torch.float32)
+        work = F.conv2d(work.unsqueeze(0), km, padding=(0, pad), groups=3).squeeze(0)
+
+    ca = max(0.0, min(1.0, float(merged.get("chromatic_aberration", 0.0))))
+    if ca > 0.02 and quality.enable_chromatic:
+        shift = max(1, int(round(4 * ca)))
+        r_src = work[0, :, :-shift].clone()
+        b_src = work[2, :, shift:].clone()
+        work[0, :, shift:] = r_src
+        work[2, :, :-shift] = b_src
+
+    fade = max(0.0, min(0.5, float(merged.get("fade", 0.0))))
+    if fade > 1e-3:
+        work = work * (1.0 - fade) + (28.0 / 255.0) * fade
+
+    vig = max(0.0, min(1.0, float(merged.get("vignette", 0.0))))
+    if vig > 1e-3:
+        vkey = (w, h, round(vig, 3))
+        if vkey not in _V8_VIGNETTE_GPU_CACHE:
+            xs = torch.linspace(-0.5, 0.5, w, device="cuda", dtype=torch.float32)
+            ys = torch.linspace(-0.5, 0.5, h, device="cuda", dtype=torch.float32)
+            yy, xx = torch.meshgrid(ys, xs, indexing="ij")
+            dist = torch.sqrt(xx * xx + yy * yy)
+            _V8_VIGNETTE_GPU_CACHE[vkey] = (1.0 - torch.clamp((dist - 0.30) * 1.45, 0.0, 1.0) * vig).unsqueeze(0)
+        work = work * _V8_VIGNETTE_GPU_CACHE[vkey]
+
+    grain = max(0.0, min(0.5, float(merged.get("film_grain", 0.0))))
+    if grain > 1e-3 and quality.enable_grain:
+        work = work + torch.randn((1, h, w), device="cuda", dtype=torch.float32) * (grain * (28.0 / 255.0))
+
+    return torch.clamp(work, 0.0, 1.0).half()
 

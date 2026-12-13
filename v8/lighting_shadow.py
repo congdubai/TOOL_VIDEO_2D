@@ -32,8 +32,30 @@ def _to_px(val: float, size: int) -> float:
     return val * size if abs(val) <= 1.5 else val
 
 
-def apply_dynamic_lighting(
-    canvas_rgba: Image.Image,
+_STATIC_LIGHT_CACHE: dict[tuple[Any, ...], tuple[float, np.ndarray, np.ndarray]] = {}
+_STATIC_SHADOW_CACHE: dict[tuple[Any, ...], Image.Image] = {}
+_MGRID_CACHE: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
+
+
+def _get_mgrid(lh: int, lw: int) -> tuple[np.ndarray, np.ndarray]:
+    key = (lh, lw)
+    if key not in _MGRID_CACHE:
+        yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32)
+        _MGRID_CACHE[key] = (yy, xx)
+    return _MGRID_CACHE[key]
+
+
+def _lights_are_static(active_lights: list[dict[str, Any]]) -> bool:
+    for lg in active_lights:
+        lt = str(lg.get("type", "point_light")).strip().lower()
+        if lt in ("moving_light", "flickering_light", "pulsing_light", "day_night_lighting", "god_rays"):
+            return False
+        if lg.get("target_id") or "start_t" in lg or "end_t" in lg:
+            return False
+    return True
+
+
+def compute_light_maps(
     lights: list[dict[str, Any]],
     out_w: int,
     out_h: int,
@@ -42,23 +64,29 @@ def apply_dynamic_lighting(
     *,
     char_centers: dict[str, tuple[float, float]] | None = None,
     obj_centers: dict[str, tuple[float, float]] | None = None,
-) -> Image.Image:
-    """Áp dụng hệ thống ánh sáng cục bộ đa nguồn sáng + day/night lên canvas RGBA."""
+) -> tuple[float, np.ndarray, np.ndarray] | None:
+    """Tính (hoặc lấy từ cache) darkness_alpha, ambient_tint (lh,lw,3), add_light (lh,lw,3)."""
     active_lights = [l for l in (lights or []) if isinstance(l, dict) and bool(l.get("enabled", True))]
     if not active_lights:
-        return canvas_rgba
+        return None
 
-    # Fast 1/4th-scale light map for smooth radial/cone falloff
     lw = max(64, out_w // 4)
     lh = max(36, out_h // 4)
+    is_static = _lights_are_static(active_lights)
+    cache_key: tuple[Any, ...] | None = None
+    if is_static:
+        import json as _json
+        cache_key = (lw, lh, _json.dumps(active_lights, sort_keys=True, default=str))
+        if cache_key in _STATIC_LIGHT_CACHE:
+            return _STATIC_LIGHT_CACHE[cache_key]
+
     sx = lw / float(out_w)
     sy = lh / float(out_h)
 
     darkness_alpha = 0.0
     ambient_tint = np.zeros((lh, lw, 3), dtype=np.float32)
     add_light = np.zeros((lh, lw, 3), dtype=np.float32)
-
-    yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32)
+    yy, xx = _get_mgrid(lh, lw)
 
     for idx, light in enumerate(active_lights):
         ltype = str(light.get("type", "point_light")).strip().lower()
@@ -134,6 +162,33 @@ def apply_dynamic_lighting(
                 beam *= rays
             add_light += beam[:, :, None] * rgb[None, None, :] * (intensity * 0.52)
 
+    if cache_key is not None:
+        if len(_STATIC_LIGHT_CACHE) > 64:
+            _STATIC_LIGHT_CACHE.clear()
+        _STATIC_LIGHT_CACHE[cache_key] = (darkness_alpha, ambient_tint, add_light)
+    return darkness_alpha, ambient_tint, add_light
+
+
+def apply_dynamic_lighting(
+    canvas_rgba: Image.Image,
+    lights: list[dict[str, Any]],
+    out_w: int,
+    out_h: int,
+    local_t: float,
+    scene_dur: float,
+    *,
+    char_centers: dict[str, tuple[float, float]] | None = None,
+    obj_centers: dict[str, tuple[float, float]] | None = None,
+) -> Image.Image:
+    """Áp dụng hệ thống ánh sáng cục bộ đa nguồn sáng + day/night lên canvas RGBA (CPU fallback)."""
+    maps = compute_light_maps(
+        lights, out_w, out_h, local_t, scene_dur,
+        char_centers=char_centers, obj_centers=obj_centers,
+    )
+    if maps is None:
+        return canvas_rgba
+    darkness_alpha, ambient_tint, add_light = maps
+
     base = np.asarray(canvas_rgba.convert("RGBA"), dtype=np.float32)
     # Upscale light buffers smoothly
     if darkness_alpha > 1e-3:
@@ -163,10 +218,18 @@ def render_dynamic_shadows_layer(
     *,
     shadow_softness: float = 1.0,
 ) -> Image.Image | None:
-    """Render 1 layer bóng đổ duy nhất (chống chồng bóng bẩn) cho characters & objects."""
+    """Render 1 layer bóng đổ duy nhất (chống chồng bóng bẩn) cho characters & objects (có cache & bbox blur)."""
     active = [s for s in (shadows or []) if isinstance(s, dict) and bool(s.get("enabled", True))]
     if not active or not char_meta:
         return None
+
+    import json as _json
+    blur_r = max(1, int(round(5 * shadow_softness)))
+    meta_sig = tuple((str(c.get("id", "")), round(float(c["foot_xy"][0]), 1), round(float(c["foot_xy"][1]), 1), round(float(c.get("scale", 1.0)), 2)) for c in char_meta)
+    skey = (out_w, out_h, blur_r, meta_sig, _json.dumps(active, sort_keys=True, default=str))
+    cached = _STATIC_SHADOW_CACHE.get(skey)
+    if cached is not None:
+        return cached
 
     layer = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer, "RGBA")
@@ -202,6 +265,17 @@ def render_dynamic_shadows_layer(
                 draw.polygon(pts, fill=(*col, int(a * 0.75)))
             draw.ellipse([fx - rx, fy - ry, fx + rx, fy + ry], fill=(*col, a))
 
-    blur_r = max(1, int(round(5 * shadow_softness)))
-    return layer.filter(ImageFilter.GaussianBlur(radius=blur_r))
+    bbox = layer.getbbox()
+    if bbox is not None:
+        pad = blur_r * 3
+        bx0 = max(0, bbox[0] - pad)
+        by0 = max(0, bbox[1] - pad)
+        bx1 = min(out_w, bbox[2] + pad)
+        by1 = min(out_h, bbox[3] + pad)
+        cropped = layer.crop((bx0, by0, bx1, by1)).filter(ImageFilter.GaussianBlur(radius=blur_r))
+        layer.paste(cropped, (bx0, by0))
+    if len(_STATIC_SHADOW_CACHE) > 64:
+        _STATIC_SHADOW_CACHE.clear()
+    _STATIC_SHADOW_CACHE[skey] = layer
+    return layer
 

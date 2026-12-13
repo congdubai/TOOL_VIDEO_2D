@@ -1,10 +1,13 @@
 """V8 Motion Graphics Engine: 38+ vector explainer graphics rendered cleanly with Pillow."""
 from __future__ import annotations
 
+import json as _json
 import math
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
+
+_MG_STATIC_CACHE: dict[tuple[Any, ...], Image.Image] = {}
 
 MOTION_GRAPHIC_TYPES: tuple[str, ...] = (
     "pop_label", "kinetic_typography", "typewriter", "word_reveal",
@@ -54,6 +57,28 @@ def render_motion_graphics_layer(
     active = [m for m in (items or []) if isinstance(m, dict) and bool(m.get("enabled", True))]
     if not active:
         return None
+
+    # Cache static MG layers once all visible items finish their intro animation (u >= 1.0)
+    visible_items: list[dict[str, Any]] = []
+    all_settled = True
+    for mg in active:
+        mtype = str(mg.get("type", "pop_label")).strip().lower()
+        if mtype not in MOTION_GRAPHIC_TYPES:
+            continue
+        t0 = float(mg.get("start_t", 0.0))
+        t1 = float(mg.get("end_t", scene_dur))
+        if t0 <= local_t <= t1:
+            visible_items.append(mg)
+            dur = max(0.05, float(mg.get("anim_duration", min(0.7, t1 - t0))))
+            if local_t < t0 + dur or mtype in ("animated_counter", "animated_progress_bar", "gauge"):
+                all_settled = False
+    if not visible_items:
+        return None
+    mg_cache_key: tuple[Any, ...] | None = None
+    if all_settled:
+        mg_cache_key = (out_w, out_h, _json.dumps(visible_items, sort_keys=True, default=str))
+        if mg_cache_key in _MG_STATIC_CACHE:
+            return _MG_STATIC_CACHE[mg_cache_key]
 
     layer = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer, "RGBA")
@@ -237,5 +262,11 @@ def render_motion_graphics_layer(
                 draw.rounded_rectangle([nx - 56, ny - 26, nx + 56, ny + 26], radius=10, fill=(*bg_col, 235), outline=(*accent, 255), width=3)
                 draw.text((nx, ny), str(lbl), fill=(*col, 255), font=sfnt, anchor="mm")
 
-    return layer if drew_any else None
+    if not drew_any:
+        return None
+    if mg_cache_key is not None:
+        if len(_MG_STATIC_CACHE) > 64:
+            _MG_STATIC_CACHE.clear()
+        _MG_STATIC_CACHE[mg_cache_key] = layer
+    return layer
 

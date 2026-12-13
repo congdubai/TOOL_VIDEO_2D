@@ -58,19 +58,24 @@ def apply_v8_transition(
     h, w = curr_frame.shape[:2]
 
     if ttype in ("crossfade", "fade"):
-        return np.clip(prev_frame * (1.0 - t) + curr_frame * t, 0, 255).astype(np.uint8)
+        return cv2.addWeighted(prev_frame, 1.0 - t, curr_frame, t, 0.0)
 
     if ttype in ("dip_to_black", "dip_to_white", "flash"):
-        col_val = 255.0 if ttype in ("dip_to_white", "flash") else 0.0
+        col_val = 255 if ttype in ("dip_to_white", "flash") else 0
         if isinstance(color, (list, tuple)) and len(color) >= 3:
-            solid = np.full_like(curr_frame, color[:3], dtype=np.float32)
-        else:
-            solid = np.full_like(curr_frame, col_val, dtype=np.float32)
+            c_rgb = (int(color[0]) & 255, int(color[1]) & 255, int(color[2]) & 255)
+            solid = np.empty_like(curr_frame)
+            solid[:, :] = c_rgb
+            if t < 0.5:
+                a = t * 2.0
+                return cv2.addWeighted(prev_frame, 1.0 - a, solid, a, 0.0)
+            a = (t - 0.5) * 2.0
+            return cv2.addWeighted(solid, 1.0 - a, curr_frame, a, 0.0)
         if t < 0.5:
             a = t * 2.0
-            return np.clip(prev_frame * (1.0 - a) + solid * a, 0, 255).astype(np.uint8)
+            return cv2.convertScaleAbs(prev_frame, alpha=1.0 - a, beta=col_val * a)
         a = (t - 0.5) * 2.0
-        return np.clip(solid * (1.0 - a) + curr_frame * a, 0, 255).astype(np.uint8)
+        return cv2.convertScaleAbs(curr_frame, alpha=a, beta=col_val * (1.0 - a))
 
     if ttype in ("slide_left", "slide_right", "slide_up", "slide_down", "push_transition"):
         out = prev_frame.copy()

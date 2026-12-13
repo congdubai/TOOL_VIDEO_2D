@@ -809,9 +809,40 @@ def render_v4_scene_frame(
 
     tpl_ground_y = ground_y_norm * out_h
     show_debug_depth = bool(v4_doc.get("debug_depth_overlay", scene.get("debug_depth_overlay", False)))
+    show_debug_perf = bool(v4_doc.get("debug_perf_overlay", scene.get("debug_perf_overlay", getattr(config, "ENABLE_PERF_OVERLAY", False))))
 
-    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth and not has_v8_fx:
+    if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth:
+        import time as _time
+        _perf_t0 = _time.perf_counter()
+        _perf: dict[str, float] = {}
         dst_rgb = compiled.static_under_gpu.clone()
+        v8_quality = None
+        if has_v8_fx:
+            from v8.quality import resolve_quality_profile
+            v8_quality = resolve_quality_profile(v4_doc, scene)
+            if scene.get("shadows"):
+                _ts = _time.perf_counter()
+                from v8.lighting_shadow import render_dynamic_shadows_layer
+                sh_layer = render_dynamic_shadows_layer(
+                    scene["shadows"], char_depth_meta, out_w, out_h, shadow_softness=v8_quality.shadow_softness
+                )
+                if sh_layer is not None:
+                    dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, sh_layer)
+                _perf["shadow_ms"] = (_time.perf_counter() - _ts) * 1000.0
+            if scene.get("effects"):
+                _te = _time.perf_counter()
+                from v8.environment_fx import render_environment_effect
+                for ef in scene.get("effects", []) or []:
+                    if isinstance(ef, dict) and int(ef.get("z_index", 60)) < 40:
+                        t_xy = char_world_centers.get(str(ef.get("target_id", "")))
+                        ef_layer = render_environment_effect(
+                            ef, out_w, out_h, local_t, scene_dur,
+                            particle_scale=v8_quality.particle_scale, target_xy=t_xy,
+                        )
+                        if ef_layer is not None:
+                            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, ef_layer)
+                _perf["particle_bg_ms"] = (_time.perf_counter() - _te) * 1000.0
+
         static_over_drawn = compiled.static_over_gpu is None
         pending_objs: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
@@ -821,7 +852,15 @@ def render_v4_scene_frame(
                 return
             p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
             for o_it, tf_it in pending_objs:
-                p = draw_v4_object(p, o_it, tf_it, out_w, out_h, palette, st)
+                fx_st_patch = tf_it.get("_v8_fx_state") if isinstance(tf_it, dict) else None
+                if fx_st_patch is not None:
+                    from v8.object_fx import apply_patch_object_fx
+                    obj_patch = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+                    obj_patch = draw_v4_object(obj_patch, o_it, tf_it, out_w, out_h, palette, st)
+                    obj_patch = apply_patch_object_fx(obj_patch, fx_st_patch, seed=abs(hash(str(o_it.get("id", "obj")))) % 10000)
+                    p.alpha_composite(obj_patch)
+                else:
+                    p = draw_v4_object(p, o_it, tf_it, out_w, out_h, palette, st)
             dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, p)
             pending_objs.clear()
 
@@ -838,15 +877,66 @@ def render_v4_scene_frame(
         _flush_gpu_objs()
         if not static_over_drawn and compiled.static_over_gpu is not None:
             dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, compiled.static_over_gpu)
+
+        if has_v8_fx:
+            assert v8_quality is not None
+            if scene.get("effects"):
+                _te2 = _time.perf_counter()
+                from v8.environment_fx import render_environment_effect
+                for ef in scene.get("effects", []) or []:
+                    if isinstance(ef, dict) and int(ef.get("z_index", 60)) >= 40:
+                        t_xy = char_world_centers.get(str(ef.get("target_id", "")))
+                        ef_layer = render_environment_effect(
+                            ef, out_w, out_h, local_t, scene_dur,
+                            particle_scale=v8_quality.particle_scale, target_xy=t_xy,
+                        )
+                        if ef_layer is not None:
+                            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, ef_layer)
+                _perf["particle_fg_ms"] = (_time.perf_counter() - _te2) * 1000.0
+            if scene.get("lighting"):
+                _tl = _time.perf_counter()
+                obj_centers_lt = {
+                    str(o.get("id", "")): (
+                        float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0),
+                        float(tf.get("y", 0.5)) * (out_h if abs(float(tf.get("y", 0.5))) <= 1.5 else 1.0),
+                    )
+                    for o, tf in sorted_dyn if o.get("id")
+                }
+                dst_rgb = gpu_compositor.apply_dynamic_lighting_gpu(
+                    dst_rgb, scene["lighting"], out_w, out_h, local_t, scene_dur,
+                    char_centers=char_world_centers, obj_centers=obj_centers_lt,
+                )
+                _perf["lighting_ms"] = (_time.perf_counter() - _tl) * 1000.0
+
         if cam_box is not None:
             dst_rgb = gpu_compositor.crop_resize_rgb_gpu(dst_rgb, cam_box, out_w, out_h)
+
+        if has_v8_fx and scene.get("post_processing"):
+            _tp = _time.perf_counter()
+            assert v8_quality is not None
+            dst_rgb = gpu_compositor.apply_cinematic_post_processing_gpu(
+                dst_rgb, scene["post_processing"], v8_quality
+            )
+            _perf["post_ms"] = (_time.perf_counter() - _tp) * 1000.0
+
+        if has_v8_fx and (scene.get("motion_graphics") or scene.get("animation_cues")):
+            _tmg = _time.perf_counter()
+            from v8.cues import compile_scene_cues
+            from v8.motion_graphics import render_motion_graphics_layer
+            tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
+            compiled_cues, _ = compile_scene_cues(scene, tl_data)
+            all_mg = list(scene.get("motion_graphics") or []) + compiled_cues
+            mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur)
+            if mg_layer is not None:
+                dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, mg_layer)
+            _perf["mg_ms"] = (_time.perf_counter() - _tmg) * 1000.0
 
         grain_str = (
             config.FILM_GRAIN_STRENGTH
             if config.ENABLE_FILM_GRAIN
             else (st.paper_grain_strength if st.paper_grain_enabled else 0.0)
         )
-        return gpu_compositor.finalize_frame_gpu(
+        out_frame = gpu_compositor.finalize_frame_gpu(
             dst_rgb=dst_rgb,
             contrast=config.COLOR_GRADE_CONTRAST,
             saturation=config.COLOR_GRADE_SATURATION,
@@ -855,6 +945,11 @@ def render_v4_scene_frame(
             grain_strength=grain_str,
             subtitle_overlay=sub_overlay,
         )
+        if show_debug_perf:
+            tot_ms = (_time.perf_counter() - _perf_t0) * 1000.0
+            fps_est = 1000.0 / max(0.1, tot_ms)
+            print(f"[PERF GPU] {scene.get('id', '?')} t={local_t:.2f}s total={tot_ms:.1f}ms ({fps_est:.1f} FPS) | " + " ".join(f"{k}={v:.1f}ms" for k, v in _perf.items()))
+        return out_frame
 
     canvas_rgba = compiled.static_under_rgba.copy()
     if has_v8_fx:
