@@ -57,8 +57,8 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "sleeping_on_side": {"torso": -86.0, "head": 10.0, "l_arm": 132.0, "l_elbow": 42.0, "r_arm": 138.0, "r_elbow": 38.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
     "lying_on_back": {"torso": -86.0, "head": 6.0, "l_arm": 160.0, "l_elbow": 12.0, "r_arm": 164.0, "r_elbow": 12.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
     "lying_on_side": {"torso": -84.0, "head": 10.0, "l_arm": 135.0, "l_elbow": 40.0, "r_arm": 142.0, "r_elbow": 36.0, "l_leg": 76.0, "l_knee": -24.0, "r_leg": 70.0, "r_knee": -28.0},
-    "lying_with_phone": {"torso": -76.0, "head": 16.0, "l_arm": 156.0, "l_elbow": 14.0, "r_arm": 142.0, "r_elbow": 108.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
-    "lying_with_phone_two_hands": {"torso": -74.0, "head": 18.0, "l_arm": 136.0, "l_elbow": 106.0, "r_arm": 142.0, "r_elbow": 108.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
+    "lying_with_phone": {"torso": -76.0, "head": 16.0, "l_arm": 132.0, "l_elbow": 46.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
+    "lying_with_phone_two_hands": {"torso": -74.0, "head": 18.0, "l_arm": 108.0, "l_elbow": 132.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
     "resting_on_bed": {"torso": -68.0, "head": 14.0, "l_arm": 16.0, "l_elbow": 22.0, "r_arm": 24.0, "r_elbow": 30.0, "l_leg": 82.0, "l_knee": -14.0, "r_leg": 78.0, "r_knee": -18.0},
     "sitting_on_bed": {"torso": -6.0, "head": 4.0, "l_arm": -14.0, "l_elbow": 22.0, "r_arm": 14.0, "r_elbow": 22.0, "l_leg": 72.0, "l_knee": -72.0, "r_leg": 68.0, "r_knee": -68.0, "sit": True},
     "waking_up": {"torso": -42.0, "head": 10.0, "l_arm": -22.0, "l_elbow": 44.0, "r_arm": 32.0, "r_elbow": 64.0, "l_leg": 82.0, "l_knee": -18.0, "r_leg": 76.0, "r_knee": -24.0},
@@ -333,6 +333,11 @@ def _resolve_single_pose_angles(
         elif pose in ("typing", "writing"):
             ang["l_elbow"] += math.sin(2.0 * math.pi * 4.5 * t) * 5.0
             ang["r_elbow"] += math.cos(2.0 * math.pi * 5.0 * t) * 5.0
+        elif pose in ("lying_with_phone", "lying_with_phone_two_hands"):
+            ang["r_arm"] += math.sin(2.0 * math.pi * 0.7 * t) * 3.0
+            ang["r_elbow"] += math.sin(2.0 * math.pi * 1.8 * t) * 7.5
+            if pose == "lying_with_phone_two_hands":
+                ang["l_elbow"] += math.cos(2.0 * math.pi * 1.8 * t) * 5.0
         elif pose == "looking_around":
             ang["head"] += math.sin(2.0 * math.pi * 0.45 * t) * 10.0
 

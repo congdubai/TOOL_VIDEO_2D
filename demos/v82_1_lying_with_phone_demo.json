@@ -37,8 +37,8 @@
         {
           "id": "phone",
           "type": "rounded_rect",
-          "w": 0.032,
-          "h": 0.056,
+          "width": 0.032,
+          "height": 0.056,
           "fill": "#38bdf8",
           "stroke": "#0f172a",
           "stroke_width": 3,
