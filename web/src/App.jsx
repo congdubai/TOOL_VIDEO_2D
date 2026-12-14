@@ -261,7 +261,29 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ srt }),
       })
-      const nextSub = { ...(timeline.subtitle_settings || {}), enabled: true, burn_in: true }
+      const nextSub = {
+        preset: 'montserrat_green_karaoke',
+        karaoke_mode: true,
+        font_family: 'Montserrat',
+        font_weight: 800,
+        font_size: 60,
+        normal_color: '#FFFFFF',
+        active_color: '#BAFF00',
+        outline_color: '#333333',
+        outline_width: 4,
+        shadow: true,
+        shadow_color: '#000000',
+        shadow_opacity: 0.65,
+        shadow_blur: 3,
+        shadow_offset_y: 2,
+        bg_opacity: 0.0,
+        bottom_margin: 100,
+        max_words_per_chunk: 5,
+        highlight_mode: 'active_word_only',
+        ...(timeline.subtitle_settings || {}),
+        enabled: true,
+        burn_in: true,
+      }
       updateTimeline({ ...timeline, subtitles: data.subtitles, subtitle_settings: nextSub })
       notify('success', 'Nạp SRT thành công', `${data.count} câu phụ đề`)
     } catch (err) {
@@ -279,7 +301,29 @@ export default function App() {
       const cues = items
         .filter((it) => (it.type || 'speech') === 'speech' && (it.text || '').trim())
         .map((it) => ({ start: Number(it.start), end: Number(it.end), text: String(it.text).trim() }))
-      const nextSub = { ...(timeline.subtitle_settings || {}), enabled: true, burn_in: true }
+      const nextSub = {
+        preset: 'montserrat_green_karaoke',
+        karaoke_mode: true,
+        font_family: 'Montserrat',
+        font_weight: 800,
+        font_size: 60,
+        normal_color: '#FFFFFF',
+        active_color: '#BAFF00',
+        outline_color: '#333333',
+        outline_width: 4,
+        shadow: true,
+        shadow_color: '#000000',
+        shadow_opacity: 0.65,
+        shadow_blur: 3,
+        shadow_offset_y: 2,
+        bg_opacity: 0.0,
+        bottom_margin: 100,
+        max_words_per_chunk: 5,
+        highlight_mode: 'active_word_only',
+        ...(timeline.subtitle_settings || {}),
+        enabled: true,
+        burn_in: true,
+      }
       updateTimeline({ ...timeline, timeline_data: tlData, subtitles: cues, subtitle_settings: nextSub })
       notify('success', 'Nạp Timeline thành công', `${cues.length} câu phụ đề từ VOICE_2D`)
     } catch (err) {
@@ -727,6 +771,8 @@ export default function App() {
                 </button>
               </div>
             </div>
+            {((timeline.subtitle_settings?.enabled ?? timeline.subtitle_style?.enabled ?? true) !== false) && ((timeline.subtitle_settings?.burn_in ?? true) !== false) && Array.isArray(timeline.subtitles) && timeline.subtitles.length > 0 && (
+              <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#a8f536', fontWeight: 600 }}>
                 <input
@@ -817,6 +863,8 @@ export default function App() {
                 />
               </div>
             </div>
+              </>
+            )}
           </div>
 
           <div style={{ marginTop: 12, padding: '8px 10px', borderRadius: 6, background: '#11161f', border: '1px solid #283244', fontSize: 12, color: '#9aa4b8' }}>
