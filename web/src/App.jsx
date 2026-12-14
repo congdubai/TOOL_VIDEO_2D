@@ -306,7 +306,11 @@ export default function App() {
     }
   }
 
+  const [wordTsBusy, setWordTsBusy] = useState(false)
+
   const handleGenerateWordTimestamps = async () => {
+    if (wordTsBusy) return
+    setWordTsBusy(true)
     try {
       const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 5)
       const data = await apiJson('/api/v8/subtitles/word-timestamps', {
@@ -340,13 +344,17 @@ export default function App() {
           burn_in: true,
         },
       })
-      if (data.estimated) {
+      if (!data.subtitles || data.subtitles.length === 0) {
+        notify('warning', 'Chưa có dữ liệu phụ đề', data.warnings?.[0] || 'Hãy bấm Import SRT hoặc Import Timeline trước khi tạo Word Timestamps.')
+      } else if (data.estimated) {
         notify('warning', 'Đã tạo Word Timestamps (Ước lượng)', data.warnings?.[0] || `${data.subtitles?.length || 0} cụm`)
       } else {
         notify('success', 'Tạo Word Timestamps thành công', `Nguồn: ${data.source} (${data.subtitles?.length || 0} cụm)`)
       }
     } catch (err) {
       notify('error', 'Tạo Word Timestamps thất bại', err.message)
+    } finally {
+      setWordTsBusy(false)
     }
   }
 
@@ -705,8 +713,8 @@ export default function App() {
                   Import Timeline
                   <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportAudioTimeline} />
                 </label>
-                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleGenerateWordTimestamps}>
-                  Word Timestamps
+                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} disabled={wordTsBusy} onClick={handleGenerateWordTimestamps}>
+                  {wordTsBusy ? 'Đang tách từ...' : `Word Timestamps${timeline.subtitles?.length ? ` (${timeline.subtitles.length})` : ''}`}
                 </button>
                 <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleExportSrt}>
                   Xuất SRT

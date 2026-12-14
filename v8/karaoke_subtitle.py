@@ -279,6 +279,27 @@ def generate_word_timestamps(
                 for w in getattr(seg, "words", []) or []:
                     asr_words.append({"text": str(w.word).strip(), "start": float(w.start), "end": float(w.end)})
             if asr_words:
+                if not timeline_segments:
+                    auto_segs: list[dict[str, Any]] = []
+                    cur_grp: list[dict[str, Any]] = []
+                    for aw in asr_words:
+                        cur_grp.append(aw)
+                        if len(cur_grp) >= 8 or aw["text"].endswith((".", "!", "?", ",")):
+                            auto_segs.append({
+                                "text": " ".join(x["text"] for x in cur_grp),
+                                "start": cur_grp[0]["start"],
+                                "end": cur_grp[-1]["end"],
+                                "words": list(cur_grp),
+                            })
+                            cur_grp = []
+                    if cur_grp:
+                        auto_segs.append({
+                            "text": " ".join(x["text"] for x in cur_grp),
+                            "start": cur_grp[0]["start"],
+                            "end": cur_grp[-1]["end"],
+                            "words": list(cur_grp),
+                        })
+                    return {"ok": True, "source": "faster_whisper_base_asr", "estimated": False, "segments": auto_segs, "warnings": warnings}
                 aligned_segs: list[dict[str, Any]] = []
                 asr_clean = [w["text"].lower().strip(".,!?;:\"'") for w in asr_words]
                 cursor = 0
