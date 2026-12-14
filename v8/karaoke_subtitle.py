@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import config
 
@@ -28,6 +28,33 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "max_words_per_chunk": 10,
         "max_lines": 2,
         "active_word_scale": 1.0,
+        "highlight_mode": "active_word_only",
+    },
+    "montserrat_green_karaoke": {
+        "preset": "montserrat_green_karaoke",
+        "display_name": "Montserrat Green Karaoke",
+        "karaoke_mode": True,
+        "font_family": "Montserrat",
+        "font_weight": 800,
+        "font_size": 60,
+        "normal_color": "#FFFFFF",
+        "active_color": "#BAFF00",
+        "outline_color": "#333333",
+        "outline_width": 4,
+        "shadow": True,
+        "shadow_color": "#000000",
+        "shadow_opacity": 0.65,
+        "shadow_blur": 3,
+        "shadow_offset_y": 2,
+        "bg_opacity": 0.0,
+        "alignment": "center",
+        "position": "bottom",
+        "bottom_margin": 100,
+        "max_words_per_chunk": 5,
+        "preferred_words_per_chunk": 3,
+        "max_lines": 2,
+        "active_word_scale": 1.0,
+        "letter_spacing": 0,
         "highlight_mode": "active_word_only",
     },
     "green_karaoke": {
@@ -119,7 +146,7 @@ def resolve_karaoke_settings(raw: dict[str, Any] | None) -> dict[str, Any]:
     if preset_name in SUBTITLE_PRESETS:
         base = dict(SUBTITLE_PRESETS[preset_name])
     elif cfg.get("karaoke_mode"):
-        base = dict(SUBTITLE_PRESETS["green_karaoke"])
+        base = dict(SUBTITLE_PRESETS["montserrat_green_karaoke"])
     else:
         base = dict(SUBTITLE_PRESETS["classic_white"])
     for k, v in cfg.items():
@@ -137,6 +164,15 @@ def _load_bold_font(font_family: str, font_size: int) -> ImageFont.FreeTypeFont 
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
     candidates: list[Path] = []
+    ff_low = font_family.lower()
+    if "montserrat" in ff_low:
+        if config.FONTS_DIR.exists():
+            candidates.extend(sorted(config.FONTS_DIR.glob("*Montserrat*ExtraBold*.ttf")))
+            candidates.extend(sorted(config.FONTS_DIR.glob("*Montserrat*Bold*.ttf")))
+        candidates.extend([
+            Path("C:/Windows/Fonts/Montserrat-ExtraBold.ttf"),
+            Path("C:/Windows/Fonts/Montserrat-Bold.ttf"),
+        ])
     if config.FONTS_DIR.exists():
         for pat in ("*ExtraBold*.ttf", "*Bold*.ttf", "*.ttf", "*.otf"):
             candidates.extend(sorted(config.FONTS_DIR.glob(pat)))
@@ -405,16 +441,21 @@ def render_karaoke_overlay(
             active_flags.append(p["start"] <= global_t <= p["end"])
 
     normal_col = str(cfg.get("normal_color", "#FFFFFF"))
-    active_col = str(cfg.get("active_color", "#A8F536"))
-    outline_col = str(cfg.get("outline_color", "#111111"))
+    active_col = str(cfg.get("active_color", "#BAFF00"))
+    outline_col = str(cfg.get("outline_color", "#333333"))
     bg_op = float(cfg.get("bg_opacity", 0.0))
     shadow_on = bool(cfg.get("shadow", True))
+    shadow_col = str(cfg.get("shadow_color", "#000000")).lstrip("#")
+    shadow_op = max(0.0, min(1.0, float(cfg.get("shadow_opacity", 0.65))))
+    shadow_blur = max(0.0, float(cfg.get("shadow_blur", 3.0)))
+    shadow_oy = int(round(float(cfg.get("shadow_offset_y", 2.0)) * (frame_h / 1080.0)))
 
     fkey = (
         tuple((p["text"], p["x"], p["y"]) for p in placements),
         tuple(active_flags),
         frame_w, frame_h, normal_col, active_col, outline_col,
         layout["stroke_w"], round(bg_op, 2), shadow_on,
+        shadow_col, round(shadow_op, 2), round(shadow_blur, 1), shadow_oy,
     )
     if fkey in _FRAME_CACHE:
         return _FRAME_CACHE[fkey]
@@ -427,10 +468,24 @@ def render_karaoke_overlay(
 
     font = layout["font"]
     sw = layout["stroke_w"]
+    if shadow_on and placements:
+        sr = int(shadow_col[0:2], 16) if len(shadow_col) == 6 else 0
+        sg = int(shadow_col[2:4], 16) if len(shadow_col) == 6 else 0
+        sb = int(shadow_col[4:6], 16) if len(shadow_col) == 6 else 0
+        sa = int(round(shadow_op * 255))
+        if shadow_blur > 0.1:
+            sh_layer = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+            sh_draw = ImageDraw.Draw(sh_layer)
+            for p in placements:
+                sh_draw.text((p["x"], p["y"] + shadow_oy), p["text"], font=font, fill=(sr, sg, sb, sa), stroke_width=sw, stroke_fill=(sr, sg, sb, sa))
+            sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=shadow_blur * (frame_h / 1080.0)))
+            overlay.alpha_composite(sh_layer)
+            draw = ImageDraw.Draw(overlay)
+        else:
+            for p in placements:
+                draw.text((p["x"], p["y"] + shadow_oy), p["text"], font=font, fill=(sr, sg, sb, sa))
     for idx_p, p in enumerate(placements):
         col = active_col if active_flags[idx_p] else normal_col
-        if shadow_on:
-            draw.text((p["x"] + 2, p["y"] + 3), p["text"], font=font, fill=(0, 0, 0, 160))
         draw.text(
             (p["x"], p["y"]),
             p["text"],

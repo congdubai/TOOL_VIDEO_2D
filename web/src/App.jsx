@@ -308,7 +308,7 @@ export default function App() {
 
   const handleGenerateWordTimestamps = async () => {
     try {
-      const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 7)
+      const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 5)
       const data = await apiJson('/api/v8/subtitles/word-timestamps', {
         method: 'POST',
         body: JSON.stringify({ timeline, max_words_per_chunk: maxWords, allow_estimated_fallback: true }),
@@ -317,15 +317,22 @@ export default function App() {
         ...timeline,
         subtitles: data.subtitles,
         subtitle_settings: {
-          preset: 'green_karaoke',
+          preset: 'montserrat_green_karaoke',
           karaoke_mode: true,
-          font_size: 52,
+          font_family: 'Montserrat',
+          font_weight: 800,
+          font_size: 60,
           normal_color: '#FFFFFF',
-          active_color: '#A8F536',
-          outline_color: '#111111',
+          active_color: '#BAFF00',
+          outline_color: '#333333',
           outline_width: 4,
+          shadow: true,
+          shadow_color: '#000000',
+          shadow_opacity: 0.65,
+          shadow_blur: 3,
+          shadow_offset_y: 2,
           bg_opacity: 0.0,
-          bottom_margin: 75,
+          bottom_margin: 100,
           max_words_per_chunk: maxWords,
           highlight_mode: 'active_word_only',
           ...(timeline.subtitle_settings || {}),
@@ -717,16 +724,17 @@ export default function App() {
                 <input
                   type="checkbox"
                   checked={Boolean(timeline.subtitle_settings?.karaoke_mode)}
-                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), karaoke_mode: e.target.checked, preset: e.target.checked ? (timeline.subtitle_settings?.preset || 'green_karaoke') : 'classic_white' } })}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), karaoke_mode: e.target.checked, preset: e.target.checked ? (timeline.subtitle_settings?.preset || 'montserrat_green_karaoke') : 'classic_white' } })}
                 />
                 Karaoke Mode
               </label>
               <select
                 style={{ fontSize: 11, padding: '2px 6px' }}
-                value={timeline.subtitle_settings?.preset || (timeline.subtitle_settings?.karaoke_mode ? 'green_karaoke' : 'classic_white')}
+                value={timeline.subtitle_settings?.preset || (timeline.subtitle_settings?.karaoke_mode ? 'montserrat_green_karaoke' : 'classic_white')}
                 onChange={(e) => {
                   const p = e.target.value
                   const presets = {
+                    montserrat_green_karaoke: { preset: 'montserrat_green_karaoke', karaoke_mode: true, font_family: 'Montserrat', font_weight: 800, font_size: 60, normal_color: '#FFFFFF', active_color: '#BAFF00', outline_color: '#333333', outline_width: 4, shadow: true, shadow_color: '#000000', shadow_opacity: 0.65, shadow_blur: 3, shadow_offset_y: 2, bg_opacity: 0.0, bottom_margin: 100, max_words_per_chunk: 5, highlight_mode: 'active_word_only' },
                     green_karaoke: { preset: 'green_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#A8F536', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     yellow_karaoke: { preset: 'yellow_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#FACC15', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     cyan_karaoke: { preset: 'cyan_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#22D3EE', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
@@ -736,6 +744,7 @@ export default function App() {
                   updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), ...(presets[p] || {}) } })
                 }}
               >
+                <option value="montserrat_green_karaoke">Preset: Montserrat Green Karaoke</option>
                 <option value="green_karaoke">Preset: Green Karaoke</option>
                 <option value="yellow_karaoke">Preset: Yellow Karaoke</option>
                 <option value="cyan_karaoke">Preset: Cyan Karaoke</option>
@@ -754,7 +763,7 @@ export default function App() {
                 Từ đang đọc
                 <input
                   type="color"
-                  value={timeline.subtitle_settings?.active_color || '#A8F536'}
+                  value={timeline.subtitle_settings?.active_color || '#BAFF00'}
                   onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), preset: 'custom', active_color: e.target.value } })}
                 />
               </label>

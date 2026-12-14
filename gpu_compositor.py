@@ -322,10 +322,10 @@ def apply_dynamic_lighting_gpu(
     tkey = (id(ambient_tint), id(add_light), int(out_w), int(out_h))
     cached = _LIGHT_TENSOR_GPU_CACHE.get(tkey)
     if cached is not None:
-        amb_up, light_up = cached
-        if (amb_up is not None and tuple(amb_up.shape[-2:]) != (out_h, out_w)) or (
-            light_up is not None and tuple(light_up.shape[-2:]) != (out_h, out_w)
-        ):
+        amb_up, light_up, _ref_amb, _ref_lt = cached
+        if (_ref_amb is not ambient_tint or _ref_lt is not add_light) or (
+            amb_up is not None and tuple(amb_up.shape[-2:]) != (out_h, out_w)
+        ) or (light_up is not None and tuple(light_up.shape[-2:]) != (out_h, out_w)):
             cached = None
     if cached is None:
         amb_up = None
@@ -338,7 +338,7 @@ def apply_dynamic_lighting_gpu(
             light_up = F.interpolate(lt_t, size=(out_h, out_w), mode="bilinear", align_corners=False).squeeze(0)
         if len(_LIGHT_TENSOR_GPU_CACHE) > 64:
             _LIGHT_TENSOR_GPU_CACHE.clear()
-        _LIGHT_TENSOR_GPU_CACHE[tkey] = (amb_up, light_up)
+        _LIGHT_TENSOR_GPU_CACHE[tkey] = (amb_up, light_up, ambient_tint, add_light)
 
     if amb_up is not None:
         work = work + amb_up
