@@ -88,11 +88,11 @@
       "characters": [
         {
           "id": "main_character",
-          "pose": "sleeping",
+          "pose": "sleeping_on_back",
           "expression": "tired",
           "position": [
-            0.48,
-            0.66
+            0.47,
+            0.62
           ],
           "scale": 1.15,
           "facing": "front",
@@ -620,8 +620,8 @@
           "pose": "lying_with_phone",
           "expression": "tired",
           "position": [
-            0.48,
-            0.66
+            0.47,
+            0.62
           ],
           "scale": 1.15,
           "facing": "front",
@@ -674,9 +674,10 @@
           "attach": {
             "target_id": "main_character",
             "anchor": "r_hand",
-            "offset_x": 0,
+            "offset_x": 0.02,
             "offset_y": -0.02
-          }
+          },
+          "rotation": -14
         }
       ],
       "lighting": [

@@ -292,7 +292,8 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
   "limb_visibility": { "left_arm": false, "left_leg": false, "right_leg": false }
   ```
   Hỗ trợ: `left_arm`, `right_arm`, `left_hand`, `right_hand`, `left_leg`, `right_leg`, `left_foot`, `right_foot`.
-- Các pose nằm/ngủ đã chuẩn hóa góc tay theo `torso` (`l_arm`/`r_arm` hướng dọc thân/chăn, không vươn ngược lên đầu): `sleeping`, `lying`, `sleeping_on_side`, `sleeping_on_back`, `lying_with_phone`, `resting_on_bed`, `sitting_on_bed`, `waking_up`, `stretching_in_bed`.
+- Các pose nằm/ngủ đã chuẩn hóa góc tay theo `torso` (`l_arm`/`r_arm` hướng dọc thân/chăn, `l_leg`/`r_leg` duỗi ngang `80°–89°` trên đệm, không chống chân xuống sàn): `sleeping`, `lying`, `sleeping_on_side`, `sleeping_on_back`, `lying_on_back`, `lying_on_side`, `lying_with_phone`, `lying_with_phone_two_hands`, `resting_on_bed`, `sitting_on_bed`, `waking_up`, `stretching_in_bed`, `getting_out_of_bed`.
+- **Bed Anchor System (`vector_bed` + `interaction: "lie_on_bed"` / `"sleep_on_bed"`)**: hỗ trợ `mattress_surface`, `pillow_anchor`, `head_rest_anchor`, `torso_rest_anchor`, `hip_rest_anchor`, `blanket_start`, `bed_edge`, `foot_contact`. Khi gắn `attach` điện thoại vào `r_hand` với `z_index >= 100`, điện thoại luôn hiển thị phía trên nhân vật và giường. Demo chuẩn: `demos/v82_1_lying_with_phone_demo.json`.
 
 ### 10.3. Depth Sorting cho Card/Icon & Visual Validator
 - Các object SVG/panel nền có `z_index < 10` (hoặc không có metadata 2.5D) được xếp đúng theo `z_index` để icon (`z_index: 20`) luôn hiển thị phía trên thẻ thông tin (`z_index: 1`).

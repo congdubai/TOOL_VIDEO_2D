@@ -482,15 +482,17 @@ def draw_npc_character(
 
     render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
 
-    # 1. Bóng dưới chân (co theo độ cao nhảy)
-    sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
-    ctx.save()
-    ctx.translate(cx, ground_y + 4 * s)
-    ctx.scale(84 * s * sh_scale, 10 * s * sh_scale)
-    ctx.arc(0, 0, 1.0, 0, 6.2832)
-    ctx.restore()
-    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
-    ctx.fill()
+    # 1. Bóng dưới chân (bỏ qua khi nằm trên giường)
+    from v5.skeleton import _BED_LYING_POSES
+    if pose not in _BED_LYING_POSES:
+        sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
+        ctx.save()
+        ctx.translate(cx, ground_y + 4 * s)
+        ctx.scale(84 * s * sh_scale, 10 * s * sh_scale)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
+        ctx.fill()
 
     # 2. Chân vector semi-flat mượt + giày
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:

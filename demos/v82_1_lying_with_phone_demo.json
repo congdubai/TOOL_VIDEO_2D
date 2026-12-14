@@ -1,0 +1,88 @@
+{
+  "schema_version": "8.2",
+  "title": "V8.2.1 Dedicated Bed & Lying With Phone Demo",
+  "resolution": "1280x720",
+  "fps": 24,
+  "quality_settings": {"preset": "standard"},
+  "scenes": [
+    {
+      "id": "bed_sleep",
+      "start": 0.0,
+      "end": 3.0,
+      "background": {"template": "bedroom", "time_of_day": "night"},
+      "objects": [
+        {"id": "my_bed", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.5, "y": 0.78, "scale": 1.15}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "expression": "sleepy",
+          "interact_with": "my_bed",
+          "interaction": "lie_on_bed",
+          "hand_lod": "mitten",
+          "r_hand_gesture": "resting_hand",
+          "limb_visibility": {"left_arm": false, "left_leg": false, "right_leg": false}
+        }
+      ],
+      "lighting": [{"type": "ambient_light", "color": "#0f172a", "intensity": 0.4}]
+    },
+    {
+      "id": "bed_phone_scroll",
+      "start": 3.0,
+      "end": 8.0,
+      "background": {"template": "bedroom", "time_of_day": "night"},
+      "objects": [
+        {"id": "my_bed", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.5, "y": 0.78, "scale": 1.15},
+        {
+          "id": "phone",
+          "type": "rounded_rect",
+          "w": 0.032,
+          "h": 0.056,
+          "fill": "#38bdf8",
+          "stroke": "#0f172a",
+          "stroke_width": 3,
+          "z_index": 115,
+          "rotation": -14,
+          "attach": {"target_id": "main_character", "anchor": "r_hand", "offset_x": 0.015, "offset_y": -0.02}
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "expression": "tired",
+          "interact_with": "my_bed",
+          "interaction": "lie_on_bed",
+          "hand_lod": "mitten",
+          "r_hand_gesture": "holding_phone",
+          "limb_visibility": {"left_leg": false, "right_leg": false}
+        }
+      ],
+      "lighting": [
+        {"type": "ambient_light", "color": "#0f172a", "intensity": 0.45},
+        {"type": "screen_light", "target_id": "phone", "color": "#38bdf8", "intensity": 0.9, "radius": 0.32}
+      ]
+    },
+    {
+      "id": "bed_wake_sit",
+      "start": 8.0,
+      "end": 11.0,
+      "background": {"template": "bedroom", "time_of_day": "day"},
+      "objects": [
+        {"id": "my_bed", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.5, "y": 0.78, "scale": 1.15}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sitting_on_bed",
+          "expression": "neutral",
+          "interact_with": "my_bed",
+          "interaction": "sit_on_bed",
+          "hand_lod": "mitten"
+        }
+      ]
+    }
+  ]
+}
+

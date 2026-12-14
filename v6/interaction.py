@@ -111,13 +111,16 @@ def resolve_character_interaction(
         out["layer"] = "characters"
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
 
-    elif interaction == "lie_on_bed":
+    elif interaction in ("lie_on_bed", "sleep_on_bed"):
         surf_pt = _norm_anchor_to_world(
-            prop_obj.get("surface_anchor") or meta.get("surface_anchor"),
+            prop_obj.get("hip_rest_anchor") or prop_obj.get("mattress_surface") or prop_obj.get("surface_anchor") or meta.get("hip_rest_anchor") or meta.get("surface_anchor"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
+        bed_scale = max(0.75, min(1.35, raw_w / 440.0))
         out["x"] = surf_pt[0]
-        out["y"] = surf_pt[1] + 28.0
+        out["y"] = surf_pt[1] + 6.0 * bed_scale
+        if "scale" not in char_obj or char_obj.get("auto_scale_from_prop", False):
+            out["scale"] = round(bed_scale, 3)
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
 
     elif interaction == "stand_beside_table":

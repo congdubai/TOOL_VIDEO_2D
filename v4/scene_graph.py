@@ -719,7 +719,7 @@ def render_v4_scene_frame(
         oid = str(o.get("id", f"obj_{idx_o}"))
         d_layer = str(o.get("depth_layer", "")).lower()
         d_sort = str(o.get("depth_sorting", scene.get("depth_sorting", "auto"))).lower()
-        d_mode = d_layer if d_layer in ("background", "foreground") else ("manual" if d_sort == "manual" else "auto")
+        d_mode = d_layer if d_layer in ("background", "foreground") else ("manual" if (d_sort == "manual" or o.get("attach") is not None or (int(o.get("z_index", 20)) >= 100 and o.get("part") != "front")) else "auto")
         dy = resolve_object_depth_y(o, tf, out_w, out_h)
         if o.get("part") == "rear":
             dy -= 10.0

@@ -201,15 +201,17 @@ def draw_main_character(
 
     render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
 
-    # 1. Bóng đổ dưới chân (co theo độ cao nhảy)
-    sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
-    ctx.save()
-    ctx.translate(cx, ground_y + 4 * s)
-    ctx.scale(105 * s * sh_scale, 12 * s * sh_scale)
-    ctx.arc(0, 0, 1.0, 0, 6.2832)
-    ctx.restore()
-    ctx.set_source_rgba(0.6, 0.6, 0.6, 0.28 * sh_scale)
-    ctx.fill()
+    # 1. Bóng đổ dưới chân (bỏ qua khi đang nằm trên giường để tránh bóng loang trên gối/đệm)
+    from v5.skeleton import _BED_LYING_POSES
+    if pose not in _BED_LYING_POSES:
+        sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
+        ctx.save()
+        ctx.translate(cx, ground_y + 4 * s)
+        ctx.scale(105 * s * sh_scale, 12 * s * sh_scale)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.6, 0.6, 0.6, 0.28 * sh_scale)
+        ctx.fill()
 
     # 2. Chân stickman đen đặc trưng của HERO + Giày thể thao đen đế trắng
     outline_w = 3.6 * s
@@ -277,6 +279,7 @@ def draw_main_character(
 
     def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
+        scroll_micro = (math.sin(t * 4.5) * 5.0) if (side_sign > 0 and pose in ("lying_with_phone", "lying_with_phone_two_hands") and not is_static) else 0.0
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
         draw_vector_hand_v2(
             ctx,
@@ -286,7 +289,7 @@ def draw_main_character(
             gesture or "relaxed_hand",
             side_sign=side_sign,
             view=hand_view,
-            wrist_rotation_deg=wrist_deg * 0.35,
+            wrist_rotation_deg=wrist_deg * 0.35 + scroll_micro,
             hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,

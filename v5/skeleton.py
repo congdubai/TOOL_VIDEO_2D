@@ -51,17 +51,26 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "looking_around": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "looking_up": {"torso": -3.0, "head": -14.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "looking_down": {"torso": 6.0, "head": 16.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "sleeping": {"torso": -88.0, "head": 8.0, "l_arm": 14.0, "l_elbow": 22.0, "r_arm": 20.0, "r_elbow": 28.0, "l_leg": 2.0, "l_knee": 6.0, "r_leg": 6.0, "r_knee": 10.0},
-    "lying": {"torso": -86.0, "head": 6.0, "l_arm": 16.0, "l_elbow": 18.0, "r_arm": 24.0, "r_elbow": 22.0, "l_leg": 2.0, "l_knee": 4.0, "r_leg": 5.0, "r_knee": 8.0},
-    "sleeping_on_side": {"torso": -88.0, "head": 10.0, "l_arm": 28.0, "l_elbow": 65.0, "r_arm": 32.0, "r_elbow": 55.0, "l_leg": 12.0, "l_knee": -28.0, "r_leg": 18.0, "r_knee": -32.0},
-    "sleeping_on_back": {"torso": -89.0, "head": 4.0, "l_arm": 10.0, "l_elbow": 12.0, "r_arm": 14.0, "r_elbow": 12.0, "l_leg": 0.0, "l_knee": 2.0, "r_leg": 2.0, "r_knee": 2.0},
-    "lying_with_phone": {"torso": -82.0, "head": 14.0, "l_arm": 18.0, "l_elbow": 22.0, "r_arm": 68.0, "r_elbow": 82.0, "l_leg": 4.0, "l_knee": 8.0, "r_leg": 8.0, "r_knee": 14.0},
-    "resting_on_bed": {"torso": -74.0, "head": 12.0, "l_arm": 16.0, "l_elbow": 25.0, "r_arm": 26.0, "r_elbow": 35.0, "l_leg": 8.0, "l_knee": -12.0, "r_leg": 12.0, "r_knee": -16.0},
+    "sleeping": {"torso": -88.0, "head": 6.0, "l_arm": 162.0, "l_elbow": 12.0, "r_arm": 165.0, "r_elbow": 14.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -8.0},
+    "lying": {"torso": -86.0, "head": 6.0, "l_arm": 160.0, "l_elbow": 14.0, "r_arm": 164.0, "r_elbow": 14.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 84.0, "r_knee": -8.0},
+    "sleeping_on_back": {"torso": -89.0, "head": 4.0, "l_arm": 162.0, "l_elbow": 10.0, "r_arm": 165.0, "r_elbow": 12.0, "l_leg": 89.0, "l_knee": 0.0, "r_leg": 88.0, "r_knee": -2.0},
+    "sleeping_on_side": {"torso": -86.0, "head": 10.0, "l_arm": 132.0, "l_elbow": 42.0, "r_arm": 138.0, "r_elbow": 38.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
+    "lying_on_back": {"torso": -86.0, "head": 6.0, "l_arm": 160.0, "l_elbow": 12.0, "r_arm": 164.0, "r_elbow": 12.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "lying_on_side": {"torso": -84.0, "head": 10.0, "l_arm": 135.0, "l_elbow": 40.0, "r_arm": 142.0, "r_elbow": 36.0, "l_leg": 76.0, "l_knee": -24.0, "r_leg": 70.0, "r_knee": -28.0},
+    "lying_with_phone": {"torso": -76.0, "head": 16.0, "l_arm": 156.0, "l_elbow": 14.0, "r_arm": 142.0, "r_elbow": 108.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
+    "lying_with_phone_two_hands": {"torso": -74.0, "head": 18.0, "l_arm": 136.0, "l_elbow": 106.0, "r_arm": 142.0, "r_elbow": 108.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
+    "resting_on_bed": {"torso": -68.0, "head": 14.0, "l_arm": 16.0, "l_elbow": 22.0, "r_arm": 24.0, "r_elbow": 30.0, "l_leg": 82.0, "l_knee": -14.0, "r_leg": 78.0, "r_knee": -18.0},
     "sitting_on_bed": {"torso": -6.0, "head": 4.0, "l_arm": -14.0, "l_elbow": 22.0, "r_arm": 14.0, "r_elbow": 22.0, "l_leg": 72.0, "l_knee": -72.0, "r_leg": 68.0, "r_knee": -68.0, "sit": True},
-    "waking_up": {"torso": -42.0, "head": 10.0, "l_arm": -25.0, "l_elbow": 48.0, "r_arm": 35.0, "r_elbow": 72.0, "l_leg": 28.0, "l_knee": -32.0, "r_leg": 32.0, "r_knee": -36.0},
-    "stretching_in_bed": {"torso": -58.0, "head": -8.0, "l_arm": 115.0, "l_elbow": 18.0, "r_arm": 122.0, "r_elbow": 18.0, "l_leg": 10.0, "l_knee": 0.0, "r_leg": 14.0, "r_knee": 0.0},
+    "waking_up": {"torso": -42.0, "head": 10.0, "l_arm": -22.0, "l_elbow": 44.0, "r_arm": 32.0, "r_elbow": 64.0, "l_leg": 82.0, "l_knee": -18.0, "r_leg": 76.0, "r_knee": -24.0},
+    "stretching_in_bed": {"torso": -58.0, "head": -8.0, "l_arm": 122.0, "l_elbow": 16.0, "r_arm": 128.0, "r_elbow": 16.0, "l_leg": 86.0, "l_knee": -4.0, "r_leg": 82.0, "r_knee": -6.0},
+    "getting_out_of_bed": {"torso": -12.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 38.0, "l_knee": -42.0, "r_leg": 18.0, "r_knee": -18.0},
 }
 POSE_PRESETS = _CANONICAL_POSES
+_BED_LYING_POSES: frozenset[str] = frozenset({
+    "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
+    "lying_on_back", "lying_on_side", "lying_with_phone",
+    "lying_with_phone_two_hands", "resting_on_bed", "waking_up", "stretching_in_bed",
+})
 
 _JOINT_LIMITS: dict[str, tuple[float, float]] = {
     "torso": (-90.0, 90.0),
@@ -404,8 +413,9 @@ def solve_skeleton(
     r_foot_off = _bone_down(r_knee_off, dims.shin_len, ang["r_leg"] + ang["r_knee"])
 
     max_leg_drop = max(l_foot_off[1], r_foot_off[1]) + dims.shoe_sole_offset
-    if pose in ("sleeping", "lying", "sleeping_on_side", "sleeping_on_back", "lying_with_phone", "resting_on_bed", "waking_up", "stretching_in_bed"):
-        hip_y = ground_y - max(22.0 * scale, max_leg_drop)
+    if pose in _BED_LYING_POSES:
+        # Đặt hông nằm trực tiếp trên mặt đệm (ground_y), không dùng max_leg_drop của tư thế đứng
+        hip_y = ground_y - 14.0 * scale + vert_off * 0.35
     else:
         hip_y = ground_y - max_leg_drop + vert_off
     hip_origin = (cx, hip_y)
