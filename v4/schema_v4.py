@@ -249,6 +249,23 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     run_v8_validation(data, rep, ValidationIssue)
     from v8.visual_validator import run_v82_visual_validation
     run_v82_visual_validation(data, rep, ValidationIssue)
+
+    raw_sub = {**(data.get("subtitle_style") or {}), **(data.get("subtitle_settings") or {})}
+    if bool(raw_sub.get("enabled", False)) and bool(raw_sub.get("burn_in", True)):
+        import subtitles as _sub_mod
+        has_cues = bool(_sub_mod.load_subtitle_cues(data))
+        has_scene_txt = any(
+            isinstance(sc, dict) and (str(sc.get("subtitle") or "").strip() or str(sc.get("narration") or "").strip())
+            for sc in scenes
+        )
+        if not has_cues and not has_scene_txt:
+            rep.warnings.append(
+                ValidationIssue(
+                    "warning", None, None, "subtitle.empty_data", "$.subtitle_settings",
+                    raw_sub, "Phụ đề đang bật nhưng chưa có dữ liệu subtitles/SRT/timeline_data — video xuất ra sẽ không có phụ đề.",
+                    "Import SRT/timeline.json hoặc thêm trường subtitles / scene.subtitle."
+                )
+            )
     return rep
 
 

@@ -1223,6 +1223,15 @@ def api_v8_export_ass(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "count": len(chunks), "ass": out_p.read_text(encoding="utf-8-sig")}
 
 
+@app.post("/api/v8/review-pack")
+def api_v8_export_review_pack(payload: dict[str, Any]) -> dict[str, Any]:
+    from v4.runner import export_ai_review_pack
+
+    doc = payload.get("timeline") or payload
+    zp = export_ai_review_pack(doc, render_report=payload.get("render_report"), render_log=str(payload.get("render_log", "")))
+    return {"ok": True, "path": str(zp), "url": f"/output/{zp.name}?t={int(time.time() * 1000)}"}
+
+
 @app.get("/api/v6/library")
 def api_v6_library() -> dict[str, Any]:
     from v6.asset_library import list_v6_library

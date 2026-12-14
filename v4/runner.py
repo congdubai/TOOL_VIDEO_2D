@@ -219,3 +219,80 @@ def run_v4_pipeline(
     print(f"[HOÀN TẤT] Đã xuất video ({'có âm thanh' if eff_audio else 'không âm thanh'}): {out_file}")
     return 0, report
 
+
+def export_ai_review_pack(
+    v4_doc: dict[str, Any],
+    *,
+    out_zip_path: Path | None = None,
+    render_report: dict[str, Any] | None = None,
+    render_log: str = "",
+) -> Path:
+    """Xuất gói kiểm tra AI Review Pack (ZIP) sau khi render: contact_sheet, frames/, project.json, timeline/srt/words, report."""
+    import tempfile
+    import zipfile
+    import subtitles as _sub_lib
+
+    title = str(v4_doc.get("title", "video_v4")).strip() or "video_v4"
+    safe_title = "".join(c if c.isalnum() or c in "-_" else "_" for c in title)[:48]
+    zip_path = out_zip_path or (config.OUTPUT_DIR / f"ai_review_pack_{safe_title}.zip")
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+
+    res_str = str(v4_doc.get("resolution", config.DEFAULT_RESOLUTION))
+    out_w, out_h = (int(x) for x in res_str.lower().split("x"))
+    preview_w, preview_h = min(960, out_w), min(540, out_h)
+    scenes = v4_doc.get("scenes", [])
+    bg_map = _build_v4_backgrounds(v4_doc, preview_w, preview_h, regen=False)
+    clean_doc = {**v4_doc, "debug_perf_overlay": False, "debug_depth_overlay": False}
+    rep = validate_v4_document(v4_doc)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp = Path(tmp_dir)
+        frames_dir = tmp / "frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        rng = np.random.default_rng(int(v4_doc.get("seed", config.DEFAULT_SEED)))
+
+        for s_idx, sc in enumerate(scenes):
+            sid = str(sc.get("id", f"s{s_idx + 1:02d}"))
+            s0 = float(sc.get("start", 0.0))
+            s1 = float(sc.get("end", s0 + 1.0))
+            dur = max(0.05, s1 - s0)
+            for tag_n, u_val in (("start", 0.02), ("mid", 0.50), ("end", 0.96)):
+                lt = dur * u_val
+                fr = render_v4_scene_frame(clean_doc, sc, bg_map.get(s_idx), preview_w, preview_h, lt, s0 + lt, u_val, rng)
+                Image.fromarray(fr).save(frames_dir / f"{s_idx + 1:02d}_{sid}_{tag_n}.png")
+
+        cs_path = render_v4_storyboard(v4_doc, out_path=tmp / "contact_sheet.jpg")
+        (tmp / "project.json").write_text(json.dumps(v4_doc, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
+        if tl_data is not None:
+            (tmp / "timeline.json").write_text(json.dumps(tl_data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        cues = _sub_lib.load_subtitle_cues(v4_doc)
+        if cues:
+            _sub_lib.export_srt_from_cues(cues, tmp / "subtitles.srt")
+            if any(isinstance(c, dict) and c.get("words") for c in cues):
+                (tmp / "words.json").write_text(json.dumps(cues, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        rep_payload = {
+            "title": title,
+            "resolution": res_str,
+            "fps": int(v4_doc.get("fps", config.DEFAULT_FPS)),
+            "scene_count": len(scenes),
+            "validator": {
+                "ok": rep.ok,
+                "errors": [e.format_line() for e in rep.errors],
+                "warnings": [w.format_line() for w in rep.warnings],
+            },
+            **(render_report or {}),
+        }
+        (tmp / "render_report.json").write_text(json.dumps(rep_payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        (tmp / "render_log.txt").write_text(render_log or f"AI Review Pack generated for {title} ({len(scenes)} scenes).\n", encoding="utf-8")
+
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for item in sorted(tmp.rglob("*")):
+                if item.is_file():
+                    zf.write(item, arcname=item.relative_to(tmp).as_posix())
+    return zip_path
+
+

@@ -38,6 +38,30 @@ def is_gpu_available() -> bool:
     return _GPU_CHECKED
 
 
+def trim_vram_caches(min_free_mb: int = 1024, force: bool = False) -> dict[str, Any]:
+    """Kiểm tra VRAM trống và giải phóng bớt cache GPU khi áp lực bộ nhớ cao (gọi khi đổi cảnh)."""
+    if not is_gpu_available():
+        return {"gpu": False, "trimmed": False}
+    try:
+        import torch
+        free_b, total_b = torch.cuda.mem_get_info()
+        free_mb = free_b / (1024.0 * 1024.0)
+        total_mb = total_b / (1024.0 * 1024.0)
+        if force or free_mb < float(min_free_mb):
+            _OBJ_GPU_PATCH_CACHE.clear()
+            _LIGHT_TENSOR_GPU_CACHE.clear()
+            _SUBTITLE_GPU_CACHE.clear()
+            if free_mb < float(min_free_mb) * 0.6:
+                from v5.perf_cache import COMPILED_SCENE_CACHE
+                COMPILED_SCENE_CACHE.clear()
+                torch.cuda.empty_cache()
+            print(f"[VRAM] Áp lực VRAM thấp ({free_mb:.0f}/{total_mb:.0f} MB trống) -> đã dọn GPU cache.")
+            return {"gpu": True, "trimmed": True, "free_mb": round(free_mb, 1), "total_mb": round(total_mb, 1)}
+        return {"gpu": True, "trimmed": False, "free_mb": round(free_mb, 1), "total_mb": round(total_mb, 1)}
+    except Exception:
+        return {"gpu": False, "trimmed": False}
+
+
 def _pil_to_gpu_rgba(img: Image.Image) -> Any:
     import torch
 

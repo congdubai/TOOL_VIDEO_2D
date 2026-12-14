@@ -129,6 +129,55 @@ class TestV83ProductionReady(unittest.TestCase):
         tracemalloc.stop()
         self.assertLess(peak_mb / (1024 * 1024), 120.0)
 
+    def test_23_to_26_v831_blanket_facing_sub_warn_vram_and_review_pack(self) -> None:
+        import zipfile
+        from v4.runner import export_ai_review_pack
+        from v4.schema_v4 import validate_v4_document
+        from v5.perf_cache import COMPILED_SCENE_CACHE
+        from v6.vector_props import render_vector_prop
+
+        # 1. Blanket coverage levels (cover_legs, cover_waist, cover_chest, no_blanket)
+        for cov in ("cover_legs", "cover_waist", "cover_chest", "no_blanket"):
+            im = render_vector_prop("vector_bed", 460, 260, part="front", blanket_coverage=cov)
+            alpha_sum = int(np.asarray(im)[:, :, 3].sum())
+            if cov == "no_blanket":
+                self.assertEqual(alpha_sum, 0)
+            else:
+                self.assertGreater(alpha_sum, 0)
+
+        # 2. Dual-facing lying_with_phone renders cleanly in both directions
+        demo = json.loads((ROOT / "demos" / "v82_1_lying_with_phone_demo.json").read_text(encoding="utf-8"))
+        for fdir in ("left", "right"):
+            sc = json.loads(json.dumps(demo["scenes"][1]))
+            sc["characters"][0]["facing"] = fdir
+            fr = render_v4_scene_frame(demo, sc, None, 640, 360, 0.5, 3.5, 0.2, np.random.default_rng(1))
+            self.assertEqual(fr.shape, (360, 640, 3))
+
+        # 3. Missing subtitle warning when enabled=True but no subtitle data
+        warn_doc = {
+            "schema_version": "8.3",
+            "title": "EmptySubWarn",
+            "subtitle_settings": {"enabled": True, "burn_in": True},
+            "scenes": [{"id": "s1", "start": 0.0, "end": 2.0, "characters": []}],
+        }
+        rep = validate_v4_document(warn_doc)
+        self.assertTrue(any(w.field == "subtitle.empty_data" for w in rep.warnings))
+
+        # 4. Smart VRAM budget (COMPILED_SCENE_CACHE max_items <= 8)
+        self.assertLessEqual(COMPILED_SCENE_CACHE.max_items, 8)
+
+        # 5. AI Review Pack ZIP export
+        with tempfile.TemporaryDirectory() as td:
+            zp = export_ai_review_pack(demo, out_zip_path=Path(td) / "review_pack.zip", render_report={"avg_fps": 30.0})
+            self.assertTrue(zp.exists())
+            with zipfile.ZipFile(zp, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("contact_sheet.jpg", names)
+                self.assertIn("project.json", names)
+                self.assertIn("render_report.json", names)
+                self.assertIn("render_log.txt", names)
+                self.assertTrue(any(n.startswith("frames/") and n.endswith(".png") for n in names))
+
 
 if __name__ == "__main__":
     unittest.main()

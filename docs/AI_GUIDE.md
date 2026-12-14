@@ -361,3 +361,10 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
   }
   ```
 - API: `GET /api/v8/subtitles/presets`, `POST /api/v8/subtitles/word-timestamps` (dùng word timestamps sẵn có hoặc `faster-whisper-base` cached local; nếu chỉ có timestamp cấp câu sẽ báo cảnh báo rõ ràng), `POST /api/v8/subtitles/export-ass` (xuất `.ass` chứa `\k` karaoke). Demo: `demos/v83_karaoke_subtitle_demo.json`.
+- Khi `subtitle_settings.enabled = true` nhưng không có `subtitles`, `srt_path`, `timeline_data` hoặc `scene.subtitle`, `validate_v4_document` phát cảnh báo `subtitle.empty_data` để tránh âm thầm xuất video không phụ đề.
+
+### 11.5. V8.3.1 Blanket Coverage, Smart VRAM, AI Review Pack & Quy tắc đạo diễn
+- **Mức độ phủ chăn (`vector_bed.blanket_coverage`)**: hỗ trợ `"cover_legs"`, `"cover_waist"` (mặc định), `"cover_chest"`, `"no_blanket"`. Hỗ trợ nằm quay đầu hai hướng (`facing: "left"` | `"right"`). Khi cảnh có nhân vật nằm/ngủ (`lie_on_bed` / `sleep_on_bed`), `vector_bed__front` tự động đặt `depth_sorting: "manual"`, `z_index: 105`.
+- **Smart VRAM Management**: `COMPILED_SCENE_CACHE` giới hạn `max_items=6` và tự giải phóng `static_under_gpu`/`static_over_gpu` khi evict; `gpu_compositor.trim_vram_caches(min_free_mb=1024)` tự kiểm tra khi chuyển cảnh để giữ ổn định trên RTX 3050 8GB và RTX 4050 6GB.
+- **AI Review Pack**: `export_ai_review_pack()` / `POST /api/v8/review-pack` xuất file ZIP gồm `contact_sheet.jpg`, `frames/` (đầu/giữa/cuối mỗi cảnh), `project.json`, `timeline.json`, `subtitles.srt`, `words.json`, `render_report.json`, `render_log.txt`.
+- **Character Action First & Đa dạng bố cục (tránh lặp đoạn 00:46–01:15)**: ưu tiên cho HERO thực hiện hành động (đọc sách, tập thể dục, làm việc tại bàn, cầm điện thoại, mệt mỏi/trì hoãn) thay vì chỉ hiển thị icon tĩnh; luân phiên bối cảnh (phòng ngủ, phòng làm việc, phòng khách, đường phố, công viên), góc máy (toàn/trung/cận), visual metaphor, infographic và comparison.

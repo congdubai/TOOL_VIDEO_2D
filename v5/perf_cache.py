@@ -30,7 +30,11 @@ class BoundedLRUCache:
             self._store.move_to_end(key)
         self._store[key] = value
         while len(self._store) > self.max_items:
-            self._store.popitem(last=False)
+            _, evicted = self._store.popitem(last=False)
+            if hasattr(evicted, "static_under_gpu"):
+                evicted.static_under_gpu = None
+            if hasattr(evicted, "static_over_gpu"):
+                evicted.static_over_gpu = None
 
     def clear(self) -> None:
         self._store.clear()
@@ -47,7 +51,7 @@ class BoundedLRUCache:
 CHARACTER_FRAME_CACHE = BoundedLRUCache(max_items=160)
 SUBTITLE_OVERLAY_CACHE = BoundedLRUCache(max_items=64)
 OBJECT_PATCH_CACHE = BoundedLRUCache(max_items=128)
-COMPILED_SCENE_CACHE = BoundedLRUCache(max_items=24)
+COMPILED_SCENE_CACHE = BoundedLRUCache(max_items=6)
 
 
 def stable_hash(obj: Any) -> str:

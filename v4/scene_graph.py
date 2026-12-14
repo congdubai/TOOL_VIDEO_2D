@@ -435,6 +435,7 @@ def compile_v4_scene(
     under_gpu = None
     over_gpu = None
     if gpu_compositor.is_gpu_available():
+        gpu_compositor.trim_vram_caches(min_free_mb=1024)
         under_gpu = gpu_compositor.upload_rgb_to_gpu(static_under)
         if static_over is not None:
             over_gpu = gpu_compositor.upload_rgba_to_gpu(static_over)
