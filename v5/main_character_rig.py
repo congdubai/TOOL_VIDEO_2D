@@ -126,6 +126,8 @@ def draw_main_character(
     ik_targets: dict[str, tuple[float, float]] | None = None,
     l_hand_gesture: str | None = None,
     r_hand_gesture: str | None = None,
+    limb_visibility: dict[str, Any] | None = None,
+    hand_lod: str = "auto",
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ Main Character vector rig đầy đủ khớp nối FK, trả về (PIL.Image RGBA, local_anchors)."""
     del speaking
@@ -249,10 +251,15 @@ def draw_main_character(
         ctx.restore()
         return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
+    lv = limb_visibility or {}
+    def _vis(key: str) -> bool:
+        val = lv.get(key, True)
+        return val is not False and str(val).lower() != "hidden"
+
     l_shoe_dir = -1.0 if render_facing == "front" else 1.0
     r_shoe_dir = 1.0
-    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir)
-    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir)
+    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir) if _vis("left_leg") else skel.l_foot
+    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir) if _vis("right_leg") else skel.r_foot
 
     arm_w = 11.2 * s
 
@@ -280,6 +287,7 @@ def draw_main_character(
             side_sign=side_sign,
             view=hand_view,
             wrist_rotation_deg=wrist_deg * 0.35,
+            hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,
         )
@@ -299,11 +307,15 @@ def draw_main_character(
         outline_w=4.2,
     )
 
-    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
-    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
-    _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
+    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (hỗ trợ ẩn từng bộ phận qua limb_visibility)
+    if _vis("left_arm"):
+        _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    if _vis("right_arm"):
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    if _vis("left_hand") and _vis("left_arm"):
+        _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
+    if _vis("right_hand") and _vis("right_arm"):
+        _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
     head_cx, head_cy = skel.head_center

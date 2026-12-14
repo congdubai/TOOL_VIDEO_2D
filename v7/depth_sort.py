@@ -77,12 +77,21 @@ def sort_depth_entities(
             return 2
         if ent.z_index < 0 and ent.depth_mode == "manual":
             return 0
+        # Các thẻ/nền 2D có z_index < 10 luôn vẽ ở lớp nền dưới icon/nhân vật
+        if ent.kind == "object" and ent.z_index < 10:
+            return 0
         return 1
 
     # Sắp xếp ban đầu theo bucket -> depth_y -> z_index -> stable_order
+    # Với các object manual không phải prop tương tác, ưu tiên z_index trước depth_y
     ordered = sorted(
         entities,
-        key=lambda e: (_bucket(e), round(e.depth_y, 2), e.z_index, e.stable_order),
+        key=lambda e: (
+            _bucket(e),
+            e.z_index if e.depth_mode == "manual" else round(e.depth_y, 2),
+            round(e.depth_y, 2) if e.depth_mode == "manual" else e.z_index,
+            e.stable_order,
+        ),
     )
 
     # Anti-flickering: nếu hai entity cạnh nhau có |depth_y_a - depth_y_b| <= hysteresis_px

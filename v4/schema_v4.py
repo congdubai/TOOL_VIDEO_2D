@@ -247,6 +247,8 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     run_smart_validation(data, rep, ValidationIssue)
     from v8.validator import run_v8_validation
     run_v8_validation(data, rep, ValidationIssue)
+    from v8.visual_validator import run_v82_visual_validation
+    run_v82_visual_validation(data, rep, ValidationIssue)
     return rep
 
 

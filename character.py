@@ -713,6 +713,8 @@ def draw_character(
     ik_targets: dict[str, tuple[float, float]] | None = None,
     l_hand_gesture: str | None = None,
     r_hand_gesture: str | None = None,
+    limb_visibility: dict[str, Any] | None = None,
+    hand_lod: str = "auto",
 ) -> Image.Image:
     """Vẽ nhân vật V3/V5: HERO ('main_character'), Dynamic Code-Defined ('design'), và NPC ('npc_*')."""
     del mode, allow_draft_placeholder
@@ -746,6 +748,7 @@ def draw_character(
                 stable_hash(hold), stable_hash(joint_overrides),
                 stable_hash(npc_config), stable_hash(design),
                 l_hand_gesture, r_hand_gesture,
+                stable_hash(limb_visibility), hand_lod,
             )
             cached = CHARACTER_FRAME_CACHE.get(cache_key)
             if cached is not None:
@@ -785,6 +788,8 @@ def draw_character(
             ik_targets=ik_targets,
             l_hand_gesture=l_hand_gesture,
             r_hand_gesture=r_hand_gesture,
+            limb_visibility=limb_visibility,
+            hand_lod=hand_lod,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
@@ -816,6 +821,8 @@ def draw_character(
             ik_targets=ik_targets,
             l_hand_gesture=l_hand_gesture,
             r_hand_gesture=r_hand_gesture,
+            limb_visibility=limb_visibility,
+            hand_lod=hand_lod,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors
@@ -849,6 +856,8 @@ def draw_character(
             ik_targets=ik_targets,
             l_hand_gesture=l_hand_gesture,
             r_hand_gesture=r_hand_gesture,
+            limb_visibility=limb_visibility,
+            hand_lod=hand_lod,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

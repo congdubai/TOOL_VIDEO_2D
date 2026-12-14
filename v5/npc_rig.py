@@ -403,6 +403,8 @@ def draw_npc_character(
     ik_targets: dict[str, tuple[float, float]] | None = None,
     l_hand_gesture: str | None = None,
     r_hand_gesture: str | None = None,
+    limb_visibility: dict[str, Any] | None = None,
+    hand_lod: str = "auto",
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ NPC phong cách hoạt hình biểu cảm (mắt tròng trắng + mí + bàn tay có ngón)."""
     preset = NPC_PRESETS.get(char_id, {})
@@ -554,15 +556,24 @@ def draw_npc_character(
         outline_w=4.0,
     )
 
-    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
-    _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (hỗ trợ ẩn từng bộ phận qua limb_visibility)
+    lv = limb_visibility or {}
+    def _vis(key: str) -> bool:
+        val = lv.get(key, True)
+        return val is not False and str(val).lower() != "hidden"
+
+    if _vis("left_arm"):
+        _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    if _vis("right_arm"):
+        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
     hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
     from v5.hands import draw_vector_hand_v2
     l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
     r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
-    draw_vector_hand_v2(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.88, l_hand_kind, side_sign=-1.0, view=hand_view, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
-    draw_vector_hand_v2(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.88, r_hand_kind, side_sign=1.0, view=hand_view, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+    if _vis("left_hand") and _vis("left_arm"):
+        draw_vector_hand_v2(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.88, l_hand_kind, side_sign=-1.0, view=hand_view, wrist_rotation_deg=l_wdeg * 0.35, hand_lod=hand_lod, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+    if _vis("right_hand") and _vis("right_arm"):
+        draw_vector_hand_v2(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.88, r_hand_kind, side_sign=1.0, view=hand_view, wrist_rotation_deg=r_wdeg * 0.35, hand_lod=hand_lod, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center

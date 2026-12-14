@@ -161,7 +161,11 @@ class BackgroundConfig(BaseModel):
 
 def _get_valid_poses() -> tuple[str, ...]:
     """Đọc danh sách pose hợp lệ trực tiếp từ poses.json + các pose di chuyển."""
-    names = {"walking", "running", "jumping"}
+    names = {
+        "walking", "running", "jumping",
+        "sleeping_on_side", "sleeping_on_back", "lying_with_phone",
+        "resting_on_bed", "sitting_on_bed", "waking_up", "stretching_in_bed",
+    }
     if config.POSES_FILE.exists():
         raw = json.loads(config.POSES_FILE.read_text(encoding="utf-8"))
         for k in raw:

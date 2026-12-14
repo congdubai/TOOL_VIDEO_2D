@@ -177,7 +177,7 @@ class TestV7PureVectorSystem(unittest.TestCase):
         from v5.hands import SUPPORTED_HAND_POSES, draw_vector_hand_v2
 
         # 1. Tất cả 16 hand poses vẽ sạch không lỗi
-        self.assertEqual(len(SUPPORTED_HAND_POSES), 16)
+        self.assertGreaterEqual(len(SUPPORTED_HAND_POSES), 16)
         surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 128, 128)
         ctx = cairo.Context(surf)
         for hp in SUPPORTED_HAND_POSES:

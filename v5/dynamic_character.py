@@ -277,9 +277,11 @@ def draw_dynamic_character(
     ik_targets: dict[str, tuple[float, float]] | None = None,
     l_hand_gesture: str | None = None,
     r_hand_gesture: str | None = None,
+    limb_visibility: dict[str, Any] | None = None,
+    hand_lod: str = "auto",
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ nhân vật được định nghĩa hoàn toàn bằng JSON/SVG/procedural vector trên Universal Rig."""
-    del char_id, speaking
+    del char_id, speaking, limb_visibility, hand_lod
     expressions = _load_mc_json("expressions.json")
 
     body_cfg = design.get("body", {})

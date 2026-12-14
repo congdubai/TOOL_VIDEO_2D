@@ -1103,6 +1103,51 @@ def api_v8_fx_preview(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@app.post("/api/v8/storyboard/thumbnails")
+def api_v8_storyboard_thumbnails(payload: dict[str, Any]) -> dict[str, Any]:
+    """Render fast 320x180 storyboard thumbnails per scene + attach V8.2 Visual Validator issues."""
+    import base64
+    import io
+    import numpy as np
+    from PIL import Image
+    from v4.scene_graph import render_v4_scene_frame
+
+    doc = payload.get("timeline") or payload
+    scenes = doc.get("scenes", []) if isinstance(doc, dict) else []
+    rep = validate_v4_document(doc) if isinstance(doc, dict) else None
+    w = int(payload.get("width", 320))
+    h = int(payload.get("height", 180))
+    frame_pos = str(payload.get("frame", "mid")).lower()
+    rng = np.random.default_rng(42)
+
+    thumbs: list[dict[str, Any]] = []
+    for idx, sc in enumerate(scenes):
+        if not isinstance(sc, dict):
+            continue
+        sid = str(sc.get("id", f"scene_{idx + 1}"))
+        s_start = float(sc.get("start", 0.0))
+        s_end = float(sc.get("end", s_start + 1.0))
+        dur = max(0.05, s_end - s_start)
+        u = 0.05 if frame_pos == "start" else (0.95 if frame_pos == "end" else 0.5)
+        lt = u * dur
+        fr = render_v4_scene_frame(doc, sc, None, w, h, lt, s_start + lt, u, rng)
+        buf = io.BytesIO()
+        Image.fromarray(fr, mode="RGB").save(buf, format="PNG")
+        sc_warnings = [w_it.reason for w_it in (rep.warnings if rep else []) if w_it.scene_id == sid]
+        sc_errors = [e_it.reason for e_it in (rep.errors if rep else []) if e_it.scene_id == sid]
+        thumbs.append({
+            "index": idx,
+            "scene_id": sid,
+            "start": s_start,
+            "end": s_end,
+            "duration": round(dur, 2),
+            "image_base64": base64.b64encode(buf.getvalue()).decode("ascii"),
+            "errors": sc_errors,
+            "warnings": sc_warnings,
+        })
+    return {"ok": True, "count": len(thumbs), "thumbnails": thumbs}
+
+
 @app.get("/api/v6/library")
 def api_v6_library() -> dict[str, Any]:
     from v6.asset_library import list_v6_library

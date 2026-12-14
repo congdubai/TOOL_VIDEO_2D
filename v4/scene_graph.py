@@ -331,7 +331,16 @@ def compile_v4_scene(
         d_layer = str(o.get("depth_layer", "")).lower()
         o_ds = str(o.get("depth_sorting", scene_depth_mode)).lower()
         if d_layer not in ("background", "foreground") and o_ds == "auto":
-            if otype in ("vector_prop", "ai_prop", "image_layer", "prop", "svg", "group") or o.get("depth_anchor") is not None or o.get("ground_contact") is not None or o.get("depth_override") is not None:
+            has_depth_meta = (
+                o.get("depth_anchor") is not None
+                or o.get("ground_contact") is not None
+                or o.get("depth_override") is not None
+                or o.get("part") is not None
+            )
+            if otype in ("vector_prop", "ai_prop", "image_layer", "prop") or has_depth_meta:
+                return True
+            # Chỉ depth-sort SVG/group như prop 2.5D khi có nhân vật trong scene và không đặt z_index nền/overlay rõ ràng
+            if otype in ("svg", "group") and scene.get("characters") and "z_index" not in o:
                 return True
         return False
 
@@ -655,6 +664,8 @@ def render_v4_scene_frame(
             ik_targets=ik_local or None,
             l_hand_gesture=str(l_gest) if l_gest else None,
             r_hand_gesture=str(r_gest) if r_gest else None,
+            limb_visibility=ov.get("limb_visibility") or ch.get("limb_visibility"),
+            hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))

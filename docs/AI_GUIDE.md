@@ -277,3 +277,35 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
   - `orbit` camera là giả lập 2.5D trên mặt phẳng 2D bằng parallax + pan/zoom, không phải 3D mesh thật.
   - Chưa có GPU shader riêng cho particle/lighting (xử lý bằng NumPy/Pillow vectorized trên CPU ở độ phân giải tối ưu + GPU fast-path giữ nguyên cho cảnh không dùng V8 FX).
 - **Demo & Kiểm thử**: `demos/v8_science_explainer_60s.json`, `tests/test_v8_cinematic_fx.py`.
+
+---
+
+## 10. V8.2 Visual Quality & Character Animation Upgrade
+
+### 10.1. Hand System V3 (Simple / Mitten / Expressive + LOD + 25 Gestures)
+- 3 mức chi tiết (`hand_lod` trên `characters[]`): `"auto"` (mặc định), `"simple"` (hình hạt đậu cho cảnh xa), `"mitten"` (bàn tay cartoon bo tròn mặc định cho cảnh trung/thả lỏng), `"expressive"` (tối đa 4 ngón tròn mũm mĩm cho cảnh cận hoặc cử chỉ chỉ/cầm).
+- 25 hand gestures (`hand_gesture`, `l_hand_gesture`, `r_hand_gesture`): `relaxed_hand`, `open_hand`, `fist`, `pointing`, `thumbs_up`, `thumbs_down`, `holding`, `gripping`, `waving`, `pinch`, `typing`, `writing`, `touching`, `palm_up`, `palm_down`, `peace`, `mitten`, `hidden_hand`, `resting_hand`, `holding_phone`, `holding_book`, `holding_cup`, `holding_pen`, `supporting_head`, `hand_in_pocket`.
+
+### 10.2. Limb Visibility & Sleeping/Lying Poses
+- Điều khiển ẩn từng bộ phận (`characters[].limb_visibility`):
+  ```json
+  "limb_visibility": { "left_arm": false, "left_leg": false, "right_leg": false }
+  ```
+  Hỗ trợ: `left_arm`, `right_arm`, `left_hand`, `right_hand`, `left_leg`, `right_leg`, `left_foot`, `right_foot`.
+- Các pose nằm/ngủ đã chuẩn hóa góc tay theo `torso` (`l_arm`/`r_arm` hướng dọc thân/chăn, không vươn ngược lên đầu): `sleeping`, `lying`, `sleeping_on_side`, `sleeping_on_back`, `lying_with_phone`, `resting_on_bed`, `sitting_on_bed`, `waking_up`, `stretching_in_bed`.
+
+### 10.3. Depth Sorting cho Card/Icon & Visual Validator
+- Các object SVG/panel nền có `z_index < 10` (hoặc không có metadata 2.5D) được xếp đúng theo `z_index` để icon (`z_index: 20`) luôn hiển thị phía trên thẻ thông tin (`z_index: 1`).
+- `validate_v4_document` bổ sung kiểm tra heuristic V8.2: độ tương phản chữ/nền (`text.contrast`), thẻ trống (`card.empty`), lặp bố cục liên tiếp (`composition.diversity`), quá tải hiệu ứng (`effects.count`).
+- **Storyboard Thumbnails API**: `POST /api/v8/storyboard/thumbnails` xuất thumbnail từng cảnh + cảnh báo validator mà không cần render full MP4.
+
+### 10.4. Quy tắc dành cho AI Director
+1. Không dùng một màu nền xanh đậm cho toàn bộ video; luân phiên 12 bảng màu trong `v8/color_harmony.py` (`warm_interior`, `cool_interior`, `bright_daylight`, `clean_educational`, `dark_dramatic`, `night`, `sunset`, ...).
+2. Luôn đảm bảo độ tương phản chữ/nền rõ ràng (tránh chữ tối như `#203d45` trên nền `#172c43`).
+3. Với cảnh ngủ/nằm dưới chăn, dùng `pose: "sleeping"` hoặc `"lying_with_phone"` kết hợp `limb_visibility` để ẩn chân/tay bị chăn che.
+4. Không lặp lại cùng bố cục 2 nhân vật đứng yên qua nhiều cảnh liên tiếp; ưu tiên hành động đời thường (ngồi làm việc, đọc sách, tập thể dục, cầm điện thoại).
+5. Không để thẻ thông tin trống; luôn đặt icon/nội dung có `z_index > card.z_index`.
+
+### 10.5. Trạng thái hỗ trợ V8.2
+- **Đã hỗ trợ**: Hand System V3 (25 gestures + 3 LODs), `limb_visibility`, 9 pose ngủ/nằm, sửa depth sorting card/icon, 12 Color Harmony presets, Smart Visual Validator heuristics, Storyboard Thumbnails API, bản JSON sửa `demos/Luoi_Nhac_V8_Cinematic_Test_111s_v82_fixed.json`.
+- **Hỗ trợ một phần**: Kiểm tra va chạm/thẩm mỹ trong Visual Validator là heuristic; `dynamic_character.py` nhận tham số `limb_visibility`/`hand_lod` nhưng ưu tiên dùng rig chuẩn `main_character` & `npc_*` cho biểu cảm tay chi tiết.
