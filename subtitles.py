@@ -226,11 +226,18 @@ def load_subtitle_cues(doc: dict[str, Any], base_dir: Path | None = None) -> lis
     """Nạp danh sách cue phụ đề theo thứ tự ưu tiên: inline subtitles -> subtitle_file -> audio_timeline."""
     root = base_dir or config.BASE_DIR
     if isinstance(doc.get("subtitles"), list) and doc["subtitles"]:
-        return [
-            {"start": float(c["start"]), "end": float(c["end"]), "text": str(c["text"]).strip()}
-            for c in doc["subtitles"]
-            if isinstance(c, dict) and c.get("text")
-        ]
+        out_cues: list[dict[str, Any]] = []
+        for c in doc["subtitles"]:
+            if isinstance(c, dict) and c.get("text"):
+                item: dict[str, Any] = {"start": float(c["start"]), "end": float(c["end"]), "text": str(c["text"]).strip()}
+                if isinstance(c.get("words"), list) and c["words"]:
+                    item["words"] = [
+                        {"text": str(w.get("text", w.get("word", ""))).strip(), "start": float(w["start"]), "end": float(w["end"])}
+                        for w in c["words"]
+                        if isinstance(w, dict) and str(w.get("text", w.get("word", ""))).strip()
+                    ]
+                out_cues.append(item)
+        return out_cues
 
     sub_file = doc.get("subtitle_file")
     if sub_file:
@@ -261,14 +268,28 @@ def load_subtitle_cues(doc: dict[str, Any], base_dir: Path | None = None) -> lis
     tl_inline = doc.get("timeline_data") or doc.get("_timeline_data")
     if isinstance(tl_inline, dict):
         items = tl_inline.get("segments") or tl_inline.get("sentences") or []
-        cues = [
-            {"start": float(it["start"]), "end": float(it["end"]), "text": str(it["text"]).strip()}
-            for it in items
-            if isinstance(it, dict) and it.get("type", "speech") == "speech" and str(it.get("text") or "").strip()
-        ]
+        cues = []
+        for it in items:
+            if isinstance(it, dict) and it.get("type", "speech") == "speech" and str(it.get("text") or "").strip():
+                item: dict[str, Any] = {"start": float(it["start"]), "end": float(it["end"]), "text": str(it["text"]).strip()}
+                if isinstance(it.get("words"), list) and it["words"]:
+                    item["words"] = [
+                        {"text": str(w.get("text", w.get("word", ""))).strip(), "start": float(w["start"]), "end": float(w["end"])}
+                        for w in it["words"]
+                        if isinstance(w, dict) and str(w.get("text", w.get("word", ""))).strip()
+                    ]
+                cues.append(item)
         if cues:
             return cues
     return []
+
+
+def get_subtitle_cue_at_time(cues: list[dict[str, Any]], global_t: float) -> dict[str, Any] | None:
+    """Lấy toàn bộ cue (kèm words[] nếu có) khớp timestamp global_t."""
+    for c in cues:
+        if float(c["start"]) <= global_t <= float(c["end"]):
+            return c
+    return None
 
 
 def get_subtitle_at_time(cues: list[dict[str, Any]], global_t: float) -> str | None:

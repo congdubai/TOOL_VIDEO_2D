@@ -306,6 +306,73 @@ export default function App() {
     }
   }
 
+  const handleGenerateWordTimestamps = async () => {
+    try {
+      const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 7)
+      const data = await apiJson('/api/v8/subtitles/word-timestamps', {
+        method: 'POST',
+        body: JSON.stringify({ timeline, max_words_per_chunk: maxWords, allow_estimated_fallback: true }),
+      })
+      updateTimeline({
+        ...timeline,
+        subtitles: data.subtitles,
+        subtitle_settings: {
+          preset: 'green_karaoke',
+          karaoke_mode: true,
+          font_size: 52,
+          normal_color: '#FFFFFF',
+          active_color: '#A8F536',
+          outline_color: '#111111',
+          outline_width: 4,
+          bg_opacity: 0.0,
+          bottom_margin: 75,
+          max_words_per_chunk: maxWords,
+          highlight_mode: 'active_word_only',
+          ...(timeline.subtitle_settings || {}),
+          enabled: true,
+          burn_in: true,
+        },
+      })
+      if (data.estimated) {
+        notify('warning', 'Đã tạo Word Timestamps (Ước lượng)', data.warnings?.[0] || `${data.subtitles?.length || 0} cụm`)
+      } else {
+        notify('success', 'Tạo Word Timestamps thành công', `Nguồn: ${data.source} (${data.subtitles?.length || 0} cụm)`)
+      }
+    } catch (err) {
+      notify('error', 'Tạo Word Timestamps thất bại', err.message)
+    }
+  }
+
+  const handleExportAss = async () => {
+    try {
+      const data = await apiJson('/api/v8/subtitles/export-ass', {
+        method: 'POST',
+        body: JSON.stringify({ timeline }),
+      })
+      const blob = new Blob([data.ass || ''], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${(timeline.title || 'karaoke').replace(/[^\w\-]+/g, '_')}.ass`
+      a.click()
+      URL.revokeObjectURL(url)
+      notify('success', 'Xuất ASS Karaoke thành công', `${data.count} cụm`)
+    } catch (err) {
+      notify('error', 'Xuất ASS thất bại', err.message)
+    }
+  }
+
+  const handleExportWordsJson = () => {
+    const blob = new Blob([JSON.stringify({ subtitles: timeline.subtitles || [] }, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(timeline.title || 'words').replace(/[^\w\-]+/g, '_')}_words.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    notify('success', 'Đã xuất Word Timeline JSON')
+  }
+
   const applyJsonText = () => {
     setError('')
     try {
@@ -631,10 +698,66 @@ export default function App() {
                   Import Timeline
                   <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportAudioTimeline} />
                 </label>
+                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleGenerateWordTimestamps}>
+                  Word Timestamps
+                </button>
                 <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleExportSrt}>
                   Xuất SRT
                 </button>
+                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleExportAss}>
+                  Xuất ASS
+                </button>
+                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleExportWordsJson}>
+                  Words JSON
+                </button>
               </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#a8f536', fontWeight: 600 }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(timeline.subtitle_settings?.karaoke_mode)}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), karaoke_mode: e.target.checked, preset: e.target.checked ? (timeline.subtitle_settings?.preset || 'green_karaoke') : 'classic_white' } })}
+                />
+                Karaoke Mode
+              </label>
+              <select
+                style={{ fontSize: 11, padding: '2px 6px' }}
+                value={timeline.subtitle_settings?.preset || (timeline.subtitle_settings?.karaoke_mode ? 'green_karaoke' : 'classic_white')}
+                onChange={(e) => {
+                  const p = e.target.value
+                  const presets = {
+                    green_karaoke: { preset: 'green_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#A8F536', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
+                    yellow_karaoke: { preset: 'yellow_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#FACC15', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
+                    cyan_karaoke: { preset: 'cyan_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#22D3EE', outline_color: '#111111', outline_width: 4, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
+                    classic_white: { preset: 'classic_white', karaoke_mode: false, font_size: 44, normal_color: '#FFFFFF', active_color: '#FFFFFF', outline_color: '#111111', outline_width: 3, bg_opacity: 0.65, bottom_margin: 55 },
+                    custom: { preset: 'custom' },
+                  }
+                  updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), ...(presets[p] || {}) } })
+                }}
+              >
+                <option value="green_karaoke">Preset: Green Karaoke</option>
+                <option value="yellow_karaoke">Preset: Yellow Karaoke</option>
+                <option value="cyan_karaoke">Preset: Cyan Karaoke</option>
+                <option value="classic_white">Preset: Classic White</option>
+                <option value="custom">Preset: Custom</option>
+              </select>
+              <select
+                style={{ fontSize: 11, padding: '2px 6px' }}
+                value={timeline.subtitle_settings?.highlight_mode || 'active_word_only'}
+                onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), highlight_mode: e.target.value } })}
+              >
+                <option value="active_word_only">Chỉ từ đang đọc</option>
+                <option value="cumulative">Giữ màu các từ đã đọc</option>
+              </select>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#9aa4b8' }}>
+                Từ đang đọc
+                <input
+                  type="color"
+                  value={timeline.subtitle_settings?.active_color || '#A8F536'}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), preset: 'custom', active_color: e.target.value } })}
+                />
+              </label>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, fontSize: 11 }}>
               <div>

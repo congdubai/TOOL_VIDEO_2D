@@ -1170,6 +1170,59 @@ def api_v8_export_srt(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "count": len(cues), "srt": out_p.read_text(encoding="utf-8")}
 
 
+@app.get("/api/v8/subtitles/presets")
+def api_v8_subtitle_presets() -> dict[str, Any]:
+    from v8.karaoke_subtitle import SUBTITLE_PRESETS
+    return {"ok": True, "presets": SUBTITLE_PRESETS}
+
+
+@app.post("/api/v8/subtitles/word-timestamps")
+def api_v8_generate_word_timestamps(payload: dict[str, Any]) -> dict[str, Any]:
+    import subtitles as sub_mod
+    from v8.karaoke_subtitle import chunk_words_into_subtitles, generate_word_timestamps
+
+    doc = payload.get("timeline") or payload
+    cues = sub_mod.load_subtitle_cues(doc)
+    if not cues:
+        for sc in doc.get("scenes", []) if isinstance(doc, dict) else []:
+            if isinstance(sc, dict) and sc.get("subtitle"):
+                cues.append({"start": float(sc.get("start", 0.0)), "end": float(sc.get("end", 1.0)), "text": str(sc["subtitle"]).strip()})
+    raw_audio = doc.get("audio") if isinstance(doc, dict) else None
+    audio_p = None
+    if raw_audio:
+        ap = Path(str(raw_audio))
+        audio_p = ap if ap.is_absolute() else (config.BASE_DIR / ap).resolve()
+    res = generate_word_timestamps(
+        cues,
+        audio_p,
+        language=payload.get("language"),
+        allow_estimated_fallback=bool(payload.get("allow_estimated_fallback", True)),
+    )
+    max_words = int(payload.get("max_words_per_chunk", 7))
+    chunks = chunk_words_into_subtitles(res["segments"], max_words=max_words)
+    return {
+        "ok": res["ok"],
+        "source": res["source"],
+        "estimated": res["estimated"],
+        "warnings": res["warnings"],
+        "subtitles": chunks,
+    }
+
+
+@app.post("/api/v8/subtitles/export-ass")
+def api_v8_export_ass(payload: dict[str, Any]) -> dict[str, Any]:
+    import subtitles as sub_mod
+    from v8.karaoke_subtitle import chunk_words_into_subtitles, export_karaoke_ass
+
+    doc = payload.get("timeline") or payload
+    cues = sub_mod.load_subtitle_cues(doc)
+    sub_cfg = {**(doc.get("subtitle_style") or {}), **(doc.get("subtitle_settings") or {})} if isinstance(doc, dict) else {}
+    chunks = chunk_words_into_subtitles(cues, max_words=int(sub_cfg.get("max_words_per_chunk", 7)))
+    out_p = config.OUTPUT_DIR / "karaoke_subtitles.ass"
+    export_karaoke_ass(chunks, out_p, settings=sub_cfg)
+    return {"ok": True, "count": len(chunks), "ass": out_p.read_text(encoding="utf-8-sig")}
+
+
 @app.get("/api/v6/library")
 def api_v6_library() -> dict[str, Any]:
     from v6.asset_library import list_v6_library

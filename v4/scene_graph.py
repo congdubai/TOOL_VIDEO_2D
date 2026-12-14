@@ -737,22 +737,25 @@ def render_v4_scene_frame(
     ordered_entities = sort_depth_entities(depth_entities, prev_rank_map=scene.get("_v7_prev_depth_ranks"))
     scene["_v7_prev_depth_ranks"] = {e.entity_id: r for r, e in enumerate(ordered_entities)}
 
-    sub_settings = {**(v4_doc.get("subtitle_style") or {}), **(v4_doc.get("subtitle_settings") or {})}
-    sub_enabled = bool(sub_settings.get("enabled", True)) and bool(sub_settings.get("burn_in", True))
-    sub_text: str | None = None
+    raw_sub_settings = {**(v4_doc.get("subtitle_style") or {}), **(v4_doc.get("subtitle_settings") or {})}
+    sub_enabled = bool(raw_sub_settings.get("enabled", True)) and bool(raw_sub_settings.get("burn_in", True))
+    sub_overlay: Image.Image | None = None
     if sub_enabled:
+        from v8.karaoke_subtitle import chunk_words_into_subtitles, render_karaoke_overlay, resolve_karaoke_settings
+        sub_settings = resolve_karaoke_settings(raw_sub_settings)
         cues = v4_doc.get("_resolved_subtitle_cues")
         if cues is None:
             cues = subtitles.load_subtitle_cues(v4_doc)
+            if sub_settings.get("karaoke_mode") and cues:
+                cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 7)))
             v4_doc["_resolved_subtitle_cues"] = cues
-        if cues:
-            sub_text = subtitles.get_subtitle_at_time(cues, global_t)
-        if not sub_text:
-            sub_text = scene.get("subtitle")
-
-    sub_overlay: Image.Image | None = None
-    if sub_enabled and sub_text and str(sub_text).strip():
-        sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
+        active_cue = subtitles.get_subtitle_cue_at_time(cues, global_t) if cues else None
+        if active_cue and sub_settings.get("karaoke_mode") and active_cue.get("words"):
+            sub_overlay = render_karaoke_overlay(active_cue, global_t, out_w, out_h, sub_settings)
+        else:
+            sub_text = active_cue["text"] if active_cue else scene.get("subtitle")
+            if sub_text and str(sub_text).strip():
+                sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
 
     cam_box = None
     cam_cfg = scene.get("camera_effects") or scene.get("camera")

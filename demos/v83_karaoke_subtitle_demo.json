@@ -1,0 +1,74 @@
+{
+  "schema_version": "8.3",
+  "title": "V8.3 Karaoke Word-by-Word Subtitle Demo",
+  "resolution": "1280x720",
+  "fps": 24,
+  "quality_settings": {"preset": "standard"},
+  "subtitle_settings": {
+    "preset": "green_karaoke",
+    "enabled": true,
+    "burn_in": true,
+    "karaoke_mode": true,
+    "font_family": "Be Vietnam Pro",
+    "font_weight": 800,
+    "font_size": 52,
+    "normal_color": "#FFFFFF",
+    "active_color": "#A8F536",
+    "outline_color": "#111111",
+    "outline_width": 4,
+    "shadow": true,
+    "bg_opacity": 0.0,
+    "position": "bottom",
+    "bottom_margin": 75,
+    "max_words_per_chunk": 7,
+    "highlight_mode": "active_word_only"
+  },
+  "subtitles": [
+    {
+      "text": "Sự lười nhác ảnh hưởng đến bạn",
+      "start": 0.1,
+      "end": 2.4,
+      "words": [
+        {"text": "Sự", "start": 0.1, "end": 0.35},
+        {"text": "lười", "start": 0.35, "end": 0.70},
+        {"text": "nhác", "start": 0.70, "end": 1.05},
+        {"text": "ảnh", "start": 1.05, "end": 1.35},
+        {"text": "hưởng", "start": 1.35, "end": 1.70},
+        {"text": "đến", "start": 1.70, "end": 2.00},
+        {"text": "bạn", "start": 2.00, "end": 2.40}
+      ]
+    },
+    {
+      "text": "Small daily habits build real momentum",
+      "start": 2.6,
+      "end": 5.0,
+      "words": [
+        {"text": "Small", "start": 2.6, "end": 2.95},
+        {"text": "daily", "start": 2.95, "end": 3.35},
+        {"text": "habits", "start": 3.35, "end": 3.80},
+        {"text": "build", "start": 3.80, "end": 4.15},
+        {"text": "real", "start": 4.15, "end": 4.50},
+        {"text": "momentum", "start": 4.50, "end": 5.00}
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "k_dark",
+      "start": 0.0,
+      "end": 2.5,
+      "background": {"template": "bedroom", "time_of_day": "night"},
+      "characters": [{"id": "main_character", "position": [0.45, 0.82], "pose": "thinking"}],
+      "camera_effects": {"mode": "slow_zoom_in", "zoom": 1.18}
+    },
+    {
+      "id": "k_light",
+      "start": 2.5,
+      "end": 5.2,
+      "background": {"template": "park", "time_of_day": "day"},
+      "characters": [{"id": "main_character", "position": [0.3, 0.84], "move_to": [0.7, 0.84], "pose": "walking"}],
+      "transition": {"type": "crossfade", "duration": 0.4}
+    }
+  ]
+}
+

@@ -343,3 +343,21 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 - Mặc định `debug_depth_overlay` và `debug_perf_overlay` đều tắt (`false`) khi xuất MP4 chính thức.
 - Bản sửa đầy đủ của video 111 giây: `demos/Luoi_Nhac_V8_Cinematic_Test_111s_v83_fixed.json`.
 - Bộ kiểm thử Production Ready (TEST 01–23): `tests/test_v83_production_ready.py`.
+
+### 11.4. Karaoke Word-by-Word Subtitle (Kiểu CapCut)
+- Hỗ trợ 5 presets: `green_karaoke` (mặc định khi bật karaoke: chữ `#FFFFFF`, từ đang đọc `#A8F536`, cỡ `52px` ở 1080p, viền `#111111` `4px`, nền trong suốt `bg_opacity: 0.0`, `bottom_margin: 75`, tối đa `7` từ/cụm), `yellow_karaoke`, `cyan_karaoke`, `classic_white`, `custom`.
+- Chế độ highlight (`highlight_mode`): `"active_word_only"` (chỉ từ đang đọc đổi màu, mặc định) hoặc `"cumulative"` (các từ đã đọc giữ màu).
+- Định dạng word-level trong `subtitles[]` / `timeline_data.segments[]`:
+  ```json
+  {
+    "text": "Sự lười nhác",
+    "start": 0.0,
+    "end": 1.0,
+    "words": [
+      {"text": "Sự", "start": 0.0, "end": 0.25},
+      {"text": "lười", "start": 0.25, "end": 0.60},
+      {"text": "nhác", "start": 0.60, "end": 1.0}
+    ]
+  }
+  ```
+- API: `GET /api/v8/subtitles/presets`, `POST /api/v8/subtitles/word-timestamps` (dùng word timestamps sẵn có hoặc `faster-whisper-base` cached local; nếu chỉ có timestamp cấp câu sẽ báo cảnh báo rõ ràng), `POST /api/v8/subtitles/export-ass` (xuất `.ass` chứa `\k` karaoke). Demo: `demos/v83_karaoke_subtitle_demo.json`.
