@@ -1,0 +1,3368 @@
+{
+  "schema_version": "8.3",
+  "title": "Sự lười nhác ảnh hưởng đến con người như thế nào? (V8.3 Production)",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "render_mode": "vector_only",
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": true,
+    "font_size": 44,
+    "position": "bottom",
+    "max_lines": 2
+  },
+  "character_definitions": {
+    "npc_student": {
+      "height_scale": 0.95,
+      "body": {
+        "torso_length": 96,
+        "anchors": {
+          "neck": [
+            0,
+            0
+          ],
+          "l_shoulder": [
+            -32,
+            18
+          ],
+          "r_shoulder": [
+            32,
+            18
+          ],
+          "l_hip": [
+            -17,
+            96
+          ],
+          "r_hip": [
+            17,
+            96
+          ]
+        },
+        "torso_path": "M -23 0 C -34 5 -35 20 -33 42 L -40 94 Q 0 102 40 94 L 33 42 C 35 20 34 5 23 0 Z",
+        "fill": "#e8b652",
+        "stroke": "#111111",
+        "stroke_width": 4,
+        "clothing_layers": [
+          {
+            "type": "path",
+            "d": "M -14 2 Q 0 23 14 2",
+            "fill": "none",
+            "stroke": "#111111",
+            "stroke_width": 2
+          },
+          {
+            "type": "path",
+            "d": "M -22 8 L 14 64 L 20 60 L -15 5 Z",
+            "fill": "#805c43",
+            "stroke": "#111111",
+            "stroke_width": 2
+          }
+        ]
+      },
+      "head": {
+        "offset": 58,
+        "rx": 59,
+        "ry": 60,
+        "skin_color": "#ffffff",
+        "hair_style": "short_crop",
+        "hair_color": "#302923",
+        "eyes": {
+          "style": "cartoon",
+          "iris_color": "#111111"
+        }
+      },
+      "limbs": {
+        "style": "bezier",
+        "hand_style": "cartoon",
+        "shoe_color": "#263244"
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "s01",
+      "start": 0.0,
+      "end": 4.55,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "expression": "tired",
+          "position": [
+            0.47,
+            0.62
+          ],
+          "scale": 1.15,
+          "facing": "front",
+          "hand_lod": "mitten",
+          "r_hand_gesture": "resting_hand",
+          "limb_visibility": {
+            "left_arm": false,
+            "left_leg": false,
+            "right_leg": false
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#f3e6d1'/><stop offset='1' stop-color='#d4dcd2'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='750' width='1920' height='330' rx='0' fill='#b8a38d' /><rect x='100' y='100' width='610' height='420' rx='18' fill='#4b6074' /><rect x='119' y='119' width='572' height='382' rx='8' fill='#a9dce8' /><circle cx='530' cy='220' r='57' fill='#ffe4a0' /><rect x='130' y='385' width='68' height='116' rx='3' fill='#8cb3be' /><rect x='222' y='348' width='68' height='153' rx='3' fill='#8cb3be' /><rect x='314' y='311' width='68' height='190' rx='3' fill='#8cb3be' /><rect x='406' y='385' width='68' height='116' rx='3' fill='#8cb3be' /><rect x='498' y='348' width='68' height='153' rx='3' fill='#8cb3be' /><rect x='590' y='311' width='68' height='190' rx='3' fill='#8cb3be' /><path d='M405 120V500M120 310H690' fill='none' stroke='#f3f0e8' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/><path d='M90 80 Q150 120 175 515 L80 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M720 80 Q650 135 640 520 L745 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1370' y='130' width='340' height='220' rx='12' fill='#7c8d8e' /><rect x='1385' y='145' width='310' height='190' rx='5' fill='#e8dfc8' /><path d='M1410 290L1490 210L1550 270L1630 185L1680 290Z' fill='#88a68b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1730' y='650' width='110' height='118' rx='12' fill='#976f54' /><ellipse cx='1726' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(-46 1780 650)'/><ellipse cx='1753' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(-23 1780 650)'/><ellipse cx='1780' cy='600' rx='25' ry='80' fill='#64927a' transform='rotate(0 1780 650)'/><ellipse cx='1807' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(23 1780 650)'/><ellipse cx='1834' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(46 1780 650)'/><ellipse cx='960' cy='900' rx='670' ry='95' fill='#dcd1ba'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "bed",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
+          "x": 0.51,
+          "y": 0.68,
+          "width": 0.53,
+          "height": 0.45,
+          "z_index": 3
+        },
+        {
+          "id": "alarm",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='103' fill='#263b50' /><circle cx='120' cy='120' r='90' fill='#fff4da' /><circle cx='120.0' cy='44.0' r='4' fill='#50647a' /><circle cx='158.0' cy='54.18' r='4' fill='#50647a' /><circle cx='185.82' cy='82.0' r='4' fill='#50647a' /><circle cx='196.0' cy='120.0' r='4' fill='#50647a' /><circle cx='185.82' cy='158.0' r='4' fill='#50647a' /><circle cx='158.0' cy='185.82' r='4' fill='#50647a' /><circle cx='120.0' cy='196.0' r='4' fill='#50647a' /><circle cx='82.0' cy='185.82' r='4' fill='#50647a' /><circle cx='54.18' cy='158.0' r='4' fill='#50647a' /><circle cx='44.0' cy='120.0' r='4' fill='#50647a' /><circle cx='54.18' cy='82.0' r='4' fill='#50647a' /><circle cx='82.0' cy='54.18' r='4' fill='#50647a' /><path d='M120 63V120L168 145' fill='none' stroke='#263b50' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><circle cx='120' cy='120' r='8' fill='#dd8068' /></svg>",
+          "x": 0.8,
+          "y": 0.62,
+          "width": 0.11,
+          "height": 0.19555555555555554,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "shaking",
+              "start_t": 0,
+              "duration": 2
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "dust",
+          "region": [
+            0.08,
+            0.13,
+            0.6,
+            0.67
+          ],
+          "density": 0.4,
+          "opacity": 0.28,
+          "seed": 21,
+          "z_index": 60
+        }
+      ],
+      "lighting": [
+        {
+          "type": "window_light",
+          "x": 0.23,
+          "y": 0.3,
+          "color": "#ffe1a0",
+          "intensity": 0.45,
+          "radius": 0.65
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "motion_graphics": [
+        {
+          "type": "speech_bubble",
+          "text": "5 phút nữa...",
+          "start_t": 2.7,
+          "duration": 1.5,
+          "x": 0.68,
+          "y": 0.25
+        }
+      ],
+      "audio_effects": [
+        {
+          "type": "tick",
+          "start_t": 0.1,
+          "volume": 0.16
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s02",
+      "start": 4.55,
+      "end": 10.566313,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#192b46'/><stop offset='1' stop-color='#375d73'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "clock",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='103' fill='#263b50' /><circle cx='120' cy='120' r='90' fill='#fff4da' /><circle cx='120.0' cy='44.0' r='4' fill='#50647a' /><circle cx='158.0' cy='54.18' r='4' fill='#50647a' /><circle cx='185.82' cy='82.0' r='4' fill='#50647a' /><circle cx='196.0' cy='120.0' r='4' fill='#50647a' /><circle cx='185.82' cy='158.0' r='4' fill='#50647a' /><circle cx='158.0' cy='185.82' r='4' fill='#50647a' /><circle cx='120.0' cy='196.0' r='4' fill='#50647a' /><circle cx='82.0' cy='185.82' r='4' fill='#50647a' /><circle cx='54.18' cy='158.0' r='4' fill='#50647a' /><circle cx='44.0' cy='120.0' r='4' fill='#50647a' /><circle cx='54.18' cy='82.0' r='4' fill='#50647a' /><circle cx='82.0' cy='54.18' r='4' fill='#50647a' /><path d='M120 63V120L168 145' fill='none' stroke='#263b50' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><circle cx='120' cy='120' r='8' fill='#dd8068' /></svg>",
+          "x": 0.5,
+          "y": 0.42,
+          "width": 0.23,
+          "height": 0.4088888888888889,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "time0",
+          "type": "text",
+          "text": "5 PHÚT",
+          "x": 0.2,
+          "y": 0.79,
+          "width": 0.28,
+          "height": 0.1,
+          "font_size": 55,
+          "fill": "#f6d183",
+          "z_index": 120
+        },
+        {
+          "id": "time1",
+          "type": "text",
+          "text": "30 PHÚT",
+          "x": 0.5,
+          "y": 0.79,
+          "width": 0.28,
+          "height": 0.1,
+          "font_size": 55,
+          "fill": "#f6d183",
+          "z_index": 120
+        },
+        {
+          "id": "time2",
+          "type": "text",
+          "text": "1 GIỜ",
+          "x": 0.8,
+          "y": 0.79,
+          "width": 0.28,
+          "height": 0.1,
+          "font_size": 55,
+          "fill": "#f6d183",
+          "z_index": 120
+        },
+        {
+          "id": "hand",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 120L120 43' fill='none' stroke='#dc6c58' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.42,
+          "width": 0.23,
+          "height": 0.4088888888888889,
+          "z_index": 110
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "time0",
+          "property": "opacity",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 0.060163,
+              "value": 0
+            },
+            {
+              "t": 0.902447,
+              "value": 1
+            },
+            {
+              "t": 6.016312999999999,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "target_id": "time1",
+          "property": "opacity",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 1.564241,
+              "value": 0
+            },
+            {
+              "t": 2.406525,
+              "value": 1
+            },
+            {
+              "t": 6.016312999999999,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "target_id": "time2",
+          "property": "opacity",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 3.06832,
+              "value": 0
+            },
+            {
+              "t": 3.910603,
+              "value": 1
+            },
+            {
+              "t": 6.016312999999999,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "target_id": "hand",
+          "property": "rotation",
+          "easing": "linear",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 6.016312999999999,
+              "value": 360
+            }
+          ]
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "audio_effects": [
+        {
+          "type": "tick",
+          "start_t": 0.2,
+          "volume": 0.16
+        },
+        {
+          "type": "tick",
+          "start_t": 2,
+          "volume": 0.16
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s03",
+      "start": 10.566313,
+      "end": 17.320604,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='1610' cy='180' r='330' fill='#31576b' /><circle cx='230' cy='920' r='300' fill='#203c52' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Bạn muốn thay đổi",
+          "x": 0.5,
+          "y": 0.15,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 65,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "card0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.2,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "dumbbell3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='25' y='103' width='190' height='34' rx='10' fill='#7c96a9' /><rect x='18' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='178' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='0' y='85' width='22' height='70' rx='7' fill='#5b788b' /><rect x='218' y='85' width='22' height='70' rx='7' fill='#5b788b' /></svg>",
+          "x": 0.2,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab0",
+          "type": "text",
+          "text": "Sức khỏe",
+          "x": 0.2,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.4,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "money6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='16' y='48' width='208' height='130' rx='16' fill='#489e7b' /><rect x='31' y='63' width='178' height='100' rx='9' fill='#b9e4b4' /><circle cx='120' cy='113' r='40' fill='#489e7b' /><text x='120' y='131' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='51' fill='#ffffff'>$</text></svg>",
+          "x": 0.4,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.25,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab1",
+          "type": "text",
+          "text": "Tài chính",
+          "x": 0.4,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.6,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "book9",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.6,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.5,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab2",
+          "type": "text",
+          "text": "Kỹ năng",
+          "x": 0.6,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.8,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "mountain12",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M0 218L90 69L131 132L174 26L240 218Z' fill='#6c9e9b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M143 81L174 26L201 91L174 76Z' fill='#f9f5de' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M174 26V0H224L207 17H174' fill='none' stroke='#e6a44d' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.8,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.75,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab3",
+          "type": "text",
+          "text": "Tương lai",
+          "x": 0.8,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        }
+      ],
+      "effects": [
+        {
+          "type": "sparkle",
+          "density": 0.4,
+          "opacity": 0.35,
+          "seed": 31,
+          "region": [
+            0.1,
+            0.25,
+            0.9,
+            0.65
+          ]
+        }
+      ],
+      "lighting": [
+        {
+          "type": "ambient_light",
+          "x": 0.5,
+          "y": 0.5,
+          "color": "#ffdc94",
+          "intensity": 0.2,
+          "radius": 0.8
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s04",
+      "start": 17.320604,
+      "end": 21.684583,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "expression": "tired",
+          "position": [
+            0.47,
+            0.62
+          ],
+          "scale": 1.15,
+          "facing": "front",
+          "r_hand_gesture": "holding_phone",
+          "hand_lod": "mitten",
+          "limb_visibility": {
+            "left_leg": false,
+            "right_leg": false
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#24334f'/><stop offset='1' stop-color='#53647b'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='750' width='1920' height='330' rx='0' fill='#39465b' /><rect x='100' y='100' width='610' height='420' rx='18' fill='#4b6074' /><rect x='119' y='119' width='572' height='382' rx='8' fill='#263d63' /><circle cx='530' cy='220' r='57' fill='#e1e8f2' /><rect x='130' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='222' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='314' y='311' width='68' height='190' rx='3' fill='#52647a' /><rect x='406' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='498' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='590' y='311' width='68' height='190' rx='3' fill='#52647a' /><path d='M405 120V500M120 310H690' fill='none' stroke='#f3f0e8' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/><path d='M90 80 Q150 120 175 515 L80 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M720 80 Q650 135 640 520 L745 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1370' y='130' width='340' height='220' rx='12' fill='#7c8d8e' /><rect x='1385' y='145' width='310' height='190' rx='5' fill='#e8dfc8' /><path d='M1410 290L1490 210L1550 270L1630 185L1680 290Z' fill='#88a68b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1730' y='650' width='110' height='118' rx='12' fill='#976f54' /><ellipse cx='1726' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(-46 1780 650)'/><ellipse cx='1753' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(-23 1780 650)'/><ellipse cx='1780' cy='600' rx='25' ry='80' fill='#64927a' transform='rotate(0 1780 650)'/><ellipse cx='1807' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(23 1780 650)'/><ellipse cx='1834' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(46 1780 650)'/><ellipse cx='960' cy='900' rx='670' ry='95' fill='#56647a'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "bed",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
+          "x": 0.51,
+          "y": 0.68,
+          "width": 0.53,
+          "height": 0.45,
+          "z_index": 3
+        },
+        {
+          "id": "phone",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.7,
+          "y": 0.39,
+          "width": 0.075,
+          "height": 0.13333333333333333,
+          "z_index": 110,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ],
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "offset_x": 0.02,
+            "offset_y": -0.02
+          },
+          "rotation": -14
+        }
+      ],
+      "lighting": [
+        {
+          "type": "screen_light",
+          "x": 0.7,
+          "y": 0.39,
+          "color": "#7fe5ff",
+          "intensity": 0.7,
+          "radius": 0.3,
+          "target_id": "phone"
+        }
+      ],
+      "post_processing": {
+        "color_grade": "night",
+        "vignette": 0.25,
+        "bloom": 0.15
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "audio_effects": [
+        {
+          "type": "notification",
+          "start_t": 0.5,
+          "volume": 0.16
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s05",
+      "start": 21.684583,
+      "end": 26.152687,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#26354c'/><stop offset='1' stop-color='#131d30'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "domino0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.16,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.255,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.35,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.44500000000000006,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino4",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.54,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino5",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.635,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.7300000000000001,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "domino7",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 120 220'><rect x='20' y='10' width='80' height='200' rx='12' fill='#cf9c73' /><circle cx='60' cy='55' r='10' fill='#694e4e' /><circle cx='60' cy='155' r='10' fill='#694e4e' /></svg>",
+          "x": 0.8250000000000001,
+          "y": 0.58,
+          "width": 0.075,
+          "height": 0.3,
+          "z_index": 10
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "TỪNG CHÚT MỘT",
+          "x": 0.5,
+          "y": 0.2,
+          "width": 0.8,
+          "height": 0.1,
+          "font_size": 70,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "domino0",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 0.982983,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino1",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 0.402129,
+              "value": 0
+            },
+            {
+              "t": 1.385112,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino2",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 0.804259,
+              "value": 0
+            },
+            {
+              "t": 1.787242,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino3",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 1.206388,
+              "value": 0
+            },
+            {
+              "t": 2.189371,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino4",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 1.608517,
+              "value": 0
+            },
+            {
+              "t": 2.5915,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino5",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 2.010647,
+              "value": 0
+            },
+            {
+              "t": 2.99363,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino6",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 2.412776,
+              "value": 0
+            },
+            {
+              "t": 3.395759,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        },
+        {
+          "target_id": "domino7",
+          "property": "rotation",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 2.814906,
+              "value": 0
+            },
+            {
+              "t": 3.797888,
+              "value": 65
+            },
+            {
+              "t": 4.468104,
+              "value": 65
+            }
+          ]
+        }
+      ],
+      "post_processing": {
+        "color_grade": "dark_moody",
+        "vignette": 0.25
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s06",
+      "start": 26.152687,
+      "end": 31.7675,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#12263b'/><stop offset='1' stop-color='#254a60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "brain",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M117 38 C85 5 40 30 40 63 C3 75 5 125 30 140 C15 177 55 211 92 195 Q120 225 145 197 C185 214 225 181 208 148 C244 111 222 76 198 65 C194 26 150 13 117 38Z' fill='#efa7b0' stroke='#813f65' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M117 38V190' fill='none' stroke='#b85c84' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M40 63Q90 48 89 95Q50 96 53 135' fill='none' stroke='#b85c84' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M30 140Q80 130 92 195' fill='none' stroke='#b85c84' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M198 65Q151 48 151 96Q193 97 191 136' fill='none' stroke='#b85c84' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M208 148Q163 135 145 197' fill='none' stroke='#b85c84' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.43,
+          "width": 0.27,
+          "height": 0.4800000000000001,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "phone2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.19,
+          "y": 0.55,
+          "width": 0.11,
+          "height": 0.19555555555555554,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "book3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.81,
+          "y": 0.55,
+          "width": 0.11,
+          "height": 0.19555555555555554,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "left",
+          "type": "text",
+          "text": "Dễ chịu ngay",
+          "x": 0.19,
+          "y": 0.79,
+          "width": 0.3,
+          "height": 0.1,
+          "font_size": 43,
+          "fill": "#f5ca79",
+          "z_index": 120
+        },
+        {
+          "id": "right",
+          "type": "text",
+          "text": "Nỗ lực trước",
+          "x": 0.81,
+          "y": 0.79,
+          "width": 0.3,
+          "height": 0.1,
+          "font_size": 43,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "brain",
+          "property": "scale",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0.92
+            },
+            {
+              "t": 2.526666,
+              "value": 1.05
+            },
+            {
+              "t": 5.614812999999998,
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "floating_particles",
+          "region": [
+            0.33,
+            0.2,
+            0.67,
+            0.67
+          ],
+          "density": 0.7,
+          "color": "#e8a9bd",
+          "opacity": 0.5,
+          "seed": 8
+        }
+      ],
+      "lighting": [
+        {
+          "type": "pulsing_light",
+          "x": 0.5,
+          "y": 0.43,
+          "color": "#f3a5bc",
+          "intensity": 0.65,
+          "radius": 0.4
+        }
+      ],
+      "post_processing": {
+        "color_grade": "cinematic_cool",
+        "bloom": 0.2
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "camera": "slow_zoom_in"
+    },
+    {
+      "id": "s07",
+      "start": 31.7675,
+      "end": 38.24425,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='1610' cy='180' r='330' fill='#31576b' /><circle cx='230' cy='920' r='300' fill='#203c52' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Dễ dàng hay có ích?",
+          "x": 0.5,
+          "y": 0.15,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 65,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "card0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.25,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "phone3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.25,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab0",
+          "type": "text",
+          "text": "Giải trí",
+          "x": 0.25,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.5,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "book6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.25,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab1",
+          "type": "text",
+          "text": "Học tập",
+          "x": 0.5,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.75,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "dumbbell9",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='25' y='103' width='190' height='34' rx='10' fill='#7c96a9' /><rect x='18' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='178' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='0' y='85' width='22' height='70' rx='7' fill='#5b788b' /><rect x='218' y='85' width='22' height='70' rx='7' fill='#5b788b' /></svg>",
+          "x": 0.75,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.5,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab2",
+          "type": "text",
+          "text": "Vận động",
+          "x": 0.75,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "motion_graphics": [
+        {
+          "type": "pop_label",
+          "text": "Lựa chọn",
+          "start_t": 0.2,
+          "duration": 1,
+          "x": 0.5,
+          "y": 0.85
+        }
+      ],
+      "audio_effects": [
+        {
+          "type": "pop",
+          "start_t": 0.3,
+          "volume": 0.16
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s08",
+      "start": 38.24425,
+      "end": 42.432,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#1b3a4b'/><stop offset='1' stop-color='#355e63'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "phone1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.28,
+          "y": 0.39,
+          "width": 0.135,
+          "height": 0.24000000000000005,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "loop0",
+          "type": "text",
+          "text": "Tín hiệu",
+          "x": 0.28,
+          "y": 0.55,
+          "width": 0.3,
+          "height": 0.1,
+          "font_size": 42,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "heart3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 211C78 172 13 129 13 77C13 20 89 12 120 63C151 12 227 20 227 77C227 129 162 172 120 211Z' fill='#e87979' stroke='#a54f63' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M24 122H75L96 88L126 153L149 113H215' fill='none' stroke='#fff3df' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.72,
+          "y": 0.39,
+          "width": 0.135,
+          "height": 0.24000000000000005,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "loop1",
+          "type": "text",
+          "text": "Dễ chịu",
+          "x": 0.72,
+          "y": 0.55,
+          "width": 0.3,
+          "height": 0.1,
+          "font_size": 42,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "clock5",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='103' fill='#263b50' /><circle cx='120' cy='120' r='90' fill='#fff4da' /><circle cx='120.0' cy='44.0' r='4' fill='#50647a' /><circle cx='158.0' cy='54.18' r='4' fill='#50647a' /><circle cx='185.82' cy='82.0' r='4' fill='#50647a' /><circle cx='196.0' cy='120.0' r='4' fill='#50647a' /><circle cx='185.82' cy='158.0' r='4' fill='#50647a' /><circle cx='158.0' cy='185.82' r='4' fill='#50647a' /><circle cx='120.0' cy='196.0' r='4' fill='#50647a' /><circle cx='82.0' cy='185.82' r='4' fill='#50647a' /><circle cx='54.18' cy='158.0' r='4' fill='#50647a' /><circle cx='44.0' cy='120.0' r='4' fill='#50647a' /><circle cx='54.18' cy='82.0' r='4' fill='#50647a' /><circle cx='82.0' cy='54.18' r='4' fill='#50647a' /><path d='M120 63V120L168 145' fill='none' stroke='#263b50' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><circle cx='120' cy='120' r='8' fill='#dd8068' /></svg>",
+          "x": 0.5,
+          "y": 0.72,
+          "width": 0.135,
+          "height": 0.24000000000000005,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "loop2",
+          "type": "text",
+          "text": "Lặp lại",
+          "x": 0.5,
+          "y": 0.88,
+          "width": 0.3,
+          "height": 0.1,
+          "font_size": 42,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "arrows",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><path d='M640 300Q960 110 1280 300M1430 490Q1410 750 1090 770M820 770Q490 750 490 490' fill='none' stroke='#e8c877' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/><path d='M1235 250L1280 300L1215 315M1150 730L1090 770L1150 795M455 555L490 490L525 550' fill='none' stroke='#e8c877' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": 1
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "VÒNG LẶP THÓI QUEN",
+          "x": 0.5,
+          "y": 0.13,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 56,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s09",
+      "start": 42.432,
+      "end": 46.638937,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "worried",
+          "position": [
+            0.3,
+            0.82
+          ],
+          "scale": 1.6,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#29394a'/><stop offset='1' stop-color='#55606a'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='840' width='1920' height='240' rx='0' fill='#3e4955' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "block0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 84'><rect x='4' y='4' width='232' height='75' rx='10' fill='#b7c5c8' /><rect x='18' y='19' width='175' height='8' rx='3' fill='#6a7c88' /></svg>",
+          "x": 0.68,
+          "y": 0.77,
+          "width": 0.26,
+          "height": 0.1,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "slide_in",
+              "start_t": 0.0,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "block1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 84'><rect x='4' y='4' width='232' height='75' rx='10' fill='#b7c5c8' /><rect x='18' y='19' width='175' height='8' rx='3' fill='#6a7c88' /></svg>",
+          "x": 0.68,
+          "y": 0.67,
+          "width": 0.26,
+          "height": 0.1,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "slide_in",
+              "start_t": 0.28,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "block2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 84'><rect x='4' y='4' width='232' height='75' rx='10' fill='#b7c5c8' /><rect x='18' y='19' width='175' height='8' rx='3' fill='#6a7c88' /></svg>",
+          "x": 0.68,
+          "y": 0.5700000000000001,
+          "width": 0.26,
+          "height": 0.1,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "slide_in",
+              "start_t": 0.56,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "block3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 84'><rect x='4' y='4' width='232' height='75' rx='10' fill='#b7c5c8' /><rect x='18' y='19' width='175' height='8' rx='3' fill='#6a7c88' /></svg>",
+          "x": 0.68,
+          "y": 0.47,
+          "width": 0.26,
+          "height": 0.1,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "slide_in",
+              "start_t": 0.8400000000000001,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "block4",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 84'><rect x='4' y='4' width='232' height='75' rx='10' fill='#b7c5c8' /><rect x='18' y='19' width='175' height='8' rx='3' fill='#6a7c88' /></svg>",
+          "x": 0.68,
+          "y": 0.37,
+          "width": 0.26,
+          "height": 0.1,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "slide_in",
+              "start_t": 1.12,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Công việc trở nên nặng nề",
+          "x": 0.53,
+          "y": 0.14,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 56,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "post_processing": {
+        "color_grade": "dark_moody",
+        "vignette": 0.2
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "audio_effects": [
+        {
+          "type": "thud",
+          "start_t": 0.4,
+          "volume": 0.16
+        }
+      ],
+      "camera": "slow_zoom_in"
+    },
+    {
+      "id": "s10",
+      "start": 46.638937,
+      "end": 52.647833,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='1610' cy='180' r='330' fill='#31576b' /><circle cx='230' cy='920' r='300' fill='#203c52' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Sức khỏe tích lũy",
+          "x": 0.5,
+          "y": 0.15,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 65,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "card0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.25,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "dumbbell3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='25' y='103' width='190' height='34' rx='10' fill='#7c96a9' /><rect x='18' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='178' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='0' y='85' width='22' height='70' rx='7' fill='#5b788b' /><rect x='218' y='85' width='22' height='70' rx='7' fill='#5b788b' /></svg>",
+          "x": 0.25,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab0",
+          "type": "text",
+          "text": "Hôm nay",
+          "x": 0.25,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.5,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "calendar6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='20' y='35' width='200' height='188' rx='13' fill='#fff5df' /><rect x='20' y='35' width='200' height='50' rx='13' fill='#cc7563' /><rect x='43' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='43' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='43' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><path d='M65 15V54M175 15V54' fill='none' stroke='#344a5c' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.25,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab1",
+          "type": "text",
+          "text": "Qua thời gian",
+          "x": 0.5,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.75,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "heart9",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 211C78 172 13 129 13 77C13 20 89 12 120 63C151 12 227 20 227 77C227 129 162 172 120 211Z' fill='#e87979' stroke='#a54f63' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M24 122H75L96 88L126 153L149 113H215' fill='none' stroke='#fff3df' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.75,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.5,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab2",
+          "type": "text",
+          "text": "Kết quả",
+          "x": 0.75,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "line",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 710 50'><path d='M0 25H700' fill='none' stroke='#f0c36d' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><path d='M670 4L700 25L670 46' fill='none' stroke='#f0c36d' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.83,
+          "width": 0.57,
+          "height": 0.045,
+          "z_index": 110
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "line",
+          "property": "scale_x",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0.05
+            },
+            {
+              "t": 6.008896,
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s11",
+      "start": 52.647833,
+      "end": 59.235146,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='1610' cy='180' r='330' fill='#31576b' /><circle cx='230' cy='920' r='300' fill='#203c52' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Kiến thức tích lũy",
+          "x": 0.5,
+          "y": 0.15,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 65,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "card0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.25,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "book3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.25,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab0",
+          "type": "text",
+          "text": "Hôm nay",
+          "x": 0.25,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.5,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "calendar6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='20' y='35' width='200' height='188' rx='13' fill='#fff5df' /><rect x='20' y='35' width='200' height='50' rx='13' fill='#cc7563' /><rect x='43' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='43' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='43' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='83' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='123' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='102' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='134' width='24' height='19' rx='3' fill='#b9c7c5' /><rect x='163' y='166' width='24' height='19' rx='3' fill='#b9c7c5' /><path d='M65 15V54M175 15V54' fill='none' stroke='#344a5c' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.25,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab1",
+          "type": "text",
+          "text": "Qua thời gian",
+          "x": 0.5,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.75,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "mountain9",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M0 218L90 69L131 132L174 26L240 218Z' fill='#6c9e9b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M143 81L174 26L201 91L174 76Z' fill='#f9f5de' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M174 26V0H224L207 17H174' fill='none' stroke='#e6a44d' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.75,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.5,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab2",
+          "type": "text",
+          "text": "Kết quả",
+          "x": 0.75,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "line",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 710 50'><path d='M0 25H700' fill='none' stroke='#f0c36d' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><path d='M670 4L700 25L670 46' fill='none' stroke='#f0c36d' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.83,
+          "width": 0.57,
+          "height": 0.045,
+          "z_index": 110
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "line",
+          "property": "scale_x",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0.05
+            },
+            {
+              "t": 6.587313,
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s12",
+      "start": 59.235146,
+      "end": 61.254917,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "neutral",
+          "position": [
+            0.26,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        },
+        {
+          "id": "npc_student",
+          "pose": "standing",
+          "expression": "neutral",
+          "position": [
+            0.74,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#dce8db'/><stop offset='1' stop-color='#9ec1ba'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='765' width='1920' height='315' rx='0' fill='#829b91' /><path d='M960 765L0 1080H1920Z' fill='#b8c4b2' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M960 765V1080' fill='none' stroke='#f6e5b4' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "divider",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 8 1080'><rect x='0' y='0' width='8' height='1080' rx='0' fill='#f8f1d9' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.004,
+          "height": 1,
+          "z_index": 1
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "CÙNG XUẤT PHÁT",
+          "x": 0.5,
+          "y": 0.13,
+          "width": 0.8,
+          "height": 0.1,
+          "font_size": 62,
+          "fill": "#f8fafc",
+          "z_index": 120
+        }
+      ],
+      "shadows": [
+        {
+          "type": "contact_shadow",
+          "target_id": "main_character",
+          "intensity": 0.35,
+          "opacity": 0.32
+        },
+        {
+          "type": "contact_shadow",
+          "target_id": "npc_student",
+          "intensity": 0.35,
+          "opacity": 0.32
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s13",
+      "start": 61.254917,
+      "end": 65.042771,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "expression": "happy",
+          "position": [
+            0.15,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "right",
+          "move_to": [
+            0.38,
+            0.8
+          ],
+          "move_duration": 2.7,
+          "walk_speed": "normal"
+        },
+        {
+          "id": "npc_student",
+          "pose": "standing",
+          "expression": "neutral",
+          "position": [
+            0.74,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#dce8db'/><stop offset='1' stop-color='#9ec1ba'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='765' width='1920' height='315' rx='0' fill='#829b91' /><path d='M960 765L0 1080H1920Z' fill='#b8c4b2' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M960 765V1080' fill='none' stroke='#f6e5b4' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background",
+          "parallax_factor": 0.5
+        },
+        {
+          "id": "divider",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 8 1080'><rect x='0' y='0' width='8' height='1080' rx='0' fill='#f8f1d9' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.004,
+          "height": 1,
+          "z_index": 1,
+          "parallax_factor": 1.0
+        },
+        {
+          "id": "book2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.26,
+          "y": 0.25,
+          "width": 0.12,
+          "height": 0.21333333333333332,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ],
+          "parallax_factor": 1.0
+        },
+        {
+          "id": "check3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='98' fill='#3c9f80' /><path d='M61 120L104 163L181 79' fill='none' stroke='#fff' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.4,
+          "y": 0.4,
+          "width": 0.08,
+          "height": 0.14222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ],
+          "parallax_factor": 1.0
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Hành động mỗi ngày",
+          "x": 0.5,
+          "y": 0.12,
+          "width": 0.8,
+          "height": 0.1,
+          "font_size": 57,
+          "fill": "#f8fafc",
+          "z_index": 120,
+          "parallax_factor": 1.0
+        }
+      ],
+      "shadows": [
+        {
+          "type": "contact_shadow",
+          "target_id": "main_character",
+          "intensity": 0.35,
+          "opacity": 0.32
+        },
+        {
+          "type": "contact_shadow",
+          "target_id": "npc_student",
+          "intensity": 0.35,
+          "opacity": 0.32
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "pan_right"
+    },
+    {
+      "id": "s14",
+      "start": 65.042771,
+      "end": 67.474792,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "neutral",
+          "position": [
+            0.26,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        },
+        {
+          "id": "npc_student",
+          "pose": "standing",
+          "expression": "tired",
+          "position": [
+            0.74,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#dce8db'/><stop offset='1' stop-color='#9ec1ba'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='765' width='1920' height='315' rx='0' fill='#829b91' /><path d='M960 765L0 1080H1920Z' fill='#b8c4b2' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M960 765V1080' fill='none' stroke='#f6e5b4' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "divider",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 8 1080'><rect x='0' y='0' width='8' height='1080' rx='0' fill='#f8f1d9' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.004,
+          "height": 1,
+          "z_index": 1
+        },
+        {
+          "id": "phone2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.74,
+          "y": 0.26,
+          "width": 0.13,
+          "height": 0.23111111111111113,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        }
+      ],
+      "shadows": [
+        {
+          "type": "contact_shadow",
+          "target_id": "main_character",
+          "intensity": 0.35,
+          "opacity": 0.32
+        },
+        {
+          "type": "contact_shadow",
+          "target_id": "npc_student",
+          "intensity": 0.35,
+          "opacity": 0.32
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "motion_graphics": [
+        {
+          "type": "thought_bubble",
+          "text": "Để mai...",
+          "x": 0.75,
+          "y": 0.16,
+          "start_t": 0.1,
+          "duration": 2
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s15",
+      "start": 67.474792,
+      "end": 75.258667,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "happy",
+          "position": [
+            0.26,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        },
+        {
+          "id": "npc_student",
+          "pose": "standing",
+          "expression": "tired",
+          "position": [
+            0.74,
+            0.8
+          ],
+          "scale": 1.45,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#dce8db'/><stop offset='1' stop-color='#9ec1ba'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='765' width='1920' height='315' rx='0' fill='#829b91' /><path d='M960 765L0 1080H1920Z' fill='#b8c4b2' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M960 765V1080' fill='none' stroke='#f6e5b4' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "divider",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 8 1080'><rect x='0' y='0' width='8' height='1080' rx='0' fill='#f8f1d9' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.004,
+          "height": 1,
+          "z_index": 1
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Khoảng cách qua thời gian",
+          "x": 0.5,
+          "y": 0.12,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 55,
+          "fill": "#f8fafc",
+          "z_index": 120
+        },
+        {
+          "id": "bar0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 500 45'><rect x='0' y='0' width='500' height='45' rx='20' fill='#3a927a' /></svg>",
+          "x": 0.26,
+          "y": 0.9,
+          "width": 0.3,
+          "height": 0.045,
+          "z_index": 110
+        },
+        {
+          "id": "bar1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 500 45'><rect x='0' y='0' width='500' height='45' rx='20' fill='#c38b6d' /></svg>",
+          "x": 0.74,
+          "y": 0.9,
+          "width": 0.3,
+          "height": 0.045,
+          "z_index": 110
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "bar0",
+          "property": "scale_x",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0.12
+            },
+            {
+              "t": 7.783875,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "target_id": "bar1",
+          "property": "scale_x",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0.12
+            },
+            {
+              "t": 7.783875,
+              "value": 0.25
+            }
+          ]
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.25,
+          "y": 0.3,
+          "color": "#ffe5ac",
+          "intensity": 0.3,
+          "radius": 0.5
+        }
+      ],
+      "shadows": [
+        {
+          "type": "contact_shadow",
+          "target_id": "main_character",
+          "intensity": 0.35,
+          "opacity": 0.32
+        },
+        {
+          "type": "contact_shadow",
+          "target_id": "npc_student",
+          "intensity": 0.35,
+          "opacity": 0.32
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "motion_graphics": [
+        {
+          "type": "time_card",
+          "text": "1 ngày",
+          "start_t": 0.0,
+          "duration": 1.4,
+          "x": 0.5,
+          "y": 0.25
+        },
+        {
+          "type": "time_card",
+          "text": "1 tháng",
+          "start_t": 2.8022,
+          "duration": 1.4,
+          "x": 0.5,
+          "y": 0.25
+        },
+        {
+          "type": "time_card",
+          "text": "5 năm",
+          "start_t": 5.1374,
+          "duration": 1.4,
+          "x": 0.5,
+          "y": 0.25
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s16",
+      "start": 75.258667,
+      "end": 81.543521,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "sad",
+          "position": [
+            0.5,
+            0.83
+          ],
+          "scale": 1.65,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#24334f'/><stop offset='1' stop-color='#53647b'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='750' width='1920' height='330' rx='0' fill='#39465b' /><rect x='100' y='100' width='610' height='420' rx='18' fill='#4b6074' /><rect x='119' y='119' width='572' height='382' rx='8' fill='#263d63' /><circle cx='530' cy='220' r='57' fill='#e1e8f2' /><rect x='130' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='222' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='314' y='311' width='68' height='190' rx='3' fill='#52647a' /><rect x='406' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='498' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='590' y='311' width='68' height='190' rx='3' fill='#52647a' /><path d='M405 120V500M120 310H690' fill='none' stroke='#f3f0e8' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/><path d='M90 80 Q150 120 175 515 L80 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M720 80 Q650 135 640 520 L745 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1370' y='130' width='340' height='220' rx='12' fill='#7c8d8e' /><rect x='1385' y='145' width='310' height='190' rx='5' fill='#e8dfc8' /><path d='M1410 290L1490 210L1550 270L1630 185L1680 290Z' fill='#88a68b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1730' y='650' width='110' height='118' rx='12' fill='#976f54' /><ellipse cx='1726' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(-46 1780 650)'/><ellipse cx='1753' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(-23 1780 650)'/><ellipse cx='1780' cy='600' rx='25' ry='80' fill='#64927a' transform='rotate(0 1780 650)'/><ellipse cx='1807' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(23 1780 650)'/><ellipse cx='1834' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(46 1780 650)'/><ellipse cx='960' cy='900' rx='670' ry='95' fill='#56647a'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "heart1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 211C78 172 13 129 13 77C13 20 89 12 120 63C151 12 227 20 227 77C227 129 162 172 120 211Z' fill='#e87979' stroke='#a54f63' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M24 122H75L96 88L126 153L149 113H215' fill='none' stroke='#fff3df' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.76,
+          "y": 0.4,
+          "width": 0.15,
+          "height": 0.26666666666666666,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Mất niềm tin",
+          "x": 0.52,
+          "y": 0.12,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 58,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.38,
+          "y": 0.4,
+          "color": "#efc697",
+          "intensity": 0.35,
+          "radius": 0.4
+        }
+      ],
+      "post_processing": {
+        "color_grade": "dark_moody",
+        "vignette": 0.25
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s17",
+      "start": 81.543521,
+      "end": 88.049896,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "tired",
+          "position": [
+            0.5,
+            0.83
+          ],
+          "scale": 1.65,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#24334f'/><stop offset='1' stop-color='#53647b'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='750' width='1920' height='330' rx='0' fill='#39465b' /><rect x='100' y='100' width='610' height='420' rx='18' fill='#4b6074' /><rect x='119' y='119' width='572' height='382' rx='8' fill='#263d63' /><circle cx='530' cy='220' r='57' fill='#e1e8f2' /><rect x='130' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='222' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='314' y='311' width='68' height='190' rx='3' fill='#52647a' /><rect x='406' y='385' width='68' height='116' rx='3' fill='#52647a' /><rect x='498' y='348' width='68' height='153' rx='3' fill='#52647a' /><rect x='590' y='311' width='68' height='190' rx='3' fill='#52647a' /><path d='M405 120V500M120 310H690' fill='none' stroke='#f3f0e8' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/><path d='M90 80 Q150 120 175 515 L80 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M720 80 Q650 135 640 520 L745 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1370' y='130' width='340' height='220' rx='12' fill='#7c8d8e' /><rect x='1385' y='145' width='310' height='190' rx='5' fill='#e8dfc8' /><path d='M1410 290L1490 210L1550 270L1630 185L1680 290Z' fill='#88a68b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1730' y='650' width='110' height='118' rx='12' fill='#976f54' /><ellipse cx='1726' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(-46 1780 650)'/><ellipse cx='1753' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(-23 1780 650)'/><ellipse cx='1780' cy='600' rx='25' ry='80' fill='#64927a' transform='rotate(0 1780 650)'/><ellipse cx='1807' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(23 1780 650)'/><ellipse cx='1834' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(46 1780 650)'/><ellipse cx='960' cy='900' rx='670' ry='95' fill='#56647a'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "battery1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='18' y='63' width='193' height='114' rx='14' fill='#33485a' /><rect x='211' y='99' width='15' height='43' rx='4' fill='#33485a' /><rect x='29' y='74' width='171' height='92' rx='8' fill='#f7f0df' /><rect x='36' y='81' width='34' height='78' rx='5' fill='#e67e70' /></svg>",
+          "x": 0.76,
+          "y": 0.4,
+          "width": 0.15,
+          "height": 0.26666666666666666,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Mệt mỏi ≠ lười biếng",
+          "x": 0.52,
+          "y": 0.12,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 58,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "effects": [
+        {
+          "type": "rain",
+          "region": [
+            0.065,
+            0.11,
+            0.36,
+            0.46
+          ],
+          "density": 0.55,
+          "speed": 0.7,
+          "opacity": 0.4,
+          "seed": 26,
+          "z_index": 25
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.38,
+          "y": 0.4,
+          "color": "#efc697",
+          "intensity": 0.35,
+          "radius": 0.4
+        }
+      ],
+      "post_processing": {
+        "color_grade": "dark_moody",
+        "vignette": 0.25
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s18",
+      "start": 88.049896,
+      "end": 92.556208,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "happy",
+          "position": [
+            0.35,
+            0.83
+          ],
+          "scale": 1.6,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#f3e6d1'/><stop offset='1' stop-color='#d4dcd2'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><rect x='0' y='750' width='1920' height='330' rx='0' fill='#b8a38d' /><rect x='100' y='100' width='610' height='420' rx='18' fill='#4b6074' /><rect x='119' y='119' width='572' height='382' rx='8' fill='#a9dce8' /><circle cx='530' cy='220' r='57' fill='#ffe4a0' /><rect x='130' y='385' width='68' height='116' rx='3' fill='#8cb3be' /><rect x='222' y='348' width='68' height='153' rx='3' fill='#8cb3be' /><rect x='314' y='311' width='68' height='190' rx='3' fill='#8cb3be' /><rect x='406' y='385' width='68' height='116' rx='3' fill='#8cb3be' /><rect x='498' y='348' width='68' height='153' rx='3' fill='#8cb3be' /><rect x='590' y='311' width='68' height='190' rx='3' fill='#8cb3be' /><path d='M405 120V500M120 310H690' fill='none' stroke='#f3f0e8' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/><path d='M90 80 Q150 120 175 515 L80 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M720 80 Q650 135 640 520 L745 530 Z' fill='#68818d' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1370' y='130' width='340' height='220' rx='12' fill='#7c8d8e' /><rect x='1385' y='145' width='310' height='190' rx='5' fill='#e8dfc8' /><path d='M1410 290L1490 210L1550 270L1630 185L1680 290Z' fill='#88a68b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><rect x='1730' y='650' width='110' height='118' rx='12' fill='#976f54' /><ellipse cx='1726' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(-46 1780 650)'/><ellipse cx='1753' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(-23 1780 650)'/><ellipse cx='1780' cy='600' rx='25' ry='80' fill='#64927a' transform='rotate(0 1780 650)'/><ellipse cx='1807' cy='581' rx='25' ry='80' fill='#64927a' transform='rotate(23 1780 650)'/><ellipse cx='1834' cy='562' rx='25' ry='80' fill='#64927a' transform='rotate(46 1780 650)'/><ellipse cx='960' cy='900' rx='670' ry='95' fill='#dcd1ba'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "check1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='98' fill='#3c9f80' /><path d='M61 120L104 163L181 79' fill='none' stroke='#fff' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.72,
+          "y": 0.45,
+          "width": 0.19,
+          "height": 0.3377777777777778,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Bắt đầu từ việc nhỏ",
+          "x": 0.53,
+          "y": 0.14,
+          "width": 0.8,
+          "height": 0.1,
+          "font_size": 60,
+          "fill": "#244454",
+          "z_index": 120
+        }
+      ],
+      "effects": [
+        {
+          "type": "dust",
+          "density": 0.35,
+          "opacity": 0.35,
+          "seed": 17,
+          "region": [
+            0.1,
+            0.13,
+            0.6,
+            0.68
+          ]
+        }
+      ],
+      "lighting": [
+        {
+          "type": "window_light",
+          "x": 0.24,
+          "y": 0.3,
+          "color": "#ffe4a3",
+          "intensity": 0.55,
+          "radius": 0.65
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.35,
+        "easing": "ease_in_out"
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s19",
+      "start": 92.556208,
+      "end": 98.150312,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='1610' cy='180' r='330' fill='#31576b' /><circle cx='230' cy='920' r='300' fill='#203c52' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Bốn hành động nhỏ",
+          "x": 0.5,
+          "y": 0.15,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 65,
+          "fill": "#f9fafb",
+          "z_index": 120
+        },
+        {
+          "id": "card0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.2,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "book3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><path d='M120 48V203' fill='none' stroke='#33485a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 70Q75 57 103 77 M137 77Q175 57 208 70' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 95Q75 82 103 102 M137 102Q175 82 208 95' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 120Q75 107 103 127 M137 127Q175 107 208 120' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 145Q75 132 103 152 M137 152Q175 132 208 145' fill='none' stroke='#a0a8a4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.2,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab0",
+          "type": "text",
+          "text": "1 trang sách",
+          "x": 0.2,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.4,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "dumbbell6",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='25' y='103' width='190' height='34' rx='10' fill='#7c96a9' /><rect x='18' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='178' y='62' width='44' height='116' rx='10' fill='#29465c' /><rect x='0' y='85' width='22' height='70' rx='7' fill='#5b788b' /><rect x='218' y='85' width='22' height='70' rx='7' fill='#5b788b' /></svg>",
+          "x": 0.4,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.25,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab1",
+          "type": "text",
+          "text": "5 phút tập",
+          "x": 0.4,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.6,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "phone9",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><rect x='48' y='12' width='144' height='216' rx='22' fill='#172b40' /><rect x='59' y='27' width='122' height='177' rx='12' fill='#9adce8' /><rect x='98' y='19' width='43' height='6' rx='3' fill='#72869a' /><rect x='70' y='42' width='100' height='39' rx='6' fill='#ffffff' /><circle cx='84' cy='55' r='7' fill='#527b9a' /><rect x='96' y='51' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='92' width='100' height='39' rx='6' fill='#d8a5bb' /><circle cx='84' cy='105' r='7' fill='#527b9a' /><rect x='96' y='101' width='61' height='5' rx='2' fill='#6688a3' /><rect x='70' y='142' width='100' height='39' rx='6' fill='#f5d58d' /><circle cx='84' cy='155' r='7' fill='#527b9a' /><rect x='96' y='151' width='61' height='5' rx='2' fill='#6688a3' /></svg>",
+          "x": 0.6,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.5,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab2",
+          "type": "text",
+          "text": "Đặt máy xuống",
+          "x": 0.6,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        },
+        {
+          "id": "card3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7' /></svg>",
+          "x": 0.8,
+          "y": 0.52,
+          "width": 0.2,
+          "height": 0.43,
+          "z_index": 1
+        },
+        {
+          "id": "check12",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='98' fill='#3c9f80' /><path d='M61 120L104 163L181 79' fill='none' stroke='#fff' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.8,
+          "y": 0.46,
+          "width": 0.125,
+          "height": 0.2222222222222222,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.75,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "lab3",
+          "type": "text",
+          "text": "Hoàn thành",
+          "x": 0.8,
+          "y": 0.69,
+          "width": 0.23,
+          "height": 0.1,
+          "font_size": 38,
+          "fill": "#17354a",
+          "z_index": 120
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "audio_effects": [
+        {
+          "type": "ding",
+          "start_t": 0.4,
+          "volume": 0.1
+        },
+        {
+          "type": "ding",
+          "start_t": 1.6,
+          "volume": 0.1
+        },
+        {
+          "type": "ding",
+          "start_t": 2.8,
+          "volume": 0.1
+        },
+        {
+          "type": "ding",
+          "start_t": 3.9999999999999996,
+          "volume": 0.1
+        }
+      ],
+      "camera": "static"
+    },
+    {
+      "id": "s20",
+      "start": 98.150312,
+      "end": 102.579167,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "expression": "happy",
+          "position": [
+            0.52,
+            0.73
+          ],
+          "scale": 1.6,
+          "facing": "front"
+        }
+      ],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#e5e6ce'/><stop offset='1' stop-color='#88b7a8'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><path d='M0 920L570 810L1030 650L1920 300V1080H0Z' fill='#518c7b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "mountain1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M0 218L90 69L131 132L174 26L240 218Z' fill='#6c9e9b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M143 81L174 26L201 91L174 76Z' fill='#f9f5de' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M174 26V0H224L207 17H174' fill='none' stroke='#e6a44d' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.82,
+          "y": 0.37,
+          "width": 0.19,
+          "height": 0.3377777777777778,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Tốt hơn ngày hôm qua",
+          "x": 0.5,
+          "y": 0.13,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 62,
+          "fill": "#1b4650",
+          "z_index": 120
+        }
+      ],
+      "lighting": [
+        {
+          "type": "rim_light",
+          "x": 0.58,
+          "y": 0.34,
+          "color": "#ffeab3",
+          "intensity": 0.45,
+          "radius": 0.6,
+          "target_id": "main_character"
+        }
+      ],
+      "shadows": [
+        {
+          "type": "contact_shadow",
+          "target_id": "main_character",
+          "intensity": 0.4,
+          "opacity": 0.35
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "camera": "static"
+    },
+    {
+      "id": "s21",
+      "start": 102.579167,
+      "end": 108.102563,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#1d3848'/><stop offset='1' stop-color='#39756f'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "step0",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.2,
+          "y": 0.86,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.0,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "step1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.32,
+          "y": 0.775,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.4,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "step2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.44,
+          "y": 0.69,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0.8,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "step3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.56,
+          "y": 0.605,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 1.2000000000000002,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "step4",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.6799999999999999,
+          "y": 0.52,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 1.6,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "step5",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 260 110'><rect x='0' y='0' width='260' height='110' rx='9' fill='#c9ad79' /><rect x='0' y='0' width='260' height='14' rx='5' fill='#f1d8a1' /></svg>",
+          "x": 0.8,
+          "y": 0.43499999999999994,
+          "width": 0.14,
+          "height": 0.1,
+          "z_index": 5,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 2.0,
+              "duration": 0.3
+            }
+          ]
+        },
+        {
+          "id": "mountain7",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><path d='M0 218L90 69L131 132L174 26L240 218Z' fill='#6c9e9b' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M143 81L174 26L201 91L174 76Z' fill='#f9f5de' stroke='none' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/><path d='M174 26V0H224L207 17H174' fill='none' stroke='#e6a44d' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.84,
+          "y": 0.25,
+          "width": 0.16,
+          "height": 0.28444444444444444,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "Tương lai = hành động mỗi ngày",
+          "x": 0.5,
+          "y": 0.11,
+          "width": 0.95,
+          "height": 0.1,
+          "font_size": 55,
+          "fill": "#f9fafb",
+          "z_index": 120
+        }
+      ],
+      "post_processing": {
+        "color_grade": "clean_explainer"
+      },
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.25,
+        "easing": "ease_in_out"
+      },
+      "camera": "slow_zoom_in"
+    },
+    {
+      "id": "s22",
+      "start": 108.102563,
+      "end": 111.318875,
+      "background_color": "#172c43",
+      "subtitle": "",
+      "characters": [],
+      "objects": [
+        {
+          "id": "background",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#153a4b'/><stop offset='1' stop-color='#377f72'/></linearGradient></defs><rect x='0' y='0' width='1920' height='1080' rx='0' fill='url(#bg)' /><circle cx='960' cy='500' r='380' fill='#498c80' /><circle cx='960' cy='500' r='295' fill='#5c9a89' /></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1,
+          "height": 1,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "check1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='98' fill='#3c9f80' /><path d='M61 120L104 163L181 79' fill='none' stroke='#fff' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+          "x": 0.5,
+          "y": 0.4,
+          "width": 0.18,
+          "height": 0.31999999999999995,
+          "z_index": 20,
+          "object_effects": [
+            {
+              "type": "pop_in",
+              "start_t": 0,
+              "duration": 0.4
+            }
+          ]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "text": "NGAY BÂY GIỜ",
+          "x": 0.5,
+          "y": 0.72,
+          "width": 0.85,
+          "height": 0.1,
+          "font_size": 100,
+          "fill": "#fff1bd",
+          "z_index": 120
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "title",
+          "property": "opacity",
+          "easing": "ease_in_out",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "value": 0
+            },
+            {
+              "t": 1.54383,
+              "value": 0
+            },
+            {
+              "t": 2.090603,
+              "value": 1
+            },
+            {
+              "t": 3.216312,
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "sparkle",
+          "density": 0.45,
+          "opacity": 0.45,
+          "seed": 42,
+          "region": [
+            0.19,
+            0.18,
+            0.81,
+            0.78
+          ]
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.5,
+          "y": 0.42,
+          "color": "#ffe1a0",
+          "intensity": 0.5,
+          "radius": 0.58
+        }
+      ],
+      "post_processing": {
+        "color_grade": "cinematic_warm",
+        "bloom": 0.18
+      },
+      "transition": {
+        "type": "cut",
+        "duration": 0
+      },
+      "audio_effects": [
+        {
+          "type": "ding",
+          "start_t": 2,
+          "volume": 0.18
+        }
+      ],
+      "camera": "static"
+    }
+  ],
+  "subtitle_settings": {
+    "enabled": true,
+    "burn_in": true,
+    "font_size": 44,
+    "position": "bottom",
+    "max_lines": 2
+  }
+}

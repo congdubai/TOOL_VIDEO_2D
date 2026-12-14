@@ -67,22 +67,37 @@ def render_subtitle_overlay(
 ) -> Image.Image:
     """Tạo lớp ảnh RGBA chứa hộp phụ đề (tối đa 2 dòng mặc định, cỡ chữ 42-48px ở 1080p)."""
     cfg = settings or {}
-    font_size = int(cfg.get("font_size") or max(20, int(round(frame_h * (44.0 / 1080.0)))))
-    max_lines = int(cfg.get("max_lines", 2))
-    stroke_w = int(cfg.get("outline_width", config.SUBTITLE_STROKE_WIDTH))
-    text_color = cfg.get("color", config.SUBTITLE_TEXT_COLOR)
+    raw_fs = int(cfg.get("font_size") or max(20, int(round(frame_h * (44.0 / 1080.0)))))
+    font_size = max(14, int(round(raw_fs * (frame_h / 1080.0))) if frame_h != 1080 and cfg.get("font_size") else raw_fs)
+    max_lines = max(1, int(cfg.get("max_lines", 2)))
+    stroke_w = max(0, int(cfg.get("outline_width", config.SUBTITLE_STROKE_WIDTH)))
+    text_color = cfg.get("font_color") or cfg.get("color") or config.SUBTITLE_TEXT_COLOR
     stroke_color = cfg.get("outline_color", config.SUBTITLE_STROKE_COLOR)
+    bg_opacity = cfg.get("bg_opacity")
     bg_color = cfg.get("bg_color", config.SUBTITLE_BG_COLOR)
-    position = str(cfg.get("position", "bottom"))
+    if bg_opacity is not None:
+        op_i = max(0, min(255, int(round(float(bg_opacity) * 255))))
+        bg_color = (18, 18, 24, op_i)
+    position = str(cfg.get("position", "bottom")).lower()
+    align = str(cfg.get("align", "center")).lower()
+    bottom_margin = cfg.get("bottom_margin")
+    max_width_ratio = float(cfg.get("max_width_ratio", cfg.get("max_width", config.SUBTITLE_MAX_WIDTH_RATIO)))
+    if max_width_ratio > 1.5:
+        max_width_ratio = max_width_ratio / max(1, frame_w)
+    shadow_on = bool(cfg.get("shadow", True))
 
-    cache_key = (text, frame_w, frame_h, font_size, max_lines, position, str(text_color))
+    cache_key = (
+        text, frame_w, frame_h, font_size, max_lines, position, align,
+        str(text_color), str(stroke_color), stroke_w, str(bg_color),
+        round(max_width_ratio, 3), str(bottom_margin), shadow_on,
+    )
     if cache_key in _OVERLAY_CACHE:
         return _OVERLAY_CACHE[cache_key]
 
     overlay = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
-    max_text_w = int(round(frame_w * config.SUBTITLE_MAX_WIDTH_RATIO))
+    max_text_w = int(round(frame_w * max(0.3, min(0.95, max_width_ratio))))
     curr_fs = font_size
     font = _load_subtitle_font(curr_fs)
     lines = _wrap_text(draw, text, font, max_text_w)
@@ -111,7 +126,7 @@ def render_subtitle_overlay(
     box_w = min(frame_w - 40, max_line_w + pad_x * 2)
     box_h = total_text_h + pad_y * 2
 
-    margin_v = int(round(frame_h * config.SUBTITLE_BOTTOM_MARGIN_RATIO))
+    margin_v = int(round(float(bottom_margin) * (frame_h / 1080.0))) if bottom_margin is not None else int(round(frame_h * config.SUBTITLE_BOTTOM_MARGIN_RATIO))
     box_x0 = (frame_w - box_w) // 2
     if position == "top":
         box_y0 = margin_v
@@ -120,17 +135,25 @@ def render_subtitle_overlay(
         box_y1 = frame_h - margin_v
         box_y0 = box_y1 - box_h
 
-    draw.rounded_rectangle(
-        [box_x0, box_y0, box_x0 + box_w, box_y1],
-        radius=max(10, int(round(curr_fs * 0.35))),
-        fill=bg_color,
-    )
+    if not (isinstance(bg_color, (list, tuple)) and len(bg_color) >= 4 and int(bg_color[3]) <= 0):
+        draw.rounded_rectangle(
+            [box_x0, box_y0, box_x0 + box_w, box_y1],
+            radius=max(10, int(round(curr_fs * 0.35))),
+            fill=bg_color,
+        )
 
     curr_y = box_y0 + pad_y
     for idx, line in enumerate(lines):
         lw = line_widths[idx]
         lh = line_heights[idx]
-        tx = (frame_w - lw) // 2
+        if align == "left":
+            tx = box_x0 + pad_x
+        elif align == "right":
+            tx = box_x0 + box_w - pad_x - lw
+        else:
+            tx = (frame_w - lw) // 2
+        if shadow_on:
+            draw.text((tx + 2, curr_y + 2), line, font=font, fill=(0, 0, 0, 140))
         draw.text(
             (tx, curr_y),
             line,
@@ -172,11 +195,10 @@ def _parse_ts_sec(ts: str) -> float:
     return float(cleaned)
 
 
-def parse_srt_or_vtt(path: Path) -> list[dict[str, Any]]:
-    """Đọc phụ đề từ file .srt hoặc .vtt sang danh sách {start, end, text}."""
-    raw = Path(path).read_text(encoding="utf-8-sig")
+def parse_srt_text(raw: str) -> list[dict[str, Any]]:
+    """Parse nội dung chuỗi .srt hoặc .vtt sang danh sách {start, end, text}."""
     cues: list[dict[str, Any]] = []
-    blocks = re.split(r"\r?\n\s*\r?\n", raw.strip())
+    blocks = re.split(r"\r?\n\s*\r?\n", raw.lstrip("\ufeff").strip())
     for blk in blocks:
         lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
         if not lines or lines[0].upper().startswith("WEBVTT"):
@@ -193,6 +215,11 @@ def parse_srt_or_vtt(path: Path) -> list[dict[str, Any]]:
         if text and end > start:
             cues.append({"start": start, "end": end, "text": text})
     return cues
+
+
+def parse_srt_or_vtt(path: Path) -> list[dict[str, Any]]:
+    """Đọc phụ đề từ file .srt hoặc .vtt sang danh sách {start, end, text}."""
+    return parse_srt_text(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def load_subtitle_cues(doc: dict[str, Any], base_dir: Path | None = None) -> list[dict[str, Any]]:
@@ -230,6 +257,16 @@ def load_subtitle_cues(doc: dict[str, Any], base_dir: Path | None = None) -> lis
                 txt = str(it.get("text") or "").strip()
                 if txt:
                     cues.append({"start": float(it["start"]), "end": float(it["end"]), "text": txt})
+            return cues
+    tl_inline = doc.get("timeline_data") or doc.get("_timeline_data")
+    if isinstance(tl_inline, dict):
+        items = tl_inline.get("segments") or tl_inline.get("sentences") or []
+        cues = [
+            {"start": float(it["start"]), "end": float(it["end"]), "text": str(it["text"]).strip()}
+            for it in items
+            if isinstance(it, dict) and it.get("type", "speech") == "speech" and str(it.get("text") or "").strip()
+        ]
+        if cues:
             return cues
     return []
 

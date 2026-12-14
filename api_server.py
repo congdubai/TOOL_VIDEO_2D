@@ -1148,6 +1148,28 @@ def api_v8_storyboard_thumbnails(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "count": len(thumbs), "thumbnails": thumbs}
 
 
+@app.post("/api/v8/subtitles/parse-srt")
+def api_v8_parse_srt(payload: dict[str, Any]) -> dict[str, Any]:
+    import subtitles as sub_mod
+    srt_text = str(payload.get("srt", ""))
+    cues = sub_mod.parse_srt_text(srt_text)
+    return {"ok": True, "count": len(cues), "subtitles": cues}
+
+
+@app.post("/api/v8/subtitles/export-srt")
+def api_v8_export_srt(payload: dict[str, Any]) -> dict[str, Any]:
+    import subtitles as sub_mod
+    doc = payload.get("timeline") or payload
+    cues = sub_mod.load_subtitle_cues(doc)
+    if not cues:
+        for sc in doc.get("scenes", []) if isinstance(doc, dict) else []:
+            if isinstance(sc, dict) and sc.get("subtitle"):
+                cues.append({"start": float(sc.get("start", 0.0)), "end": float(sc.get("end", 1.0)), "text": str(sc["subtitle"]).strip()})
+    out_p = config.OUTPUT_DIR / "exported_subtitles.srt"
+    sub_mod.export_srt_from_cues(cues, out_p)
+    return {"ok": True, "count": len(cues), "srt": out_p.read_text(encoding="utf-8")}
+
+
 @app.get("/api/v6/library")
 def api_v6_library() -> dict[str, Any]:
     from v6.asset_library import list_v6_library

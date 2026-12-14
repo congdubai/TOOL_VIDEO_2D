@@ -737,17 +737,21 @@ def render_v4_scene_frame(
     ordered_entities = sort_depth_entities(depth_entities, prev_rank_map=scene.get("_v7_prev_depth_ranks"))
     scene["_v7_prev_depth_ranks"] = {e.entity_id: r for r, e in enumerate(ordered_entities)}
 
-    sub_settings = v4_doc.get("subtitle_settings", {})
-    sub_text = scene.get("subtitle")
-    if not sub_text:
+    sub_settings = {**(v4_doc.get("subtitle_style") or {}), **(v4_doc.get("subtitle_settings") or {})}
+    sub_enabled = bool(sub_settings.get("enabled", True)) and bool(sub_settings.get("burn_in", True))
+    sub_text: str | None = None
+    if sub_enabled:
         cues = v4_doc.get("_resolved_subtitle_cues")
         if cues is None:
             cues = subtitles.load_subtitle_cues(v4_doc)
             v4_doc["_resolved_subtitle_cues"] = cues
-        sub_text = subtitles.get_subtitle_at_time(cues, global_t)
+        if cues:
+            sub_text = subtitles.get_subtitle_at_time(cues, global_t)
+        if not sub_text:
+            sub_text = scene.get("subtitle")
 
     sub_overlay: Image.Image | None = None
-    if sub_text and str(sub_text).strip() and bool(sub_settings.get("burn_in", True)):
+    if sub_enabled and sub_text and str(sub_text).strip():
         sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
 
     cam_box = None

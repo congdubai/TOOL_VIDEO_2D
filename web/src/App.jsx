@@ -251,6 +251,61 @@ export default function App() {
     }
   }
 
+  const handleImportSrt = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const srt = await file.text()
+      const data = await apiJson('/api/v8/subtitles/parse-srt', {
+        method: 'POST',
+        body: JSON.stringify({ srt }),
+      })
+      const nextSub = { ...(timeline.subtitle_settings || {}), enabled: true, burn_in: true }
+      updateTimeline({ ...timeline, subtitles: data.subtitles, subtitle_settings: nextSub })
+      notify('success', 'Nạp SRT thành công', `${data.count} câu phụ đề`)
+    } catch (err) {
+      notify('error', 'Import SRT thất bại', err.message)
+    }
+  }
+
+  const handleImportAudioTimeline = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const tlData = JSON.parse(await file.text())
+      const items = tlData.segments || tlData.sentences || []
+      const cues = items
+        .filter((it) => (it.type || 'speech') === 'speech' && (it.text || '').trim())
+        .map((it) => ({ start: Number(it.start), end: Number(it.end), text: String(it.text).trim() }))
+      const nextSub = { ...(timeline.subtitle_settings || {}), enabled: true, burn_in: true }
+      updateTimeline({ ...timeline, timeline_data: tlData, subtitles: cues, subtitle_settings: nextSub })
+      notify('success', 'Nạp Timeline thành công', `${cues.length} câu phụ đề từ VOICE_2D`)
+    } catch (err) {
+      notify('error', 'Import Timeline thất bại', err.message)
+    }
+  }
+
+  const handleExportSrt = async () => {
+    try {
+      const data = await apiJson('/api/v8/subtitles/export-srt', {
+        method: 'POST',
+        body: JSON.stringify({ timeline }),
+      })
+      const blob = new Blob([data.srt || ''], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${(timeline.title || 'subtitles').replace(/[^\w\-]+/g, '_')}.srt`
+      a.click()
+      URL.revokeObjectURL(url)
+      notify('success', 'Xuất SRT thành công', `${data.count} câu phụ đề`)
+    } catch (err) {
+      notify('error', 'Xuất SRT thất bại', err.message)
+    }
+  }
+
   const applyJsonText = () => {
     setError('')
     try {
@@ -547,6 +602,80 @@ export default function App() {
                   Chưa gắn audio (video xuất ra sẽ không có tiếng).
                 </div>
               )}
+            </div>
+          </div>
+
+          <div style={{ marginTop: 12, padding: '10px', borderRadius: 8, background: '#11161f', border: '1px solid #283244', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>
+                <input
+                  type="checkbox"
+                  checked={((timeline.subtitle_settings?.enabled ?? timeline.subtitle_style?.enabled ?? true) !== false) && ((timeline.subtitle_settings?.burn_in ?? true) !== false)}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    updateTimeline({
+                      ...timeline,
+                      subtitle_style: { ...(timeline.subtitle_style || {}), enabled: on },
+                      subtitle_settings: { ...(timeline.subtitle_settings || {}), enabled: on, burn_in: on },
+                    })
+                  }}
+                />
+                Bật Phụ đề (Burn-in MP4) {Array.isArray(timeline.subtitles) && timeline.subtitles.length > 0 ? `• ${timeline.subtitles.length} câu` : ''}
+              </label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <label className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11, cursor: 'pointer' }}>
+                  Import SRT
+                  <input type="file" accept=".srt,.vtt" style={{ display: 'none' }} onChange={handleImportSrt} />
+                </label>
+                <label className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11, cursor: 'pointer' }}>
+                  Import Timeline
+                  <input type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportAudioTimeline} />
+                </label>
+                <button type="button" className="btn-secondary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={handleExportSrt}>
+                  Xuất SRT
+                </button>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, fontSize: 11 }}>
+              <div>
+                <span style={{ color: '#9aa4b8' }}>Cỡ chữ</span>
+                <input
+                  type="number"
+                  min={24}
+                  max={72}
+                  value={timeline.subtitle_settings?.font_size ?? 44}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), font_size: Number(e.target.value) } })}
+                />
+              </div>
+              <div>
+                <span style={{ color: '#9aa4b8' }}>Màu chữ</span>
+                <input
+                  type="color"
+                  value={timeline.subtitle_settings?.font_color || '#ffffff'}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), font_color: e.target.value } })}
+                />
+              </div>
+              <div>
+                <span style={{ color: '#9aa4b8' }}>Vị trí</span>
+                <select
+                  value={timeline.subtitle_settings?.position || 'bottom'}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), position: e.target.value } })}
+                >
+                  <option value="bottom">Dưới</option>
+                  <option value="top">Trên</option>
+                </select>
+              </div>
+              <div>
+                <span style={{ color: '#9aa4b8' }}>Nền mờ</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  value={timeline.subtitle_settings?.bg_opacity ?? 0.65}
+                  onChange={(e) => updateTimeline({ ...timeline, subtitle_settings: { ...(timeline.subtitle_settings || {}), bg_opacity: Number(e.target.value) } })}
+                />
+              </div>
             </div>
           </div>
 

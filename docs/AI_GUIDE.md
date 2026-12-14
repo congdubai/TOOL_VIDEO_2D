@@ -310,3 +310,36 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 ### 10.5. Trạng thái hỗ trợ V8.2
 - **Đã hỗ trợ**: Hand System V3 (25 gestures + 3 LODs), `limb_visibility`, 9 pose ngủ/nằm, sửa depth sorting card/icon, 12 Color Harmony presets, Smart Visual Validator heuristics, Storyboard Thumbnails API, bản JSON sửa `demos/Luoi_Nhac_V8_Cinematic_Test_111s_v82_fixed.json`.
 - **Hỗ trợ một phần**: Kiểm tra va chạm/thẩm mỹ trong Visual Validator là heuristic; `dynamic_character.py` nhận tham số `limb_visibility`/`hand_lod` nhưng ưu tiên dùng rig chuẩn `main_character` & `npc_*` cho biểu cảm tay chi tiết.
+
+---
+
+## 11. V8.3 Production Ready Specification
+
+### 11.1. SVG Gradients (`<linearGradient>` / `<radialGradient>`)
+- `v4/svg_renderer.py` hỗ trợ `<defs>` chứa `<linearGradient>` và `<radialGradient>` (`url(#id)`, `gradientUnits="objectBoundingBox" | "userSpaceOnUse"`, `<stop offset="..." stop-color="..." stop-opacity="..."/>`).
+
+### 11.2. Subtitle Engine & SRT / Timeline Synchronization
+- Cấu hình ở root JSON (`subtitle_style` hoặc `subtitle_settings`):
+  ```json
+  "subtitle_settings": {
+    "enabled": true,
+    "burn_in": true,
+    "font_size": 44,
+    "font_color": "#ffffff",
+    "outline_color": "#111111",
+    "outline_width": 3,
+    "bg_opacity": 0.65,
+    "position": "bottom",
+    "align": "center",
+    "max_lines": 2,
+    "shadow": true
+  }
+  ```
+- Nguồn phụ đề theo thứ tự ưu tiên trên global timeline (`global_t`): `subtitles[]` inline -> `subtitle_file` (`.srt` / `.vtt`) -> `audio_timeline` / `timeline_data` từ `TOOL_VOICE_2D` -> `scenes[].subtitle`.
+- API & UI trong tab Vector Animation: `POST /api/v8/subtitles/parse-srt`, `POST /api/v8/subtitles/export-srt`, cùng bảng điều khiển bật/tắt phụ đề, cỡ chữ, màu chữ, vị trí, nền mờ ngay trong UI.
+- Phụ đề luôn được composite ở bước cuối cùng **sau** camera, lighting, bloom và color grading để giữ sắc nét.
+
+### 11.3. Clean Export & Bản sửa chuẩn sản xuất
+- Mặc định `debug_depth_overlay` và `debug_perf_overlay` đều tắt (`false`) khi xuất MP4 chính thức.
+- Bản sửa đầy đủ của video 111 giây: `demos/Luoi_Nhac_V8_Cinematic_Test_111s_v83_fixed.json`.
+- Bộ kiểm thử Production Ready (TEST 01–23): `tests/test_v83_production_ready.py`.

@@ -309,6 +309,70 @@ def _extract_inline_style(attrib: dict[str, str]) -> dict[str, str]:
     return merged
 
 
+def _collect_svg_gradients(root: ET.Element) -> dict[str, ET.Element]:
+    grads: dict[str, ET.Element] = {}
+    for el in root.iter():
+        tag = el.tag.split("}")[-1].lower()
+        if tag in ("lineargradient", "radialgradient") and el.attrib.get("id"):
+            grads[el.attrib["id"]] = el
+    return grads
+
+
+def _parse_grad_coord(val: str | None, default_val: float, span: float, origin: float, is_user_space: bool) -> float:
+    if val is None or not val.strip():
+        return origin + default_val * span if not is_user_space else default_val
+    s = val.strip()
+    if s.endswith("%"):
+        f = float(s[:-1]) / 100.0
+        return origin + f * span
+    f = float(s)
+    if is_user_space:
+        return f
+    return origin + f * span
+
+
+def _make_cairo_gradient(
+    grad_elem: ET.Element,
+    palette: dict[str, tuple[int, int, int]],
+    op: float,
+    path_bbox: tuple[float, float, float, float],
+) -> cairo.Pattern | None:
+    x0_b, y0_b, x1_b, y1_b = path_bbox
+    bw = max(1.0, x1_b - x0_b)
+    bh = max(1.0, y1_b - y0_b)
+    tag = grad_elem.tag.split("}")[-1].lower()
+    units = grad_elem.attrib.get("gradientUnits", "objectBoundingBox").strip()
+    is_user = units == "userSpaceOnUse"
+
+    if tag == "lineargradient":
+        gx1 = _parse_grad_coord(grad_elem.attrib.get("x1"), 0.0, bw, x0_b, is_user)
+        gy1 = _parse_grad_coord(grad_elem.attrib.get("y1"), 0.0, bh, y0_b, is_user)
+        gx2 = _parse_grad_coord(grad_elem.attrib.get("x2"), 1.0, bw, x0_b, is_user)
+        gy2 = _parse_grad_coord(grad_elem.attrib.get("y2"), 0.0, bh, y0_b, is_user)
+        pat: cairo.Pattern = cairo.LinearGradient(gx1, gy1, gx2, gy2)
+    else:
+        cx = _parse_grad_coord(grad_elem.attrib.get("cx"), 0.5, bw, x0_b, is_user)
+        cy = _parse_grad_coord(grad_elem.attrib.get("cy"), 0.5, bh, y0_b, is_user)
+        r = _parse_grad_coord(grad_elem.attrib.get("r"), 0.5, max(bw, bh), 0.0, is_user)
+        pat = cairo.RadialGradient(cx, cy, 0.0, cx, cy, max(1.0, r))
+
+    stops = [ch for ch in grad_elem if ch.tag.split("}")[-1].lower() == "stop"]
+    for idx_s, st_el in enumerate(stops):
+        st_attrs = _extract_inline_style(st_el.attrib)
+        off_raw = st_attrs.get("offset")
+        if off_raw is None:
+            off = 0.0 if idx_s == 0 else (1.0 if idx_s == len(stops) - 1 else idx_s / max(1, len(stops) - 1))
+        elif off_raw.strip().endswith("%"):
+            off = float(off_raw.strip()[:-1]) / 100.0
+        else:
+            off = float(off_raw)
+        col = parse_color(st_attrs.get("stop-color", "#000000"), palette, (0, 0, 0, 1.0))
+        stop_op = _parse_num(st_attrs.get("stop-opacity"), 1.0)
+        if col is not None:
+            pat.add_color_stop_rgba(max(0.0, min(1.0, off)), col[0] / 255.0, col[1] / 255.0, col[2] / 255.0, col[3] * stop_op * op)
+    return pat if stops else None
+
+
 def _paint_shape(
     ctx: cairo.Context,
     attrs: dict[str, str],
@@ -317,16 +381,29 @@ def _paint_shape(
     parent_fill: Any,
     parent_stroke: Any,
     parent_sw: float,
+    gradients: dict[str, ET.Element] | None = None,
 ) -> None:
     op = parent_opacity * _parse_num(attrs.get("opacity"), 1.0)
     fill_raw = attrs.get("fill", parent_fill)
     stroke_raw = attrs.get("stroke", parent_stroke)
     sw = _parse_num(attrs.get("stroke-width"), parent_sw)
 
-    fill_col = parse_color(fill_raw, palette)
+    grad_pat: cairo.Pattern | None = None
+    if isinstance(fill_raw, str) and gradients:
+        m_url = re.match(r"^\s*url\(\s*#([^)\s]+)\s*\)\s*$", fill_raw)
+        if m_url and m_url.group(1) in gradients:
+            grad_pat = _make_cairo_gradient(gradients[m_url.group(1)], palette, op, ctx.path_extents())
+
+    fill_col = None if grad_pat is not None else parse_color(fill_raw, palette)
     stroke_col = parse_color(stroke_raw, palette)
 
-    if fill_col is not None:
+    if grad_pat is not None:
+        ctx.set_source(grad_pat)
+        if stroke_col is not None:
+            ctx.fill_preserve()
+        else:
+            ctx.fill()
+    elif fill_col is not None:
         r, g, b, a = fill_col
         ctx.set_source_rgba(r / 255.0, g / 255.0, b / 255.0, a * op)
         if stroke_col is not None:
@@ -355,9 +432,10 @@ def _render_element(
     parent_sw: float = 2.0,
     layer_id: str | None = None,
     inside_target_layer: bool = False,
+    gradients: dict[str, ET.Element] | None = None,
 ) -> None:
     tag = elem.tag.split("}")[-1].lower()
-    if tag in ("defs", "title", "desc", "metadata"):
+    if tag in ("defs", "title", "desc", "metadata", "lineargradient", "radialgradient"):
         return
 
     attrs = _extract_inline_style(elem.attrib)
@@ -377,6 +455,7 @@ def _render_element(
             _render_element(
                 ctx, child, palette, op, fill_cur, stroke_cur, sw_cur,
                 layer_id=layer_id, inside_target_layer=active if layer_id else True,
+                gradients=gradients,
             )
     elif active:
         if tag == "rect":
@@ -387,12 +466,12 @@ def _render_element(
                 style_lib.rounded_rect_path(ctx, x, y, w, h, rx)
             else:
                 ctx.rectangle(x, y, w, h)
-            _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw)
+            _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw, gradients=gradients)
         elif tag == "circle":
             cx, cy, r = _parse_num(attrs.get("cx")), _parse_num(attrs.get("cy")), _parse_num(attrs.get("r"))
             if r > 0:
                 ctx.arc(cx, cy, r, 0, 2 * math.pi)
-                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw)
+                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw, gradients=gradients)
         elif tag == "ellipse":
             cx, cy = _parse_num(attrs.get("cx")), _parse_num(attrs.get("cy"))
             rx, ry = _parse_num(attrs.get("rx")), _parse_num(attrs.get("ry"))
@@ -402,11 +481,11 @@ def _render_element(
                 ctx.scale(rx, ry)
                 ctx.arc(0, 0, 1.0, 0, 2 * math.pi)
                 ctx.restore()
-                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw)
+                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw, gradients=gradients)
         elif tag == "line":
             ctx.move_to(_parse_num(attrs.get("x1")), _parse_num(attrs.get("y1")))
             ctx.line_to(_parse_num(attrs.get("x2")), _parse_num(attrs.get("y2")))
-            _paint_shape(ctx, attrs, palette, parent_opacity, "none", parent_stroke, parent_sw)
+            _paint_shape(ctx, attrs, palette, parent_opacity, "none", parent_stroke, parent_sw, gradients=gradients)
         elif tag in ("polyline", "polygon"):
             nums = [float(n) for n in re.findall(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", attrs.get("points", ""))]
             if len(nums) >= 4:
@@ -415,12 +494,12 @@ def _render_element(
                     ctx.line_to(nums[i], nums[i + 1])
                 if tag == "polygon":
                     ctx.close_path()
-                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw)
+                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw, gradients=gradients)
         elif tag == "path":
             d = attrs.get("d", "")
             if d:
                 _trace_svg_path(ctx, d)
-                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw)
+                _paint_shape(ctx, attrs, palette, parent_opacity, parent_fill, parent_stroke, parent_sw, gradients=gradients)
         elif tag == "text":
             txt = (elem.text or "").strip()
             if txt:
@@ -475,7 +554,8 @@ def render_svg_to_pil(
     ctx.translate(off_x - vx * scale, off_y - vy * scale)
     ctx.scale(scale, scale)
 
-    _render_element(ctx, root, palette, layer_id=layer_id, inside_target_layer=(layer_id is None))
+    gradients = _collect_svg_gradients(root)
+    _render_element(ctx, root, palette, layer_id=layer_id, inside_target_layer=(layer_id is None), gradients=gradients)
     img = style_lib.surface_to_pil(surf)
 
     _SVG_CACHE[key] = img
