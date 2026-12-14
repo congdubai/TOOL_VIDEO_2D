@@ -217,7 +217,7 @@ def draw_main_character(
     outline_w = 3.6 * s
 
     lv = limb_visibility or {}
-    is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying_with_phone", "lying_with_phone_two_hands", "resting_on_bed"))
+    is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying", "lying_on_back", "lying_on_side", "lying_with_phone", "lying_with_phone_two_hands", "resting_on_bed"))
 
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float, show_foot: bool = True) -> tuple[float, float]:
         # Chân vector semi-flat mượt (Bezier qua khớp gối, viền ngoài + lõi sắc nét)

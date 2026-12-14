@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -289,6 +290,13 @@ def compile_v4_scene(
         )
     }
 
+    _has_blanket_obj = any(
+        isinstance(o, dict) and "blanket" in str(o.get("id", "")).lower()
+        for o in (scene.get("objects") or [])
+    )
+    _blanket_re = re.compile(r"(<(?:rect|path)[^>]*?(?:fill\s*=\s*['\"]#6997a0['\"]|id\s*=\s*['\"][^'\"]*blanket[^'\"]*['\"])[^>]*?/?>)", re.IGNORECASE)
+    _vb_open_re = re.compile(r"(<svg\b[^>]*>)", re.IGNORECASE)
+
     raw_objs: list[dict[str, Any]] = []
     for o in scene.get("objects", []):
         if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not o.get("part"):
@@ -297,6 +305,30 @@ def compile_v4_scene(
                 raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "manual", "z_index": 105})
             else:
                 raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
+        elif (
+            isinstance(o, dict)
+            and o.get("type") == "svg"
+            and not _has_blanket_obj
+            and _bed_lying_targets
+            and "bed" in str(o.get("id", "")).lower()
+            and isinstance(o.get("svg"), str)
+        ):
+            m_bl = _blanket_re.search(o["svg"])
+            m_svg = _vb_open_re.search(o["svg"])
+            if m_bl and m_svg:
+                bl_elem = m_bl.group(1)
+                rear_svg = o["svg"].replace(bl_elem, "", 1)
+                front_svg = f"{m_svg.group(1)}{bl_elem}</svg>"
+                raw_objs.append({**o, "svg": rear_svg})
+                raw_objs.append({
+                    **o,
+                    "id": f"{o.get('id', 'bed')}__blanket_fg",
+                    "svg": front_svg,
+                    "z_index": 105,
+                    "depth_sorting": "manual",
+                })
+            else:
+                raw_objs.append(o)
         else:
             raw_objs.append(o)
     for pkey in ("ai_props", "interactive_props"):
@@ -541,6 +573,16 @@ def render_v4_scene_frame(
         prev_pose = ov.get("_prev_pose")
         pose_blend = float(ov.get("_pose_blend", 1.0))
         pose = str(ov.get("pose", ch.get("pose", interaction_res.get("pose", "idle"))))
+        if pose in ("sleeping", "lying", "sleeping_on_back", "sleeping_on_side", "lying_on_back", "lying_on_side"):
+            _has_attached_phone = any(
+                isinstance(oo, dict)
+                and "phone" in str(oo.get("id", "")).lower()
+                and isinstance(oo.get("attach"), dict)
+                and str(oo["attach"].get("target_id", "")) == cid
+                for oo in (scene.get("objects") or [])
+            )
+            if _has_attached_phone:
+                pose = "lying_with_phone"
         expr = str(ov.get("expression", ch.get("expression", "neutral")))
         seq = ch.get("actions") or ch.get("pose_sequence")
         if isinstance(seq, list) and seq and "pose" not in ov:
