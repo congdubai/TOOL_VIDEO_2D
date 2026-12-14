@@ -266,7 +266,7 @@ export default function App() {
         karaoke_mode: true,
         font_family: 'Montserrat',
         font_weight: 800,
-        font_size: 60,
+        font_size: 32,
         normal_color: '#FFFFFF',
         active_color: '#BAFF00',
         outline_color: '#333333',
@@ -306,7 +306,7 @@ export default function App() {
         karaoke_mode: true,
         font_family: 'Montserrat',
         font_weight: 800,
-        font_size: 60,
+        font_size: 32,
         normal_color: '#FFFFFF',
         active_color: '#BAFF00',
         outline_color: '#333333',
@@ -369,7 +369,7 @@ export default function App() {
           karaoke_mode: true,
           font_family: 'Montserrat',
           font_weight: 800,
-          font_size: 60,
+          font_size: 32,
           normal_color: '#FFFFFF',
           active_color: '#BAFF00',
           outline_color: '#333333',
@@ -788,7 +788,7 @@ export default function App() {
                 onChange={(e) => {
                   const p = e.target.value
                   const presets = {
-                    montserrat_green_karaoke: { preset: 'montserrat_green_karaoke', karaoke_mode: true, font_family: 'Montserrat', font_weight: 800, font_size: 60, normal_color: '#FFFFFF', active_color: '#BAFF00', outline_color: '#333333', outline_width: 3, shadow: true, shadow_color: '#000000', shadow_opacity: 0.65, shadow_blur: 3, shadow_offset_y: 2, bg_opacity: 0.0, bottom_margin: 150, max_words_per_chunk: 5, highlight_mode: 'active_word_only' },
+                    montserrat_green_karaoke: { preset: 'montserrat_green_karaoke', karaoke_mode: true, font_family: 'Montserrat', font_weight: 800, font_size: 32, normal_color: '#FFFFFF', active_color: '#BAFF00', outline_color: '#333333', outline_width: 3, shadow: true, shadow_color: '#000000', shadow_opacity: 0.65, shadow_blur: 3, shadow_offset_y: 2, bg_opacity: 0.0, bottom_margin: 150, max_words_per_chunk: 5, highlight_mode: 'active_word_only' },
                     green_karaoke: { preset: 'green_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#A8F536', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     yellow_karaoke: { preset: 'yellow_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#FACC15', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     cyan_karaoke: { preset: 'cyan_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#22D3EE', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },

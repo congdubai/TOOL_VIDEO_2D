@@ -36,7 +36,7 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "karaoke_mode": True,
         "font_family": "Montserrat",
         "font_weight": 800,
-        "font_size": 60,
+        "font_size": 32,
         "normal_color": "#FFFFFF",
         "active_color": "#BAFF00",
         "outline_color": "#333333",
