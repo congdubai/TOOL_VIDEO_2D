@@ -868,18 +868,49 @@ def render_v4_scene_frame(
             nonlocal dst_rgb
             if not pending_objs:
                 return
-            p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+            p: Image.Image | None = None
             for o_it, tf_it in pending_objs:
                 fx_st_patch = tf_it.get("_v8_fx_state") if isinstance(tf_it, dict) else None
                 if fx_st_patch is not None:
                     from v8.object_fx import apply_patch_object_fx
+                    if p is None:
+                        p = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
                     obj_patch = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
                     obj_patch = draw_v4_object(obj_patch, o_it, tf_it, out_w, out_h, palette, st)
                     obj_patch = apply_patch_object_fx(obj_patch, fx_st_patch, seed=abs(hash(str(o_it.get("id", "obj")))) % 10000)
                     p.alpha_composite(obj_patch)
                 else:
-                    p = draw_v4_object(p, o_it, tf_it, out_w, out_h, palette, st)
-            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, p)
+                    okey = (
+                        id(o_it),
+                        str(o_it.get("id", "")),
+                        round(float(tf_it.get("x", 0.0)), 4),
+                        round(float(tf_it.get("y", 0.0)), 4),
+                        round(float(tf_it.get("scale", 1.0)), 4),
+                        round(float(tf_it.get("scale_x", 1.0)), 4),
+                        round(float(tf_it.get("scale_y", 1.0)), 4),
+                        round(float(tf_it.get("rotation", 0.0)), 3),
+                        round(float(tf_it.get("opacity", 1.0)), 3),
+                        bool(tf_it.get("flip_x", False)),
+                        out_w,
+                        out_h,
+                        id(palette),
+                    )
+                    cached_obj = gpu_compositor._OBJ_GPU_PATCH_CACHE.get(okey)
+                    if cached_obj is None:
+                        obj_patch = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+                        obj_patch = draw_v4_object(obj_patch, o_it, tf_it, out_w, out_h, palette, st)
+                        if len(gpu_compositor._OBJ_GPU_PATCH_CACHE) > 128:
+                            gpu_compositor._OBJ_GPU_PATCH_CACHE.clear()
+                        up = gpu_compositor.upload_bbox_patch_gpu(obj_patch)
+                        cached_obj = up if up is not None else False
+                        gpu_compositor._OBJ_GPU_PATCH_CACHE[okey] = cached_obj
+                    if cached_obj and cached_obj is not False:
+                        if p is not None:
+                            dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, p)
+                            p = None
+                        dst_rgb = gpu_compositor.alpha_over_cached_gpu(dst_rgb, cached_obj)
+            if p is not None:
+                dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, p)
             pending_objs.clear()
 
         for ent in ordered_entities:

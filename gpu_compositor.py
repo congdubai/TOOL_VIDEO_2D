@@ -18,7 +18,9 @@ _SUBTITLE_GPU_CACHE: dict[tuple[int, int, int], Any] = {}
 _V8_VIGNETTE_GPU_CACHE: dict[tuple[int, int, float], Any] = {}
 _V8_DOF_MASK_GPU_CACHE: dict[tuple[int, int], Any] = {}
 _GAUSS_1D_GPU_CACHE: dict[int, Any] = {}
-_LIGHT_TENSOR_GPU_CACHE: dict[tuple[int, int], tuple[Any, Any]] = {}
+_LIGHT_TENSOR_GPU_CACHE: dict[tuple[Any, ...], tuple[Any, Any]] = {}
+_PINNED_OUT_CACHE: dict[tuple[int, int], tuple[list[Any], int]] = {}
+_OBJ_GPU_PATCH_CACHE: dict[Any, tuple[int, int, int, int, Any, Any]] = {}
 
 
 def is_gpu_available() -> bool:
@@ -59,6 +61,27 @@ def upload_rgb_to_gpu(img: Image.Image) -> Any:
 def upload_rgba_to_gpu(img: Image.Image) -> Any:
     """Đưa ảnh RGBA lên GPU dưới dạng tensor (4, H, W) float16."""
     return _pil_to_gpu_rgba(img).squeeze(0)
+
+
+def upload_bbox_patch_gpu(patch_rgba: Image.Image) -> tuple[int, int, int, int, Any, Any] | None:
+    """Cắt bbox của patch RGBA và upload lên GPU dưới dạng (x0, y0, x1, y1, rgb_f16, a_f16)."""
+    import torch
+
+    bbox = patch_rgba.getbbox()
+    if bbox is None:
+        return None
+    x0, y0, x1, y1 = bbox
+    crop = patch_rgba.crop(bbox)
+    arr = np.array(crop, dtype=np.uint8, copy=True)
+    patch = torch.from_numpy(arr).to(device="cuda").permute(2, 0, 1).half() * (1.0 / 255.0)
+    return (x0, y0, x1, y1, patch[:3], patch[3:4])
+
+
+def alpha_over_cached_gpu(dst_rgb: Any, patch_tuple: tuple[int, int, int, int, Any, Any]) -> Any:
+    """Alpha-blend patch GPU đã cache lên dst_rgb (3, H, W) mà không qua CPU."""
+    x0, y0, x1, y1, rgb, a = patch_tuple
+    dst_rgb[:, y0:y1, x0:x1] = dst_rgb[:, y0:y1, x0:x1] * (1.0 - a) + rgb * a
+    return dst_rgb
 
 
 def alpha_over_bbox_gpu(dst_rgb: Any, patch_rgba: Image.Image) -> Any:
@@ -204,7 +227,7 @@ def finalize_frame_gpu(
     """Chạy hậu kỳ (color grade, vignette, grain) + ghép phụ đề trên GPU rồi trả về uint8 HxWx3."""
     import torch
 
-    work = dst_rgb.float()
+    work = dst_rgb
     _, h, w = work.shape
 
     if enable_color_grade:
@@ -219,19 +242,26 @@ def finalize_frame_gpu(
             ys = torch.linspace(-1.0, 1.0, h, device="cuda", dtype=torch.float32)
             yy, xx = torch.meshgrid(ys, xs, indexing="ij")
             dist_sq = torch.clamp((xx * xx + yy * yy) * 0.5, 0.0, 1.0)
-            _VIGNETTE_GPU_CACHE[vkey] = (1.0 - vignette_strength * (dist_sq ** 1.25)).unsqueeze(0)
+            _VIGNETTE_GPU_CACHE[vkey] = (1.0 - vignette_strength * (dist_sq ** 1.25)).unsqueeze(0).half()
         work = work * _VIGNETTE_GPU_CACHE[vkey]
 
     if grain_strength > 0.0:
-        work = work + torch.randn((1, h, w), device="cuda", dtype=torch.float32) * grain_strength
+        work = work.float() + torch.randn((1, h, w), device="cuda", dtype=torch.float32) * grain_strength
 
     if subtitle_overlay is not None:
         skey = (id(subtitle_overlay), w, h)
-        if skey not in _SUBTITLE_GPU_CACHE:
-            _SUBTITLE_GPU_CACHE[skey] = _pil_to_gpu_rgba(subtitle_overlay).squeeze(0).float()
-        sub_t = _SUBTITLE_GPU_CACHE[skey]
-        sa = sub_t[3:4]
-        work = work * (1.0 - sa) + sub_t[:3] * sa
+        cached_sub = _SUBTITLE_GPU_CACHE.get(skey)
+        if cached_sub is None:
+            if len(_SUBTITLE_GPU_CACHE) > 32:
+                _SUBTITLE_GPU_CACHE.clear()
+            cached_sub = upload_bbox_patch_gpu(subtitle_overlay)
+            _SUBTITLE_GPU_CACHE[skey] = cached_sub if cached_sub is not None else False
+        if cached_sub and cached_sub is not False:
+            sx0, sy0, sx1, sy1, srgb, sa = cached_sub
+            if work.dtype != srgb.dtype:
+                srgb = srgb.to(work.dtype)
+                sa = sa.to(work.dtype)
+            work[:, sy0:sy1, sx0:sx1] = work[:, sy0:sy1, sx0:sx1] * (1.0 - sa) + srgb * sa
 
     out_u8 = torch.clamp(work * 255.0, 0.0, 255.0).to(torch.uint8)
     return out_u8.permute(1, 2, 0).contiguous().cpu().numpy()
