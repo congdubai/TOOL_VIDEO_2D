@@ -94,7 +94,7 @@
           "pose": "sleeping_on_back",
           "expression": "tired",
           "position": [
-            0.47,
+            0.46,
             0.62
           ],
           "scale": 1.15,
@@ -123,7 +123,7 @@
         {
           "id": "bed",
           "type": "svg",
-          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
           "x": 0.51,
           "y": 0.68,
           "width": 0.53,
@@ -146,6 +146,17 @@
               "duration": 2
             }
           ]
+        },
+        {
+          "id": "blanket",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /></svg>",
+          "x": 0.51,
+          "y": 0.68,
+          "width": 0.53,
+          "height": 0.45,
+          "z_index": 105,
+          "depth_sorting": "manual"
         }
       ],
       "effects": [
@@ -187,7 +198,10 @@
           "start_t": 2.7,
           "duration": 1.5,
           "x": 0.68,
-          "y": 0.25
+          "y": 0.25,
+          "target_id": "main_character",
+          "offset_x": 0.12,
+          "offset_y": -0.14
         }
       ],
       "audio_effects": [
@@ -623,7 +637,7 @@
           "pose": "lying_with_phone",
           "expression": "tired",
           "position": [
-            0.47,
+            0.46,
             0.62
           ],
           "scale": 1.15,
@@ -651,7 +665,7 @@
         {
           "id": "bed",
           "type": "svg",
-          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='30' y='30' width='115' height='330' rx='23' fill='#806b62' /><rect x='100' y='180' width='780' height='190' rx='25' fill='#8e7260' /><rect x='110' y='125' width='760' height='175' rx='35' fill='#fcf0dc' /><rect x='135' y='138' width='245' height='120' rx='32' fill='#e5ece9' /><rect x='130' y='350' width='45' height='65' rx='0' fill='#68574f' /><rect x='810' y='350' width='45' height='65' rx='0' fill='#68574f' /></svg>",
           "x": 0.51,
           "y": 0.68,
           "width": 0.53,
@@ -666,7 +680,7 @@
           "y": 0.39,
           "width": 0.075,
           "height": 0.13333333333333333,
-          "z_index": 110,
+          "z_index": 115,
           "object_effects": [
             {
               "type": "pop_in",
@@ -677,10 +691,21 @@
           "attach": {
             "target_id": "main_character",
             "anchor": "r_hand",
-            "offset_x": 0.02,
-            "offset_y": -0.02
+            "offset_x": 0.004,
+            "offset_y": -0.012
           },
           "rotation": -14
+        },
+        {
+          "id": "blanket",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 900 430'><rect x='390' y='138' width='480' height='175' rx='25' fill='#6997a0' /></svg>",
+          "x": 0.51,
+          "y": 0.68,
+          "width": 0.53,
+          "height": 0.45,
+          "z_index": 105,
+          "depth_sorting": "manual"
         }
       ],
       "lighting": [

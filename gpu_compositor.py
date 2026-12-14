@@ -265,11 +265,15 @@ def apply_dynamic_lighting_gpu(
     if darkness_alpha > 1e-3:
         work = work * (1.0 - darkness_alpha)
 
-    tkey = (id(ambient_tint), id(add_light))
+    tkey = (id(ambient_tint), id(add_light), int(out_w), int(out_h))
     cached = _LIGHT_TENSOR_GPU_CACHE.get(tkey)
     if cached is not None:
         amb_up, light_up = cached
-    else:
+        if (amb_up is not None and tuple(amb_up.shape[-2:]) != (out_h, out_w)) or (
+            light_up is not None and tuple(light_up.shape[-2:]) != (out_h, out_w)
+        ):
+            cached = None
+    if cached is None:
         amb_up = None
         if float(ambient_tint.max()) > 0.1:
             amb_t = torch.from_numpy(np.clip(ambient_tint, 0.0, 255.0)).to(device="cuda").permute(2, 0, 1).unsqueeze(0) * (0.35 / 255.0)

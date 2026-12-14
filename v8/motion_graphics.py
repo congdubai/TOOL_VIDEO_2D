@@ -52,6 +52,8 @@ def render_motion_graphics_layer(
     out_h: int,
     local_t: float,
     scene_dur: float,
+    *,
+    char_centers: dict[str, tuple[float, float]] | None = None,
 ) -> Image.Image | None:
     """Render toàn bộ motion_graphics[] đang hoạt động tại local_t."""
     active = [m for m in (items or []) if isinstance(m, dict) and bool(m.get("enabled", True))]
@@ -98,6 +100,11 @@ def render_motion_graphics_layer(
 
         px = float(mg.get("x", 0.5)) * out_w
         py = float(mg.get("y", 0.25)) * out_h
+        tid = mg.get("target_id")
+        if tid and char_centers and str(tid) in char_centers:
+            hx, hy = char_centers[str(tid)]
+            px = max(out_w * 0.12, min(out_w * 0.88, hx + float(mg.get("offset_x", 0.08)) * out_w))
+            py = max(out_h * 0.10, min(out_h * 0.82, hy + float(mg.get("offset_y", -0.14)) * out_h))
         col = _rgb(mg.get("color"), (255, 255, 255))
         accent = _rgb(mg.get("accent_color"), (59, 130, 246))
         bg_col = _rgb(mg.get("bg_color"), (18, 24, 38))

@@ -216,7 +216,10 @@ def draw_main_character(
     # 2. Chân stickman đen đặc trưng của HERO + Giày thể thao đen đế trắng
     outline_w = 3.6 * s
 
-    def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
+    lv = limb_visibility or {}
+    is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying_with_phone", "lying_with_phone_two_hands", "resting_on_bed"))
+
+    def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float, show_foot: bool = True) -> tuple[float, float]:
         # Chân vector semi-flat mượt (Bezier qua khớp gối, viền ngoài + lõi sắc nét)
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(14.0 * s)
@@ -229,28 +232,42 @@ def draw_main_character(
         ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
         ctx.stroke()
 
-        # Giày đen đế trắng
-        ctx.save()
-        ctx.translate(foot_pt[0] + side_dir * 3 * s, foot_pt[1] + 6 * s)
-        if side_dir < 0:
-            ctx.scale(-s, s)
-        else:
-            ctx.scale(s, s)
-        ctx.move_to(-20, -9)
-        ctx.curve_to(-5, -21, 17, -9, 21, 11)
-        ctx.curve_to(0, 18, -24, 11, -20, -9)
-        ctx.close_path()
-        ctx.set_source_rgb(*shoe_rgb)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(3.8)
-        ctx.stroke()
-        ctx.set_source_rgb(*sole_rgb)
-        ctx.set_line_width(3.6)
-        ctx.move_to(-19, 8)
-        ctx.curve_to(0, 15, 18, 8, 18, 8)
-        ctx.stroke()
-        ctx.restore()
+        if show_foot:
+            if is_barefoot:
+                # Chân trần / tất trắng bo tròn khi ngủ hoặc ở trên giường
+                ctx.save()
+                ctx.translate(foot_pt[0] + side_dir * 2 * s, foot_pt[1] + 2 * s)
+                ctx.scale(10.0 * s, 6.5 * s)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgb(*skin_rgb)
+                ctx.fill_preserve()
+                ctx.set_source_rgb(*outline_rgb)
+                ctx.set_line_width(3.2 * s)
+                ctx.stroke()
+            else:
+                # Giày đen đế trắng
+                ctx.save()
+                ctx.translate(foot_pt[0] + side_dir * 3 * s, foot_pt[1] + 6 * s)
+                if side_dir < 0:
+                    ctx.scale(-s, s)
+                else:
+                    ctx.scale(s, s)
+                ctx.move_to(-20, -9)
+                ctx.curve_to(-5, -21, 17, -9, 21, 11)
+                ctx.curve_to(0, 18, -24, 11, -20, -9)
+                ctx.close_path()
+                ctx.set_source_rgb(*shoe_rgb)
+                ctx.fill_preserve()
+                ctx.set_source_rgb(*outline_rgb)
+                ctx.set_line_width(3.8)
+                ctx.stroke()
+                ctx.set_source_rgb(*sole_rgb)
+                ctx.set_line_width(3.6)
+                ctx.move_to(-19, 8)
+                ctx.curve_to(0, 15, 18, 8, 18, 8)
+                ctx.stroke()
+                ctx.restore()
         return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
     lv = limb_visibility or {}
@@ -260,8 +277,8 @@ def draw_main_character(
 
     l_shoe_dir = -1.0 if render_facing == "front" else 1.0
     r_shoe_dir = 1.0
-    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir) if _vis("left_leg") else skel.l_foot
-    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir) if _vis("right_leg") else skel.r_foot
+    l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir, show_foot=_vis("left_foot")) if _vis("left_leg") else skel.l_foot
+    r_foot_pt = _draw_leg(skel.r_hip, skel.r_knee, skel.r_foot, r_shoe_dir, show_foot=_vis("right_foot")) if _vis("right_leg") else skel.r_foot
 
     arm_w = 11.2 * s
 
@@ -366,15 +383,16 @@ def draw_main_character(
         ep = expressions.get(expression, expressions.get("neutral", {}))
         view_shift = 14.0 if render_facing == "right" else (8.0 if render_facing == "three_quarter" else 0.0)
 
-        is_blinking = False
-        if blink_enabled:
+        is_sleeping_pose = pose in ("sleeping", "sleeping_on_back", "sleeping_on_side")
+        is_blinking = is_sleeping_pose
+        if not is_sleeping_pose and blink_enabled:
             b_cycle = t % max(0.5, blink_interval)
             is_blinking = b_cycle >= max(0.0, blink_interval - 0.14)
 
         eye_rx = float(ep.get("eye_rx", 8.0))
         eye_ry = 1.5 if is_blinking else float(ep.get("eye_ry", 13.0))
-        eye_dx = float(ep.get("eye_dx", 0.0))
-        eye_dy = float(ep.get("eye_dy", 0.0))
+        eye_dx = float(ep.get("eye_dx", 0.0)) + (5.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
+        eye_dy = float(ep.get("eye_dy", 0.0)) + (-2.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
         brow_y = float(ep.get("brow_y", 0.0))
         brow_tilt = float(ep.get("brow_tilt", 0.0))
         cheek_alpha = float(ep.get("cheek_alpha", 0.9))

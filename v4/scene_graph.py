@@ -944,7 +944,7 @@ def render_v4_scene_frame(
             tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
             compiled_cues, _ = compile_scene_cues(scene, tl_data)
             all_mg = list(scene.get("motion_graphics") or []) + compiled_cues
-            mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur)
+            mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur, char_centers=char_world_centers)
             if mg_layer is not None:
                 dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, mg_layer)
             _perf["mg_ms"] = (_time.perf_counter() - _tmg) * 1000.0
