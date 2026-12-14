@@ -55,6 +55,7 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "max_lines": 2,
         "active_word_scale": 1.0,
         "letter_spacing": 0,
+        "extra_word_spacing": 0,
         "highlight_mode": "active_word_only",
     },
     "green_karaoke": {
@@ -347,10 +348,11 @@ def _compute_chunk_layout(
     bottom_margin = int(round(float(settings.get("bottom_margin", 75)) * scale_h))
     position = str(settings.get("position", "bottom")).lower()
     font_family = str(settings.get("font_family", "Be Vietnam Pro"))
+    extra_ws = float(settings.get("extra_word_spacing", 0.0)) * scale_h
 
     lkey = (
         tuple(w["text"] for w in words),
-        frame_w, frame_h, font_size, stroke_w, max_lines, bottom_margin, position, font_family.lower(),
+        frame_w, frame_h, font_size, stroke_w, max_lines, bottom_margin, position, font_family.lower(), round(extra_ws, 2),
     )
     if lkey in _LAYOUT_CACHE:
         return _LAYOUT_CACHE[lkey]
@@ -359,19 +361,19 @@ def _compute_chunk_layout(
     tmp_img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
     draw = ImageDraw.Draw(tmp_img)
     max_w = int(frame_w * 0.86)
-    space_bbox = draw.textbbox((0, 0), " ", font=font, stroke_width=stroke_w)
-    space_w = max(6, (space_bbox[2] - space_bbox[0]) + int(font_size * 0.14))
+    space_w = max(2.0, float(draw.textlength(" ", font=font)) + extra_ws)
 
-    word_sizes: list[tuple[int, int]] = []
+    word_sizes: list[tuple[float, int]] = []
     for w in words:
+        adv_w = float(draw.textlength(w["text"], font=font))
         bb = draw.textbbox((0, 0), w["text"], font=font, stroke_width=stroke_w)
-        word_sizes.append((bb[2] - bb[0], bb[3] - bb[1]))
+        word_sizes.append((adv_w, bb[3] - bb[1]))
 
     # Greedy wrap into <= max_lines
     lines: list[list[int]] = [[]]
-    cur_w = 0
+    cur_w = 0.0
     for idx, (ww, _wh) in enumerate(word_sizes):
-        add_w = ww + (space_w if lines[-1] else 0)
+        add_w = ww + (space_w if lines[-1] else 0.0)
         if lines[-1] and cur_w + add_w > max_w and len(lines) < max_lines:
             lines.append([idx])
             cur_w = ww
@@ -386,10 +388,14 @@ def _compute_chunk_layout(
 
     placements: list[dict[str, Any]] = []
     for r_idx, line_idxs in enumerate(lines):
-        lw = sum(word_sizes[i][0] for i in line_idxs) + space_w * max(0, len(line_idxs) - 1)
-        x_cur = (frame_w - lw) // 2
+        line_tokens = [words[i]["text"] for i in line_idxs]
+        full_line = " ".join(line_tokens)
+        lw = float(draw.textlength(full_line, font=font)) + extra_ws * max(0, len(line_idxs) - 1)
+        x_line0 = (frame_w - lw) * 0.5
         y_cur = y0 + r_idx * (line_h + line_gap)
-        for i in line_idxs:
+        for pos_in_line, i in enumerate(line_idxs):
+            prefix = (" ".join(line_tokens[:pos_in_line]) + " ") if pos_in_line > 0 else ""
+            x_cur = int(round(x_line0 + float(draw.textlength(prefix, font=font)) + extra_ws * pos_in_line))
             ww, wh = word_sizes[i]
             placements.append({
                 "index": i,
@@ -398,10 +404,9 @@ def _compute_chunk_layout(
                 "end": float(words[i]["end"]),
                 "x": x_cur,
                 "y": y_cur,
-                "w": ww,
+                "w": int(round(ww)),
                 "h": wh,
             })
-            x_cur += ww + space_w
 
     layout = {
         "font": font,
