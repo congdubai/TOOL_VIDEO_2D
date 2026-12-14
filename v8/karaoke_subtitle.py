@@ -49,7 +49,7 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "bg_opacity": 0.0,
         "alignment": "center",
         "position": "bottom",
-        "bottom_margin": 100,
+        "bottom_margin": 50,
         "max_words_per_chunk": 5,
         "preferred_words_per_chunk": 3,
         "max_lines": 2,
@@ -222,6 +222,7 @@ def chunk_words_into_subtitles(
                 })
             continue
 
+        seg_chunks: list[dict[str, Any]] = []
         buf: list[dict[str, Any]] = []
         for idx_w, w in enumerate(words):
             w_txt = str(w.get("text", w.get("word", ""))).strip()
@@ -236,7 +237,7 @@ def chunk_words_into_subtitles(
             remaining = len(words) - (idx_w + 1)
             should_split = len(buf) >= max_w or (ends_punct and len(buf) >= preferred_min and remaining >= 2)
             if should_split:
-                out_chunks.append({
+                seg_chunks.append({
                     "text": " ".join(x["text"] for x in buf),
                     "start": buf[0]["start"],
                     "end": buf[-1]["end"],
@@ -245,13 +246,22 @@ def chunk_words_into_subtitles(
                 })
                 buf = []
         if buf:
-            out_chunks.append({
+            seg_chunks.append({
                 "text": " ".join(x["text"] for x in buf),
                 "start": buf[0]["start"],
                 "end": buf[-1]["end"],
                 "words": list(buf),
                 "estimated": bool(seg.get("estimated", False)),
             })
+        if seg_chunks:
+            s0 = float(seg.get("start", seg_chunks[0]["start"]))
+            s1 = float(seg.get("end", seg_chunks[-1]["end"]))
+            seg_chunks[0]["start"] = min(seg_chunks[0]["start"], s0)
+            seg_chunks[-1]["end"] = max(seg_chunks[-1]["end"], s1)
+            for k in range(len(seg_chunks) - 1):
+                if 0.0 < seg_chunks[k + 1]["start"] - seg_chunks[k]["end"] < 0.35:
+                    seg_chunks[k]["end"] = seg_chunks[k + 1]["start"]
+            out_chunks.extend(seg_chunks)
     return out_chunks
 
 
@@ -301,33 +311,48 @@ def generate_word_timestamps(
                         })
                     return {"ok": True, "source": "faster_whisper_base_asr", "estimated": False, "segments": auto_segs, "warnings": warnings}
                 aligned_segs: list[dict[str, Any]] = []
-                asr_clean = [w["text"].lower().strip(".,!?;:\"'") for w in asr_words]
-                cursor = 0
                 for seg in timeline_segments:
                     raw_tokens = str(seg.get("text") or "").split()
                     if not raw_tokens:
                         continue
                     s0, s1 = float(seg.get("start", 0.0)), float(seg.get("end", 0.0))
-                    # Match within window around cursor
-                    win_end = min(len(asr_words), cursor + len(raw_tokens) * 3 + 8)
-                    sub_asr = asr_clean[cursor:win_end]
+                    if s1 <= s0:
+                        s1 = s0 + max(0.3, len(raw_tokens) * 0.25)
+                    # Lọc các từ Whisper trong cửa sổ thời gian thực tế của câu [s0 - 0.8, s1 + 0.8] để không bao giờ bị trôi/chậm dần
+                    win_asr = [w for w in asr_words if w["end"] >= (s0 - 0.8) and w["start"] <= (s1 + 0.8)]
+                    sub_asr = [w["text"].lower().strip(".,!?;:\"'") for w in win_asr]
                     tok_clean = [t.lower().strip(".,!?;:\"'") for t in raw_tokens]
                     sm = difflib.SequenceMatcher(None, tok_clean, sub_asr)
-                    mapped: list[dict[str, Any]] = [None] * len(raw_tokens)  # type: ignore[list-item]
+                    mapped: list[dict[str, Any] | None] = [None] * len(raw_tokens)
                     for tag, i1, i2, j1, j2 in sm.get_opcodes():
                         if tag in ("equal", "replace"):
-                            for k in range(i2 - i1):
-                                if j1 + k < len(sub_asr):
-                                    aw = asr_words[cursor + j1 + k]
-                                    mapped[i1 + k] = {"text": raw_tokens[i1 + k], "start": aw["start"], "end": aw["end"]}
-                    # Fill any unmatched gap monotonically within [s0, s1]
-                    for idx_m, item in enumerate(mapped):
-                        if item is None:
-                            prev_e = mapped[idx_m - 1]["end"] if idx_m > 0 and mapped[idx_m - 1] else s0
-                            next_s = next((mapped[q]["start"] for q in range(idx_m + 1, len(mapped)) if mapped[q]), s1)
-                            mapped[idx_m] = {"text": raw_tokens[idx_m], "start": round(prev_e, 3), "end": round(max(prev_e + 0.05, (prev_e + next_s) * 0.5), 3)}
-                    cursor = min(len(asr_words), cursor + len(raw_tokens))
-                    aligned_segs.append({"text": seg.get("text"), "start": s0, "end": s1, "words": mapped})
+                            for k in range(min(i2 - i1, j2 - j1)):
+                                aw = win_asr[j1 + k]
+                                ws = max(s0, min(s1 - 0.04, float(aw["start"])))
+                                we = max(ws + 0.04, min(s1, float(aw["end"])))
+                                mapped[i1 + k] = {"text": raw_tokens[i1 + k], "start": round(ws, 3), "end": round(we, 3)}
+                    # Nội suy đều theo độ dài ký tự cho các từ chưa khớp trong khoảng [prev_e, next_s]
+                    idx_m = 0
+                    while idx_m < len(mapped):
+                        if mapped[idx_m] is not None:
+                            idx_m += 1
+                            continue
+                        run_start = idx_m
+                        while idx_m < len(mapped) and mapped[idx_m] is None:
+                            idx_m += 1
+                        run_end = idx_m
+                        prev_e = mapped[run_start - 1]["end"] if run_start > 0 and mapped[run_start - 1] else s0  # type: ignore[index]
+                        next_s = mapped[run_end]["start"] if run_end < len(mapped) and mapped[run_end] else s1  # type: ignore[index]
+                        if next_s <= prev_e:
+                            next_s = min(s1, prev_e + 0.08 * (run_end - run_start))
+                        tot_chars = max(1, sum(len(raw_tokens[q]) for q in range(run_start, run_end)))
+                        cur_t = prev_e
+                        for q in range(run_start, run_end):
+                            dur_q = max(0.04, (next_s - prev_e) * (len(raw_tokens[q]) / tot_chars))
+                            mapped[q] = {"text": raw_tokens[q], "start": round(cur_t, 3), "end": round(min(s1, cur_t + dur_q), 3)}
+                            cur_t += dur_q
+                    final_words = [m for m in mapped if m is not None]
+                    aligned_segs.append({"text": seg.get("text"), "start": s0, "end": s1, "words": final_words})
                 return {"ok": True, "source": "faster_whisper_base", "estimated": False, "segments": aligned_segs, "warnings": warnings}
         except Exception as exc:
             warnings.append(f"Không dùng được faster-whisper-base local ({exc}).")
