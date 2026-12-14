@@ -802,11 +802,21 @@ def render_v4_scene_frame(
     if sub_enabled:
         from v8.karaoke_subtitle import chunk_words_into_subtitles, render_karaoke_overlay, resolve_karaoke_settings
         sub_settings = resolve_karaoke_settings(raw_sub_settings)
+        if str(sub_settings.get("position", "bottom")).lower() == "bottom":
+            mg_bottom_ys = [
+                float(mg.get("y", 0.5))
+                for mg in (scene.get("motion_graphics") or [])
+                if isinstance(mg, dict) and 0.68 <= float(mg.get("y", 0.5)) <= 0.94
+            ]
+            if mg_bottom_ys:
+                min_mg_y = min(mg_bottom_ys)
+                safe_bm = min(320, max(int(sub_settings.get("bottom_margin", 150)), int(round((1.0 - min_mg_y) * 1080 + 70))))
+                sub_settings["bottom_margin"] = safe_bm
         cues = v4_doc.get("_resolved_subtitle_cues")
         if cues is None:
             cues = subtitles.load_subtitle_cues(v4_doc)
             if sub_settings.get("karaoke_mode") and cues:
-                cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 7)))
+                cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 5)))
             v4_doc["_resolved_subtitle_cues"] = cues
         active_cue = subtitles.get_subtitle_cue_at_time(cues, global_t) if cues else None
         if active_cue and sub_settings.get("karaoke_mode") and active_cue.get("words"):

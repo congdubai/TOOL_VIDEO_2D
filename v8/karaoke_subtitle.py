@@ -40,7 +40,7 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "normal_color": "#FFFFFF",
         "active_color": "#BAFF00",
         "outline_color": "#333333",
-        "outline_width": 4,
+        "outline_width": 3,
         "shadow": True,
         "shadow_color": "#000000",
         "shadow_opacity": 0.65,
@@ -49,7 +49,7 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "bg_opacity": 0.0,
         "alignment": "center",
         "position": "bottom",
-        "bottom_margin": 50,
+        "bottom_margin": 150,
         "max_words_per_chunk": 5,
         "preferred_words_per_chunk": 3,
         "max_lines": 2,
@@ -199,11 +199,11 @@ def _load_bold_font(font_family: str, font_size: int) -> ImageFont.FreeTypeFont 
 
 def chunk_words_into_subtitles(
     segments: list[dict[str, Any]],
-    max_words: int = 7,
-    preferred_min: int = 4,
+    max_words: int = 5,
+    preferred_min: int = 3,
 ) -> list[dict[str, Any]]:
-    """Chia các câu có words[] thành cụm 4–7 từ tôn trọng dấu câu và giữ timestamp thực tế."""
-    max_w = max(2, min(12, int(max_words)))
+    """Chia các câu thành cụm ngắn 3–6 từ tôn trọng dấu câu và giữ timestamp thực tế."""
+    max_w = max(2, min(8, int(max_words)))
     out_chunks: list[dict[str, Any]] = []
 
     for seg in segments or []:
@@ -213,13 +213,38 @@ def chunk_words_into_subtitles(
         if not words:
             txt = str(seg.get("text") or "").strip()
             if txt:
-                out_chunks.append({
-                    "text": txt,
-                    "start": float(seg.get("start", 0.0)),
-                    "end": float(seg.get("end", 0.0)),
-                    "words": [],
-                    "estimated": bool(seg.get("estimated", False)),
-                })
+                toks = txt.split()
+                s0 = float(seg.get("start", 0.0))
+                s1 = float(seg.get("end", 0.0))
+                if len(toks) <= max_w or s1 <= s0:
+                    out_chunks.append({
+                        "text": txt,
+                        "start": s0,
+                        "end": s1,
+                        "words": [],
+                        "estimated": bool(seg.get("estimated", False)),
+                    })
+                else:
+                    # Tách câu dài thành các cụm ngắn 3-5 từ để tránh 2 dòng dài khó đọc
+                    tot_c = max(1, sum(len(t) for t in toks))
+                    cur_t = s0
+                    buf_t: list[str] = []
+                    buf_s = s0
+                    for idx_t, tok in enumerate(toks):
+                        buf_t.append(tok)
+                        cur_t += (s1 - s0) * (len(tok) / tot_c)
+                        ends_p = tok[-1] in (".", ",", "!", "?", ";", ":")
+                        rem = len(toks) - (idx_t + 1)
+                        if len(buf_t) >= max_w or (ends_p and len(buf_t) >= preferred_min and rem >= 2) or rem == 0:
+                            out_chunks.append({
+                                "text": " ".join(buf_t),
+                                "start": round(buf_s, 3),
+                                "end": round(s1 if rem == 0 else cur_t, 3),
+                                "words": [],
+                                "estimated": bool(seg.get("estimated", False)),
+                            })
+                            buf_t = []
+                            buf_s = cur_t
             continue
 
         seg_chunks: list[dict[str, Any]] = []
