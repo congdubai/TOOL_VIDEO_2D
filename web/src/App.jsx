@@ -262,6 +262,7 @@ export default function App() {
         body: JSON.stringify({ srt }),
       })
       const nextSub = {
+        ...(timeline.subtitle_settings || {}),
         preset: 'montserrat_green_karaoke',
         karaoke_mode: true,
         font_family: 'Montserrat',
@@ -277,15 +278,24 @@ export default function App() {
         shadow_blur: 3,
         shadow_offset_y: 2,
         bg_opacity: 0.0,
-        bottom_margin: 150,
-        max_words_per_chunk: 5,
+        bottom_margin: 55,
+        max_words_per_chunk: 10,
         highlight_mode: 'active_word_only',
-        ...(timeline.subtitle_settings || {}),
         enabled: true,
         burn_in: true,
       }
-      updateTimeline({ ...timeline, subtitles: data.subtitles, subtitle_settings: nextSub })
-      notify('success', 'Nạp SRT thành công', `${data.count} câu phụ đề`)
+      const baseNext = { ...timeline, subtitles: data.subtitles, subtitle_settings: nextSub }
+      updateTimeline(baseNext)
+      try {
+        const wt = await apiJson('/api/v8/subtitles/word-timestamps', {
+          method: 'POST',
+          body: JSON.stringify({ timeline: baseNext, max_words_per_chunk: 10, allow_estimated_fallback: true }),
+        })
+        if (wt.subtitles?.length) {
+          updateTimeline({ ...baseNext, subtitles: wt.subtitles })
+        }
+      } catch (_) {}
+      notify('success', 'Nạp SRT & Karaoke thành công', `${data.count} câu phụ đề (sẵn sàng xuất MP4)`)
     } catch (err) {
       notify('error', 'Import SRT thất bại', err.message)
     }
@@ -302,6 +312,7 @@ export default function App() {
         .filter((it) => (it.type || 'speech') === 'speech' && (it.text || '').trim())
         .map((it) => ({ start: Number(it.start), end: Number(it.end), text: String(it.text).trim() }))
       const nextSub = {
+        ...(timeline.subtitle_settings || {}),
         preset: 'montserrat_green_karaoke',
         karaoke_mode: true,
         font_family: 'Montserrat',
@@ -317,15 +328,24 @@ export default function App() {
         shadow_blur: 3,
         shadow_offset_y: 2,
         bg_opacity: 0.0,
-        bottom_margin: 150,
-        max_words_per_chunk: 5,
+        bottom_margin: 55,
+        max_words_per_chunk: 10,
         highlight_mode: 'active_word_only',
-        ...(timeline.subtitle_settings || {}),
         enabled: true,
         burn_in: true,
       }
-      updateTimeline({ ...timeline, timeline_data: tlData, subtitles: cues, subtitle_settings: nextSub })
-      notify('success', 'Nạp Timeline thành công', `${cues.length} câu phụ đề từ VOICE_2D`)
+      const baseNext = { ...timeline, timeline_data: tlData, subtitles: cues, subtitle_settings: nextSub }
+      updateTimeline(baseNext)
+      try {
+        const wt = await apiJson('/api/v8/subtitles/word-timestamps', {
+          method: 'POST',
+          body: JSON.stringify({ timeline: baseNext, max_words_per_chunk: 10, allow_estimated_fallback: true }),
+        })
+        if (wt.subtitles?.length) {
+          updateTimeline({ ...baseNext, subtitles: wt.subtitles })
+        }
+      } catch (_) {}
+      notify('success', 'Nạp Timeline & Karaoke thành công', `${cues.length} câu phụ đề (sẵn sàng xuất MP4)`)
     } catch (err) {
       notify('error', 'Import Timeline thất bại', err.message)
     }
@@ -356,7 +376,7 @@ export default function App() {
     if (wordTsBusy) return
     setWordTsBusy(true)
     try {
-      const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 5)
+      const maxWords = Number(timeline.subtitle_settings?.max_words_per_chunk || 10)
       const data = await apiJson('/api/v8/subtitles/word-timestamps', {
         method: 'POST',
         body: JSON.stringify({ timeline, max_words_per_chunk: maxWords, allow_estimated_fallback: true }),
@@ -380,7 +400,7 @@ export default function App() {
           shadow_blur: 3,
           shadow_offset_y: 2,
           bg_opacity: 0.0,
-          bottom_margin: 150,
+          bottom_margin: 55,
           max_words_per_chunk: maxWords,
           highlight_mode: 'active_word_only',
           ...(timeline.subtitle_settings || {}),
@@ -788,7 +808,7 @@ export default function App() {
                 onChange={(e) => {
                   const p = e.target.value
                   const presets = {
-                    montserrat_green_karaoke: { preset: 'montserrat_green_karaoke', karaoke_mode: true, font_family: 'Montserrat', font_weight: 800, font_size: 32, normal_color: '#FFFFFF', active_color: '#BAFF00', outline_color: '#333333', outline_width: 3, shadow: true, shadow_color: '#000000', shadow_opacity: 0.65, shadow_blur: 3, shadow_offset_y: 2, bg_opacity: 0.0, bottom_margin: 150, max_words_per_chunk: 5, highlight_mode: 'active_word_only' },
+                    montserrat_green_karaoke: { preset: 'montserrat_green_karaoke', karaoke_mode: true, font_family: 'Montserrat', font_weight: 800, font_size: 32, normal_color: '#FFFFFF', active_color: '#BAFF00', outline_color: '#333333', outline_width: 3, shadow: true, shadow_color: '#000000', shadow_opacity: 0.65, shadow_blur: 3, shadow_offset_y: 2, bg_opacity: 0.0, bottom_margin: 55, max_words_per_chunk: 10, highlight_mode: 'active_word_only' },
                     green_karaoke: { preset: 'green_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#A8F536', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     yellow_karaoke: { preset: 'yellow_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#FACC15', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },
                     cyan_karaoke: { preset: 'cyan_karaoke', karaoke_mode: true, font_size: 52, normal_color: '#FFFFFF', active_color: '#22D3EE', outline_color: '#111111', outline_width: 3, bg_opacity: 0.0, bottom_margin: 75, max_words_per_chunk: 7, highlight_mode: 'active_word_only' },

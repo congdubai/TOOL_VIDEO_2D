@@ -49,9 +49,9 @@ SUBTITLE_PRESETS: dict[str, dict[str, Any]] = {
         "bg_opacity": 0.0,
         "alignment": "center",
         "position": "bottom",
-        "bottom_margin": 150,
-        "max_words_per_chunk": 5,
-        "preferred_words_per_chunk": 3,
+        "bottom_margin": 55,
+        "max_words_per_chunk": 10,
+        "preferred_words_per_chunk": 6,
         "max_lines": 2,
         "active_word_scale": 1.0,
         "letter_spacing": 0,
@@ -199,11 +199,11 @@ def _load_bold_font(font_family: str, font_size: int) -> ImageFont.FreeTypeFont 
 
 def chunk_words_into_subtitles(
     segments: list[dict[str, Any]],
-    max_words: int = 5,
-    preferred_min: int = 3,
+    max_words: int = 10,
+    preferred_min: int = 6,
 ) -> list[dict[str, Any]]:
-    """Chia các câu thành cụm ngắn 3–6 từ tôn trọng dấu câu và giữ timestamp thực tế."""
-    max_w = max(2, min(8, int(max_words)))
+    """Chia các câu thành cụm tối đa 10 từ (1 dòng) tôn trọng dấu câu và giữ timestamp thực tế."""
+    max_w = max(2, min(14, int(max_words)))
     out_chunks: list[dict[str, Any]] = []
 
     for seg in segments or []:
