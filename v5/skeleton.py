@@ -35,7 +35,12 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "reading": {"torso": 6.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 62.0, "r_arm": 52.0, "r_elbow": 66.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "holding_book": {"torso": 4.0, "head": 8.0, "l_arm": 38.0, "l_elbow": 64.0, "r_arm": 48.0, "r_elbow": 68.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "typing": {"torso": 8.0, "head": 10.0, "l_arm": 48.0, "l_elbow": 54.0, "r_arm": 56.0, "r_elbow": 58.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "using_mouse": {"torso": 7.0, "head": 10.0, "l_arm": 24.0, "l_elbow": 46.0, "r_arm": 48.0, "r_elbow": 66.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
     "writing": {"torso": 8.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 52.0, "r_arm": 58.0, "r_elbow": 64.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "worried": {"torso": 4.0, "head": 6.0, "l_arm": -22.0, "l_elbow": 84.0, "r_arm": 38.0, "r_elbow": 98.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "frustrated": {"torso": -4.0, "head": -6.0, "l_arm": -56.0, "l_elbow": -84.0, "r_arm": 56.0, "r_elbow": 84.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
+    "disappointed": {"torso": 8.0, "head": 14.0, "l_arm": -14.0, "l_elbow": 18.0, "r_arm": 14.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "focused": {"torso": 6.0, "head": 8.0, "l_arm": 34.0, "l_elbow": 72.0, "r_arm": 42.0, "r_elbow": 78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "thinking": {"torso": -2.0, "head": -5.0, "l_arm": -20.0, "l_elbow": 26.0, "r_arm": 48.0, "r_elbow": 118.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "hand_waving": {"torso": -2.0, "head": 3.0, "l_arm": -18.0, "l_elbow": 16.0, "r_arm": 132.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "waving": {"torso": -2.0, "head": 3.0, "l_arm": -18.0, "l_elbow": 16.0, "r_arm": 132.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
@@ -265,27 +270,47 @@ def _resolve_single_pose_angles(
     """Tính (angles, vert_off, jump_norm, is_sitting) dùng chung Animation Engine V4/V5."""
     poses_v4 = v4_char.load_poses()
 
-    if pose in ("walking", "walk_with_phone", "walk_carrying", "start_walk", "stop_walk"):
+    _walk_moods: dict[str, tuple[float, float, float, float]] = {
+        "slow_walk": (0.72, 0.75, 0.0, 0.0),
+        "tired_walk": (0.75, 0.65, 8.0, 10.0),
+        "sad_walk": (0.70, 0.60, 10.0, 14.0),
+        "confident_walk": (1.15, 1.18, -3.0, -4.0),
+    }
+    _walk_poses = (
+        "walking", "walk_with_phone", "walk_with_book", "walk_with_cup", "walk_with_bag",
+        "walk_carrying", "start_walk", "stop_walk", "idle_to_walk", "walk_to_idle",
+        "slow_walk", "tired_walk", "sad_walk", "confident_walk",
+    )
+    if pose in _walk_poses:
+        spd_m, sw_m, t_off, h_off = _walk_moods.get(pose, (1.0, 1.0, 0.0, 0.0))
         if distance_px > 1.0:
-            # Tăng nhịp bước ~44% so với 170px trước đây (118px/chu kỳ = ~110-120 bước/phút)
             full_cycle_px = max(64.0, 118.0 * scale)
             u_cycle = (distance_px / full_cycle_px) % 1.0
         else:
-            walk_hz = 1.48 * (max(0.2, walk_speed) / 1.45)
+            walk_hz = 1.48 * (max(0.2, walk_speed * spd_m) / 1.45)
             u_cycle = (t * walk_hz) % 1.0
         ang, bob = _sample_8phase_cycle(_WALK_8_PHASES, u_cycle)
-        if pose == "start_walk":
-            ramp = min(1.0, max(0.2, scene_u * 2.5))
+        if sw_m != 1.0:
+            for k in ("l_arm", "r_arm", "l_leg", "r_leg"):
+                ang[k] *= sw_m
+        ang["torso"] += t_off
+        ang["head"] += h_off
+        if pose in ("start_walk", "idle_to_walk"):
+            ramp = min(1.0, max(0.15, scene_u * 2.5))
             for k in ("l_arm", "r_arm", "l_leg", "r_leg"):
                 ang[k] *= ramp
-        elif pose == "stop_walk":
+        elif pose in ("stop_walk", "walk_to_idle"):
             ramp = max(0.0, min(1.0, (1.0 - scene_u) * 2.5))
             for k in ("l_arm", "r_arm", "l_leg", "r_leg"):
                 ang[k] *= ramp
         elif pose == "walk_with_phone":
-            ang["r_arm"] = 44.0
-            ang["r_elbow"] = 92.0
-            ang["head"] = 6.0
+            ang["r_arm"], ang["r_elbow"], ang["head"] = 44.0, 92.0, 6.0
+        elif pose == "walk_with_book":
+            ang["l_arm"], ang["l_elbow"], ang["r_arm"], ang["r_elbow"], ang["head"] = 36.0, 72.0, 40.0, 74.0, 6.0
+        elif pose == "walk_with_cup":
+            ang["r_arm"], ang["r_elbow"] = 42.0, 96.0
+        elif pose == "walk_with_bag":
+            ang["r_arm"], ang["r_elbow"] = 14.0, 12.0
         elif pose == "walk_carrying":
             ang["l_arm"], ang["l_elbow"] = 36.0, 66.0
             ang["r_arm"], ang["r_elbow"] = 40.0, 68.0
@@ -333,6 +358,16 @@ def _resolve_single_pose_angles(
         elif pose in ("typing", "writing"):
             ang["l_elbow"] += math.sin(2.0 * math.pi * 4.5 * t) * 5.0
             ang["r_elbow"] += math.cos(2.0 * math.pi * 5.0 * t) * 5.0
+        elif pose == "using_mouse":
+            ang["r_arm"] += math.sin(2.0 * math.pi * 1.4 * t) * 3.0
+            ang["r_elbow"] += math.sin(2.0 * math.pi * 2.2 * t) * 4.5
+        elif pose == "drinking":
+            sip = 0.5 * (1.0 - math.cos(2.0 * math.pi * 0.55 * t))
+            ang["r_arm"] += sip * 10.0
+            ang["r_elbow"] += sip * 16.0
+            ang["head"] -= sip * 6.0
+        elif pose in ("reading", "holding_book"):
+            ang["r_elbow"] += math.sin(2.0 * math.pi * 0.9 * t) * 3.5
         elif pose in ("lying_with_phone", "lying_with_phone_two_hands"):
             ang["r_arm"] += math.sin(2.0 * math.pi * 0.7 * t) * 3.0
             ang["r_elbow"] += math.sin(2.0 * math.pi * 1.8 * t) * 7.5

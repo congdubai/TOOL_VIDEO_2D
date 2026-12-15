@@ -1,0 +1,33 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Running Cycle Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "run_park",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "park",
+        "time_of_day": "day"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "running",
+          "x": 0.15,
+          "y": 0.85,
+          "move_to": [
+            0.85,
+            0.85
+          ],
+          "walk_speed": 2.5
+        }
+      ]
+    }
+  ]
+}

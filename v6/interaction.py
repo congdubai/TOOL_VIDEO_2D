@@ -22,9 +22,13 @@ INTERACTION_TO_POSE: dict[str, str] = {
     "stand_beside_table": "standing",
     "hold_phone": "holding_phone",
     "hold_book": "holding_book",
+    "read_book": "reading",
     "hold_cup": "standing_talk",
+    "drink_cup": "drinking",
     "use_keyboard": "typing",
     "use_computer": "typing",
+    "use_mouse": "using_mouse",
+    "sit_at_desk": "typing",
     "pick_up_object": "pointing",
     "put_down_object": "pointing",
     "open_door": "pointing",
@@ -132,19 +136,33 @@ def resolve_character_interaction(
         out["y"] = ground_pt[1]
         out["z_index"] = int(prop_obj.get("z_index", 20)) - 1
 
-    elif interaction in ("hold_phone", "hold_book", "hold_cup"):
-        item_name = "phone" if interaction == "hold_phone" else ("book" if interaction == "hold_book" else "cup")
-        out["hold"] = {"right": item_name, "hand": "right"}
-        out["r_hand_gesture"] = "holding"
+    elif interaction in ("hold_phone", "hold_book", "hold_cup", "read_book", "drink_cup"):
+        item_name = "phone" if interaction == "hold_phone" else ("book" if interaction in ("hold_book", "read_book") else "cup")
+        out["hold"] = {"right": item_name, "hand": "both" if interaction == "read_book" else "right"}
+        out["r_hand_gesture"] = "holding_book" if interaction in ("hold_book", "read_book") else ("holding_cup" if interaction in ("hold_cup", "drink_cup") else "holding_phone")
+        if interaction == "read_book":
+            out["l_hand_gesture"] = "holding_book"
 
-    elif interaction in ("use_keyboard", "use_computer"):
+    elif interaction in ("use_keyboard", "use_computer", "use_mouse", "sit_at_desk"):
+        anc_key = "mouse_anchor" if interaction == "use_mouse" else "keyboard_anchor"
         kb_pt = _norm_anchor_to_world(
-            prop_obj.get("keyboard_anchor") or prop_obj.get("surface_anchor") or meta.get("surface_anchor"),
+            prop_obj.get(anc_key) or prop_obj.get("surface_anchor") or meta.get(anc_key) or meta.get("surface_anchor"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
-        out["ik_targets"] = {"r_hand": kb_pt, "l_hand": (kb_pt[0] - 26.0, kb_pt[1])}
-        out["r_hand_gesture"] = "typing"
-        out["l_hand_gesture"] = "typing"
+        scr_pt = _norm_anchor_to_world(
+            prop_obj.get("screen_focus_anchor") or meta.get("screen_focus_anchor") or [0.64, 0.16],
+            prop_x, prop_y, raw_w, raw_h, pivot,
+        )
+        out["is_sitting"] = True
+        if interaction == "use_mouse":
+            out["ik_targets"] = {"r_hand": kb_pt}
+            out["r_hand_gesture"] = "relaxed_hand"
+        else:
+            out["ik_targets"] = {"r_hand": kb_pt, "l_hand": (kb_pt[0] - 20.0, kb_pt[1])}
+            out["r_hand_gesture"] = "typing"
+            out["l_hand_gesture"] = "typing"
+        if "facing" not in char_obj:
+            out["facing"] = "right" if scr_pt[0] >= kb_pt[0] else "left"
 
     elif interaction in ("pick_up_object", "put_down_object", "open_door"):
         anc_key = "door_handle_anchor" if interaction == "open_door" else ("grip_anchor" if "grip_anchor" in prop_obj else "hand_anchor")

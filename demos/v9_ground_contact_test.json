@@ -1,0 +1,49 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Ground Contact & Surface Attachment Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "surface_snap",
+      "start": 0.0,
+      "end": 3.5,
+      "ground_plane": {
+        "y": 0.85
+      },
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.55,
+          "y": 0.85
+        },
+        {
+          "id": "laptop_1",
+          "type": "rounded_rect",
+          "width": 0.08,
+          "height": 0.05,
+          "fill": "#94a3b8",
+          "on_surface": "table_1",
+          "surface_offset_y": -0.02
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "idle",
+          "x": 0.35,
+          "y": 0.85
+        }
+      ]
+    }
+  ]
+}

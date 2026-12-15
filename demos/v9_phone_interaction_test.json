@@ -1,0 +1,72 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Phone Interaction Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "walk_phone",
+      "start": 0.0,
+      "end": 3.5,
+      "background": {
+        "template": "street",
+        "time_of_day": "day"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walk_with_phone",
+          "x": 0.2,
+          "y": 0.85,
+          "move_to": [
+            0.75,
+            0.85
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lie_phone",
+      "start": 3.5,
+      "end": 7.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85
+        },
+        {
+          "id": "phone",
+          "type": "rounded_rect",
+          "width": 0.032,
+          "height": 0.056,
+          "fill": "#38bdf8",
+          "z_index": 115,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "offset_x": 0.01,
+            "offset_y": -0.02
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed"
+        }
+      ]
+    }
+  ]
+}

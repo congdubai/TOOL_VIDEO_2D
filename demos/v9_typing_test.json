@@ -1,0 +1,69 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Computer Typing & Mouse Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "typing_desk",
+      "start": 0.0,
+      "end": 3.5,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.62,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "x": 0.45,
+          "y": 0.85,
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer"
+        }
+      ]
+    },
+    {
+      "id": "mouse_desk",
+      "start": 3.5,
+      "end": 6.5,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.62,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "using_mouse",
+          "x": 0.45,
+          "y": 0.85,
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_mouse"
+        }
+      ]
+    }
+  ]
+}

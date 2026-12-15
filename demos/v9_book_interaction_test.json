@@ -1,0 +1,30 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Book Reading Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "read_book",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "reading",
+          "x": 0.5,
+          "y": 0.85,
+          "l_hand_gesture": "holding_book",
+          "r_hand_gesture": "holding_book"
+        }
+      ]
+    }
+  ]
+}

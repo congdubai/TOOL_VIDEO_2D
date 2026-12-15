@@ -297,8 +297,13 @@ def compile_v4_scene(
     _blanket_re = re.compile(r"(<(?:rect|path)[^>]*?(?:fill\s*=\s*['\"]#6997a0['\"]|id\s*=\s*['\"][^'\"]*blanket[^'\"]*['\"])[^>]*?/?>)", re.IGNORECASE)
     _vb_open_re = re.compile(r"(<svg\b[^>]*>)", re.IGNORECASE)
 
+    from v9.spatial import resolve_ground_plane_y, resolve_surface_attachment
+
+    gp_y_norm = resolve_ground_plane_y(scene, default_y=float(bg_res.ground_y / out_h) if bg_res is not None else 0.85)
+    scene_objs_resolved = resolve_surface_attachment(list(scene.get("objects", []) or []), out_w, out_h, gp_y_norm)
+
     raw_objs: list[dict[str, Any]] = []
-    for o in scene.get("objects", []):
+    for o in scene_objs_resolved:
         if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not o.get("part"):
             raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
             if o.get("prop_kind") == "vector_bed" and str(o.get("id", "")) in _bed_lying_targets:

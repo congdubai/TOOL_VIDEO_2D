@@ -1,0 +1,38 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Cup Drink Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "drink_cup",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "kitchen",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.65,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "drinking",
+          "x": 0.42,
+          "y": 0.85,
+          "r_hand_gesture": "holding_cup"
+        }
+      ]
+    }
+  ]
+}

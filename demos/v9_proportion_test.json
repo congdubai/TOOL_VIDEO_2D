@@ -1,0 +1,52 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Scale & Proportion Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "scale_check",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.45,
+          "y": 0.85
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.65,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "x": 0.3,
+          "y": 0.85,
+          "scale": 1.0
+        },
+        {
+          "id": "npc_friend",
+          "pose": "standing_talk",
+          "x": 0.78,
+          "y": 0.85,
+          "scale": 0.95
+        }
+      ]
+    }
+  ]
+}

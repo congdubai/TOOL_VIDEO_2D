@@ -368,3 +368,27 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 - **Smart VRAM Management**: `COMPILED_SCENE_CACHE` giới hạn `max_items=6` và tự giải phóng `static_under_gpu`/`static_over_gpu` khi evict; `gpu_compositor.trim_vram_caches(min_free_mb=1024)` tự kiểm tra khi chuyển cảnh để giữ ổn định trên RTX 3050 8GB và RTX 4050 6GB.
 - **AI Review Pack**: `export_ai_review_pack()` / `POST /api/v8/review-pack` xuất file ZIP gồm `contact_sheet.jpg`, `frames/` (đầu/giữa/cuối mỗi cảnh), `project.json`, `timeline.json`, `subtitles.srt`, `words.json`, `render_report.json`, `render_log.txt`.
 - **Character Action First & Đa dạng bố cục (tránh lặp đoạn 00:46–01:15)**: ưu tiên cho HERO thực hiện hành động (đọc sách, tập thể dục, làm việc tại bàn, cầm điện thoại, mệt mỏi/trì hoãn) thay vì chỉ hiển thị icon tĩnh; luân phiên bối cảnh (phòng ngủ, phòng làm việc, phòng khách, đường phố, công viên), góc máy (toàn/trung/cận), visual metaphor, infographic và comparison.
+
+---
+
+## 12. V9 Natural Character Animation & Spatial Intelligence
+
+### 12.1. World Space, Ground Plane & Surface Attachment (`v9/spatial.py`)
+- **`scene.ground_plane.y`** (hoặc `scene.ground_y`, mặc định `0.85`): mặt sàn chuẩn hóa của cảnh.
+- **`objects[].snap_to_ground: true`**: tự động neo đáy object xuống `ground_plane.y`.
+- **`objects[].on_surface: "<parent_id>"`** (kèm `surface_offset_x`, `surface_offset_y`, `inherit_parent_scale`): neo tự động đồ vật (laptop, cốc nước, đồng hồ...) lên `surface_anchor` của bàn/tủ/kệ mục tiêu và tự đặt `z_index = parent.z_index + 5`.
+- **Bảng tỷ lệ thống nhất (`PROPORTION_TABLE`, `HERO = 1.0`)**: tham chiếu chuẩn cho `door`, `desk`, `table`, `coffee_table`, `nightstand`, `chair`, `sofa`, `bed`, `bookshelf`, `bench`, `laptop`, `monitor`, `keyboard`, `mouse`, `smartphone`, `book`, `cup`, `backpack`, `dumbbell`, `bicycle`, `car`, `tree`, `plant`, `alarm_clock`.
+
+### 12.2. Character Animation V9 (`v5/skeleton.py`)
+- **Biến thể đi bộ (`_WALK_8_PHASES`)**: `walking`, `slow_walk`, `tired_walk`, `sad_walk`, `confident_walk`.
+- **Khởi động / Dừng / Quay đầu**: `idle_to_walk` (`start_walk`), `walk_to_idle` (`stop_walk`), `turn_around`.
+- **Đi bộ cầm đồ vật (tay cầm giữ ổn định)**: `walk_with_phone`, `walk_with_book`, `walk_with_cup`, `walk_with_bag`, `walk_carrying`.
+- **Tương tác & Diễn xuất mới**: `using_mouse`, `drinking`, `reading`, `worried`, `frustrated`, `disappointed`, `focused`.
+
+### 12.3. Orientation & Physical Interaction (`v6/interaction.py`, `v6/vector_props.py`)
+- `vector_desk` bổ sung `front_direction`, `keyboard_anchor`, `mouse_anchor`, `screen_focus_anchor`, `seat_anchor`.
+- `INTERACTION_TO_POSE` hỗ trợ thêm: `use_mouse`, `read_book`, `drink_cup`, `sit_at_desk` (tự căn `facing` hướng về màn hình/bàn phím khi dùng `use_computer` / `use_keyboard` / `use_mouse`).
+
+### 12.4. Smart Validator V9 (`v9/validator_v9.py`)
+- Cảnh báo tự động: `spatial.floating_character`, `spatial.missing_surface_target`, `orientation.wrong_side`, `proportion.character_scale`, `proportion.object_scale`, `subtitle.overlap_risk`, `storytelling.scene_repetition` (tự bỏ qua nếu cảnh có `continuity_group`).
+- Bộ 12 demo kiểm thử V9: `demos/v9_quality_test_suite_60s.json` và 11 file độc lập `demos/v9_*_test.json`.

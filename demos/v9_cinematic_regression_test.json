@@ -1,0 +1,65 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Cinematic Integration Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "cine_full",
+      "start": 0.0,
+      "end": 4.5,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "objects": [
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.62,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "x": 0.45,
+          "y": 0.85,
+          "interact_with": "desk_1",
+          "interaction": "use_computer"
+        }
+      ],
+      "lighting": [
+        {
+          "type": "ambient_light",
+          "color": "#0f172a",
+          "intensity": 0.45
+        },
+        {
+          "type": "point_light",
+          "x": 0.62,
+          "y": 0.55,
+          "color": "#38bdf8",
+          "intensity": 0.8,
+          "radius": 0.35
+        }
+      ],
+      "effects": [
+        {
+          "type": "dust",
+          "intensity": 0.5,
+          "seed": 9
+        }
+      ],
+      "camera_effects": {
+        "mode": "slow_zoom_in",
+        "zoom": 1.08
+      }
+    }
+  ]
+}

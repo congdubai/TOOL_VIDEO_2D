@@ -65,6 +65,17 @@ class ValidationReport:
         return "\n".join(lines)
 
 
+def _get_v9_valid_poses() -> set[str]:
+    from v5.skeleton import POSE_PRESETS
+    return set(_get_valid_poses()) | set(POSE_PRESETS.keys()) | {
+        "static", "walking", "running", "standing", "talking",
+        "slow_walk", "tired_walk", "sad_walk", "confident_walk",
+        "walk_with_phone", "walk_with_book", "walk_with_cup", "walk_with_bag", "walk_carrying",
+        "idle_to_walk", "walk_to_idle", "start_walk", "stop_walk", "turn_around",
+        "using_mouse", "worried", "frustrated", "disappointed", "focused",
+    }
+
+
 def is_v4_document(data: dict[str, Any]) -> bool:
     """Nhận diện JSON V4/V5/V6/V7 (schema_version='4.x'..'7.x' hoặc có objects/assets/theme)."""
     sv = str(data.get("schema_version", ""))
@@ -96,7 +107,7 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     rep = ValidationReport()
     st = style_lib.load_style()
     palette = st.get_palette()
-    valid_poses = set(_get_valid_poses()) | {"standing_up", "walk_with_phone", "walk_carrying", "start_walk", "stop_walk", "turn_around"}
+    valid_poses = _get_v9_valid_poses() | {"standing_up"}
     valid_exprs = set(VALID_EXPRESSIONS)
     mc_expr_file = config.ASSETS_DIR / "characters" / "main_character" / "expressions.json"
     mc_pose_file = config.ASSETS_DIR / "characters" / "main_character" / "poses.json"
@@ -248,7 +259,9 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
     from v8.validator import run_v8_validation
     run_v8_validation(data, rep, ValidationIssue)
     from v8.visual_validator import run_v82_visual_validation
+    from v9.validator_v9 import run_v9_spatial_validation
     run_v82_visual_validation(data, rep, ValidationIssue)
+    run_v9_spatial_validation(data, rep, ValidationIssue)
 
     raw_sub = {**(data.get("subtitle_style") or {}), **(data.get("subtitle_settings") or {})}
     if bool(raw_sub.get("enabled", False)) and bool(raw_sub.get("burn_in", True)):
@@ -297,7 +310,7 @@ def export_v4_json_schema(out_path: Path | None = None) -> Path:
         "supported_object_types": list(SUPPORTED_OBJECT_TYPES),
         "supported_animation_properties": list(SUPPORTED_ANIM_PROPS),
         "supported_easings": list(SUPPORTED_EASINGS),
-        "supported_poses": list(_get_valid_poses()),
+        "supported_poses": sorted(_get_v9_valid_poses()),
         "supported_expressions": list(VALID_EXPRESSIONS),
         "supported_templates": list(scene_builder.TEMPLATE_CATALOG.keys()),
         "supported_environment_fx": list(ENVIRONMENT_EFFECT_TYPES),

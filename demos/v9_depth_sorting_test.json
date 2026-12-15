@@ -1,0 +1,43 @@
+{
+  "schema_version": "9.0",
+  "title": "V9 Depth Sorting Test",
+  "resolution": "1280x720",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "scenes": [
+    {
+      "id": "sofa_depth",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.5,
+          "y": 0.82
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "x": 0.2,
+          "y": 0.86,
+          "move_to": [
+            0.8,
+            0.86
+          ],
+          "interact_with": "sofa_1",
+          "interaction": "walk_in_front_of_object"
+        }
+      ]
+    }
+  ]
+}
