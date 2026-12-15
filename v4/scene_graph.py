@@ -792,6 +792,7 @@ def render_v4_scene_frame(
             r_hand_gesture=str(r_gest) if r_gest else None,
             limb_visibility=ov.get("limb_visibility") or ch.get("limb_visibility"),
             hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
+            debug_skeleton=bool(v4_doc.get("debug_skeleton") or scene.get("debug_skeleton")),
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))
@@ -1219,6 +1220,31 @@ def render_v4_scene_frame(
             out_h=out_h,
             debug_options=scene.get("debug_options") or v4_doc.get("debug_options"),
         )
+        from PIL import ImageDraw
+        _dbg = ImageDraw.Draw(canvas_rgba)
+        gp_y_px = int(round(ground_y_norm * out_h))
+        _dbg.line([(0, gp_y_px), (out_w, gp_y_px)], fill=(250, 204, 21, 200), width=2)
+        for _cid_dbg, _ancs in char_anchors.items():
+            for _ak, _acol in (("r_hand", (34, 197, 94, 230)), ("l_hand", (59, 130, 246, 230)), ("foot", (250, 204, 21, 230)), ("head", (244, 63, 94, 200))):
+                if _ak in _ancs:
+                    _ax, _ay = int(round(_ancs[_ak][0])), int(round(_ancs[_ak][1]))
+                    _dbg.ellipse((_ax - 6, _ay - 6, _ax + 6, _ay + 6), outline=_acol, width=2)
+        from v6.interaction import _norm_anchor_to_world
+        from v6.vector_props import get_vector_prop_metadata
+        for _pid, _pobj in scene_props_by_id.items():
+            _pk = _pobj.get("prop_kind")
+            if _pk:
+                _pm = get_vector_prop_metadata(str(_pk))
+                _px_x = to_px(float(_pobj.get("x", 0.5)), out_w)
+                _px_y = to_px(float(_pobj.get("y", ground_y_norm)), out_h)
+                _pw = to_px(float(_pobj.get("width", _pm.get("width", 200))), out_w)
+                _ph = to_px(float(_pobj.get("height", _pm.get("height", 200))), out_h)
+                for _aname, _acol in (("surface_anchor", (56, 189, 248, 230)), ("keyboard_anchor", (232, 121, 249, 230)), ("mouse_anchor", (232, 121, 249, 230)), ("seat_anchor", (249, 115, 22, 230)), ("pillow_anchor", (167, 139, 250, 230)), ("ground_contact", (250, 204, 21, 230))):
+                    if _aname in _pm:
+                        _wx, _wy = _norm_anchor_to_world(_pm[_aname], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))
+                        _ix, _iy = int(round(_wx)), int(round(_wy))
+                        _dbg.line([(_ix - 7, _iy), (_ix + 7, _iy)], fill=_acol, width=2)
+                        _dbg.line([(_ix, _iy - 7), (_ix, _iy + 7)], fill=_acol, width=2)
 
     cam_img = canvas_rgba.convert("RGB")
     if cam_box is not None:
