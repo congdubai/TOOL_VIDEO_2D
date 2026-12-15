@@ -644,20 +644,35 @@ def _draw_held_prop(
     char_scale: float,
     st: style_lib.StyleContext,
 ) -> Image.Image:
-    """Vẽ đồ vật cầm tay (phone, coffee_mug, pizza_slice, book, mic) bám theo tọa độ bàn tay."""
+    """Vẽ đồ vật cầm tay (phone, coffee_mug/cup, pizza_slice, book, bag, pen, mic) bám theo tọa độ bàn tay."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
     ctx = cairo.Context(surf)
     hx, hy = hand_xy
     s = max(0.5, char_scale)
+    pname = str(prop_name or "").strip().lower()
 
-    if prop_name == "phone":
-        pw, ph = 18.0 * s, 32.0 * s
-        style_lib.draw_filled_outlined_rect(ctx, hx - pw * 0.5, hy - ph * 0.6, pw, ph, (72, 78, 92), st, radius=4.0 * s, detail=True, shadow_strip=None)
-        style_lib.draw_filled_outlined_rect(ctx, hx - pw * 0.35, hy - ph * 0.48, pw * 0.70, ph * 0.72, (164, 206, 236), st, radius=2.0 * s, detail=True, shadow_strip=None)
-    elif prop_name == "coffee_mug":
-        mw, mh = 20.0 * s, 22.0 * s
-        style_lib.draw_filled_outlined_rect(ctx, hx - mw * 0.5, hy - mh * 0.6, mw, mh, (245, 240, 232), st, radius=3.0 * s, detail=True, shadow_strip="right")
-    elif prop_name == "pizza_slice":
+    if pname in ("phone", "smartphone", "mobile"):
+        pw, ph = 20.0 * s, 34.0 * s
+        ctx.save()
+        ctx.translate(hx, hy - 6.0 * s)
+        ctx.rotate(-0.18)
+        style_lib.draw_filled_outlined_rect(ctx, -pw * 0.5, -ph * 0.55, pw, ph, (56, 62, 74), st, radius=4.5 * s, detail=True, shadow_strip=None)
+        style_lib.draw_filled_outlined_rect(ctx, -pw * 0.36, -ph * 0.44, pw * 0.72, ph * 0.76, (164, 214, 246), st, radius=2.2 * s, detail=False, shadow_strip=None)
+        ctx.set_source_rgba(255 / 255.0, 255 / 255.0, 255 / 255.0, 0.75)
+        ctx.rectangle(-pw * 0.24, -ph * 0.30, pw * 0.48, 3.0 * s)
+        ctx.rectangle(-pw * 0.24, -ph * 0.14, pw * 0.38, 3.0 * s)
+        ctx.fill()
+        ctx.restore()
+    elif pname in ("coffee_mug", "cup", "mug", "tea_cup"):
+        mw, mh = 22.0 * s, 24.0 * s
+        # Quai cốc bên phải + thân cốc + miệng cà phê ấm
+        ctx.arc(hx + mw * 0.48, hy - mh * 0.16, 6.5 * s, -1.45, 1.45)
+        style_lib.set_outline_source(ctx, st)
+        ctx.set_line_width(3.4 * s)
+        ctx.stroke()
+        style_lib.draw_filled_outlined_rect(ctx, hx - mw * 0.5, hy - mh * 0.60, mw, mh, (248, 244, 236), st, radius=4.0 * s, detail=True, shadow_strip="right")
+        style_lib.draw_filled_outlined_rect(ctx, hx - mw * 0.38, hy - mh * 0.54, mw * 0.76, 5.0 * s, (124, 78, 48), st, radius=2.0 * s, detail=False, shadow_strip=None)
+    elif pname == "pizza_slice":
         ctx.move_to(hx, hy)
         ctx.line_to(hx + 28.0 * s, hy - 14.0 * s)
         ctx.line_to(hx + 22.0 * s, hy + 10.0 * s)
@@ -667,9 +682,37 @@ def _draw_held_prop(
         style_lib.set_outline_source(ctx, st)
         ctx.set_line_width(st.outline_detail)
         ctx.stroke()
-    elif prop_name == "book":
-        bw, bh = 26.0 * s, 32.0 * s
-        style_lib.draw_filled_outlined_rect(ctx, hx - bw * 0.5, hy - bh * 0.5, bw, bh, (88, 134, 186), st, radius=3.0 * s, detail=True, shadow_strip="right")
+    elif pname in ("book", "open_book", "notebook"):
+        bw, bh = 38.0 * s, 30.0 * s
+        ctx.save()
+        ctx.translate(hx + 4.0 * s, hy - 8.0 * s)
+        ctx.rotate(-0.16)
+        # Bìa sách xanh dương + 2 trang giấy mở rõ nét
+        style_lib.draw_filled_outlined_rect(ctx, -bw * 0.5, -bh * 0.5, bw, bh, (68, 118, 174), st, radius=3.5 * s, detail=True, shadow_strip=None)
+        style_lib.draw_filled_outlined_rect(ctx, -bw * 0.42, -bh * 0.42, bw * 0.40, bh * 0.84, (248, 245, 236), st, radius=2.0 * s, detail=False, shadow_strip=None)
+        style_lib.draw_filled_outlined_rect(ctx, bw * 0.02, -bh * 0.42, bw * 0.40, bh * 0.84, (242, 238, 226), st, radius=2.0 * s, detail=False, shadow_strip=None)
+        ctx.set_source_rgba(0.18, 0.22, 0.28, 0.55)
+        ctx.set_line_width(1.6 * s)
+        for ly in (-0.22, -0.04, 0.14):
+            ctx.move_to(-bw * 0.34, bh * ly)
+            ctx.line_to(-bw * 0.10, bh * ly)
+            ctx.move_to(bw * 0.10, bh * ly)
+            ctx.line_to(bw * 0.34, bh * ly)
+        ctx.stroke()
+        ctx.restore()
+    elif pname in ("bag", "briefcase", "tote"):
+        bw, bh = 34.0 * s, 28.0 * s
+        ctx.arc(hx, hy - 2.0 * s, 8.0 * s, math.pi, 2.0 * math.pi)
+        style_lib.set_outline_source(ctx, st)
+        ctx.set_line_width(3.2 * s)
+        ctx.stroke()
+        style_lib.draw_filled_outlined_rect(ctx, hx - bw * 0.5, hy, bw, bh, (156, 102, 62), st, radius=4.5 * s, detail=True, shadow_strip="right")
+    elif pname == "pen":
+        ctx.save()
+        ctx.translate(hx, hy)
+        ctx.rotate(-0.55)
+        style_lib.draw_filled_outlined_rect(ctx, -2.5 * s, -20.0 * s, 5.0 * s, 26.0 * s, (48, 104, 178), st, radius=2.0 * s, detail=True, shadow_strip=None)
+        ctx.restore()
     else:
         # Micro mặc định nếu truyền tên khác
         style_lib.draw_filled_outlined_rect(ctx, hx - 4 * s, hy - 18 * s, 8 * s, 24 * s, (60, 64, 74), st, radius=3 * s, detail=True, shadow_strip=None)

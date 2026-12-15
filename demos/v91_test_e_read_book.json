@@ -1,0 +1,60 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST E - Read & Turn Book Page",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_e_read",
+      "start": 0.0,
+      "end": 5.0,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "right",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.58,
+              "y": 0.85
+            },
+            {
+              "t": 1.4,
+              "x": 0.72,
+              "y": 0.85
+            },
+            {
+              "t": 5.0,
+              "x": 0.72,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking"
+            },
+            {
+              "t": 1.4,
+              "pose": "reading",
+              "expression": "focused"
+            }
+          ],
+          "l_hand_gesture": "holding_book",
+          "r_hand_gesture": "holding_book"
+        }
+      ]
+    }
+  ]
+}

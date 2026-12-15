@@ -73,17 +73,19 @@ def _compute_scene_hash(
     prop_list: list[str] | None,
     seed: int,
     style_hash: str,
+    exclude_props: list[str] | None = None,
 ) -> str:
     payload = json.dumps(
         {
-            "v": "3.1",
+            "v": "3.2",
             "template": template,
             "size": [bg_w, bg_h],
             "palette": palette_name,
             "time_of_day": time_of_day,
             "weather": weather,
             "mood": mood,
-            "props": prop_list or [],
+            "props": prop_list if prop_list is not None else [],
+            "exclude_props": sorted(set(exclude_props or [])),
             "seed": seed,
             "style": style_hash,
         },
@@ -256,7 +258,7 @@ def _build_office_scene(
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    active = set(prop_list) if prop_list else {
+    active = set(prop_list) if prop_list is not None else {
         "window_city", "wall_chart", "desk", "office_chair",
         "laptop", "monitor", "coffee_mug", "potted_plant", "bookshelf", "rug",
     }
@@ -365,7 +367,7 @@ def _build_living_room_scene(
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    active = set(prop_list) if prop_list else {
+    active = set(prop_list) if prop_list is not None else {
         "window_city", "wall_chart", "sofa", "coffee_table",
         "tv_stand", "floor_lamp", "potted_plant", "rug", "pizza_box", "coffee_mug",
     }
@@ -483,22 +485,32 @@ def _build_bedroom_scene(
     ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
     palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
 ) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
-    del prop_list, seed
+    del seed
     horizon_y, ground_y = h * 0.72, h * 0.85
     _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
     seats: list[SeatAnchor] = []
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    props_lib.draw_prop("rug", ctxs["floor"], w * 0.28, ground_y - h * 0.03, w * 0.46, h * 0.13, st, palette)
-    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.54, h * 0.14, w * 0.24, h * 0.32, st, palette, time_name=time_of_day).light_sources)
-    props_lib.draw_prop("wall_chart", ctxs["windows_decor"], w * 0.18, h * 0.20, w * 0.16, h * 0.18, st, palette)
-    bed_res = props_lib.draw_prop("bed", ctxs["mid"], w * 0.12, ground_y - h * 0.26, w * 0.34, h * 0.26, st, palette, anchor_id="bed_1")
-    seats.extend(bed_res.seat_anchors)
-    desk_res = props_lib.draw_prop("desk", ctxs["mid"], w * 0.58, ground_y - h * 0.165, w * 0.28, h * 0.165, st, palette, fg_ctx=ctxs["foreground"])
-    occluders.extend(desk_res.occluders)
-    lights.extend(props_lib.draw_prop("desk_lamp", ctxs["foreground"], w * 0.76, ground_y - h * 0.265, w * 0.06, h * 0.10, st, palette).light_sources)
-    props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.64, ground_y - h * 0.22, w * 0.06, h * 0.055, st, palette)
+    active = set(prop_list) if prop_list is not None else {
+        "rug", "window_city", "wall_chart", "bed", "desk", "desk_lamp", "laptop",
+    }
+    if "rug" in active:
+        props_lib.draw_prop("rug", ctxs["floor"], w * 0.28, ground_y - h * 0.03, w * 0.46, h * 0.13, st, palette)
+    if "window_city" in active:
+        lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.54, h * 0.14, w * 0.24, h * 0.32, st, palette, time_name=time_of_day).light_sources)
+    if "wall_chart" in active:
+        props_lib.draw_prop("wall_chart", ctxs["windows_decor"], w * 0.18, h * 0.20, w * 0.16, h * 0.18, st, palette)
+    if "bed" in active:
+        bed_res = props_lib.draw_prop("bed", ctxs["mid"], w * 0.12, ground_y - h * 0.26, w * 0.34, h * 0.26, st, palette, anchor_id="bed_1")
+        seats.extend(bed_res.seat_anchors)
+    if "desk" in active:
+        desk_res = props_lib.draw_prop("desk", ctxs["mid"], w * 0.58, ground_y - h * 0.165, w * 0.28, h * 0.165, st, palette, fg_ctx=ctxs["foreground"])
+        occluders.extend(desk_res.occluders)
+        if "desk_lamp" in active:
+            lights.extend(props_lib.draw_prop("desk_lamp", ctxs["foreground"], w * 0.76, ground_y - h * 0.265, w * 0.06, h * 0.10, st, palette).light_sources)
+        if "laptop" in active:
+            props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.64, ground_y - h * 0.22, w * 0.06, h * 0.055, st, palette)
     return ground_y, seats, _default_stands(w, ground_y), occluders, lights
 
 
@@ -506,23 +518,33 @@ def _build_kitchen_scene(
     ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
     palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
 ) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
-    del prop_list, seed
+    del seed
     horizon_y, ground_y = h * 0.72, h * 0.85
     _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
     seats: list[SeatAnchor] = []
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.18, h * 0.15, w * 0.22, h * 0.28, st, palette, time_name=time_of_day).light_sources)
-    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.50, h * 0.16, w * 0.08, w * 0.08, st, palette)
-    kc = props_lib.draw_prop("kitchen_counter", ctxs["mid"], w * 0.08, ground_y - h * 0.24, w * 0.34, h * 0.24, st, palette, fg_ctx=ctxs["foreground"])
-    occluders.extend(kc.occluders)
-    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.52, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="chair_1").seat_anchors)
-    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.76, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="chair_2").seat_anchors)
-    ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.60, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
-    occluders.extend(ct.occluders)
-    props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.64, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
-    props_lib.draw_prop("soda_can", ctxs["foreground"], w * 0.71, ground_y - h * 0.245, w * 0.018, h * 0.045, st, palette)
+    active = set(prop_list) if prop_list is not None else {
+        "window_city", "wall_clock", "kitchen_counter", "chair", "cafe_table", "coffee_mug", "soda_can",
+    }
+    if "window_city" in active:
+        lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.18, h * 0.15, w * 0.22, h * 0.28, st, palette, time_name=time_of_day).light_sources)
+    if "wall_clock" in active:
+        props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.50, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    if "kitchen_counter" in active:
+        kc = props_lib.draw_prop("kitchen_counter", ctxs["mid"], w * 0.08, ground_y - h * 0.24, w * 0.34, h * 0.24, st, palette, fg_ctx=ctxs["foreground"])
+        occluders.extend(kc.occluders)
+    if "chair" in active:
+        seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.52, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="chair_1").seat_anchors)
+        seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.76, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="chair_2").seat_anchors)
+    if "cafe_table" in active:
+        ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.60, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
+        occluders.extend(ct.occluders)
+        if "coffee_mug" in active:
+            props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.64, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
+        if "soda_can" in active:
+            props_lib.draw_prop("soda_can", ctxs["foreground"], w * 0.71, ground_y - h * 0.245, w * 0.018, h * 0.045, st, palette)
     return ground_y, seats, _default_stands(w, ground_y), occluders, lights
 
 
@@ -530,23 +552,34 @@ def _build_cafe_scene(
     ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
     palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
 ) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
-    del prop_list, seed
+    del seed
     horizon_y, ground_y = h * 0.72, h * 0.85
     _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
     seats: list[SeatAnchor] = []
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.22, h * 0.12, w * 0.36, h * 0.38, st, palette, time_name=time_of_day).light_sources)
-    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.68, h * 0.16, w * 0.08, w * 0.08, st, palette)
-    props_lib.draw_prop("potted_plant", ctxs["mid"], w * 0.08, ground_y - h * 0.28, w * 0.09, h * 0.28, st, palette)
-    lights.extend(props_lib.draw_prop("floor_lamp", ctxs["mid"], w * 0.82, ground_y - h * 0.46, w * 0.09, h * 0.46, st, palette).light_sources)
-    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="cafe_chair_1").seat_anchors)
-    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.56, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="cafe_chair_2").seat_anchors)
-    ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.39, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
-    occluders.extend(ct.occluders)
-    props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.43, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
-    props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.48, ground_y - h * 0.255, w * 0.06, h * 0.055, st, palette, facing="left")
+    active = set(prop_list) if prop_list is not None else {
+        "window_city", "wall_clock", "potted_plant", "floor_lamp", "chair", "cafe_table", "coffee_mug", "laptop",
+    }
+    if "window_city" in active:
+        lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.22, h * 0.12, w * 0.36, h * 0.38, st, palette, time_name=time_of_day).light_sources)
+    if "wall_clock" in active:
+        props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.68, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    if "potted_plant" in active:
+        props_lib.draw_prop("potted_plant", ctxs["mid"], w * 0.08, ground_y - h * 0.28, w * 0.09, h * 0.28, st, palette)
+    if "floor_lamp" in active:
+        lights.extend(props_lib.draw_prop("floor_lamp", ctxs["mid"], w * 0.82, ground_y - h * 0.46, w * 0.09, h * 0.46, st, palette).light_sources)
+    if "chair" in active:
+        seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="cafe_chair_1").seat_anchors)
+        seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.56, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="left", anchor_id="cafe_chair_2").seat_anchors)
+    if "cafe_table" in active:
+        ct = props_lib.draw_prop("cafe_table", ctxs["mid"], w * 0.39, ground_y - h * 0.20, w * 0.17, h * 0.20, st, palette, fg_ctx=ctxs["foreground"])
+        occluders.extend(ct.occluders)
+        if "coffee_mug" in active:
+            props_lib.draw_prop("coffee_mug", ctxs["foreground"], w * 0.43, ground_y - h * 0.24, w * 0.022, h * 0.04, st, palette)
+        if "laptop" in active:
+            props_lib.draw_prop("laptop", ctxs["foreground"], w * 0.48, ground_y - h * 0.255, w * 0.06, h * 0.055, st, palette, facing="left")
     return ground_y, seats, _default_stands(w, ground_y), occluders, lights
 
 
@@ -589,20 +622,29 @@ def _build_classroom_scene(
     ctxs: dict[str, cairo.Context], w: int, h: int, st: StyleContext,
     palette: dict[str, RgbColor], time_of_day: str, prop_list: list[str] | None, seed: int,
 ) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
-    del prop_list, seed
+    del seed
     horizon_y, ground_y = h * 0.72, h * 0.85
     _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
     seats: list[SeatAnchor] = []
     occluders: list[OccluderBox] = []
     lights: list[LightSource] = []
 
-    props_lib.draw_prop("whiteboard", ctxs["windows_decor"], w * 0.28, h * 0.14, w * 0.38, h * 0.28, st, palette)
-    props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.72, h * 0.16, w * 0.08, w * 0.08, st, palette)
-    lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.08, h * 0.16, w * 0.16, h * 0.28, st, palette, time_name=time_of_day).light_sources)
-    seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="student_chair_1").seat_anchors)
-    sd = props_lib.draw_prop("school_desk", ctxs["mid"], w * 0.38, ground_y - h * 0.18, w * 0.18, h * 0.18, st, palette, fg_ctx=ctxs["foreground"])
-    occluders.extend(sd.occluders)
-    props_lib.draw_prop("book", ctxs["foreground"], w * 0.42, ground_y - h * 0.21, w * 0.04, h * 0.03, st, palette)
+    active = set(prop_list) if prop_list is not None else {
+        "whiteboard", "wall_clock", "window_city", "chair", "school_desk", "book",
+    }
+    if "whiteboard" in active:
+        props_lib.draw_prop("whiteboard", ctxs["windows_decor"], w * 0.28, h * 0.14, w * 0.38, h * 0.28, st, palette)
+    if "wall_clock" in active:
+        props_lib.draw_prop("wall_clock", ctxs["windows_decor"], w * 0.72, h * 0.16, w * 0.08, w * 0.08, st, palette)
+    if "window_city" in active:
+        lights.extend(props_lib.draw_prop("window_city", ctxs["windows_decor"], w * 0.08, h * 0.16, w * 0.16, h * 0.28, st, palette, time_name=time_of_day).light_sources)
+    if "chair" in active:
+        seats.extend(props_lib.draw_prop("chair", ctxs["mid"], w * 0.30, ground_y - h * 0.22, w * 0.09, h * 0.22, st, palette, facing="right", anchor_id="student_chair_1").seat_anchors)
+    if "school_desk" in active:
+        sd = props_lib.draw_prop("school_desk", ctxs["mid"], w * 0.38, ground_y - h * 0.18, w * 0.18, h * 0.18, st, palette, fg_ctx=ctxs["foreground"])
+        occluders.extend(sd.occluders)
+        if "book" in active:
+            props_lib.draw_prop("book", ctxs["foreground"], w * 0.42, ground_y - h * 0.21, w * 0.04, h * 0.03, st, palette)
     return ground_y, seats, _default_stands(w, ground_y), occluders, lights
 
 
@@ -651,6 +693,16 @@ _TEMPLATE_BUILDERS = {
 }
 
 
+_TEMPLATE_DEFAULT_PROPS: dict[str, list[str]] = {
+    "office": ["window_city", "wall_chart", "desk", "office_chair", "laptop", "monitor", "coffee_mug", "potted_plant", "bookshelf", "rug"],
+    "living_room": ["window_city", "wall_chart", "sofa", "coffee_table", "tv_stand", "floor_lamp", "potted_plant", "rug", "pizza_box", "coffee_mug"],
+    "bedroom": ["rug", "window_city", "wall_chart", "bed", "desk", "desk_lamp", "laptop"],
+    "kitchen": ["window_city", "wall_clock", "kitchen_counter", "chair", "cafe_table", "coffee_mug", "soda_can"],
+    "cafe": ["window_city", "wall_clock", "potted_plant", "floor_lamp", "chair", "cafe_table", "coffee_mug", "laptop"],
+    "classroom": ["whiteboard", "wall_clock", "window_city", "chair", "school_desk", "book"],
+}
+
+
 def build_scene(
     template: str,
     width: int,
@@ -661,6 +713,7 @@ def build_scene(
     weather: str = "clear",
     mood: str = "warm",
     props: list[str] | None = None,
+    exclude_props: list[str] | None = None,
     seed: int = 0,
     regen: bool = False,
 ) -> SceneBuildResult:
@@ -670,6 +723,13 @@ def build_scene(
             f"Template '{template}' chưa được hỗ trợ. Hợp lệ: {', '.join(TEMPLATE_CATALOG)}."
         )
 
+    eff_props = props
+    if exclude_props:
+        base_props = props if props is not None else _TEMPLATE_DEFAULT_PROPS.get(template)
+        if base_props is not None:
+            ex_set = set(exclude_props)
+            eff_props = [p for p in base_props if p not in ex_set]
+
     st = style_lib.load_style()
     palette_name = palette or st.default_palette
     palette_dict = st.get_palette(palette_name)
@@ -677,7 +737,7 @@ def build_scene(
     bg_w = int(round(width * config.BACKGROUND_OVERSCAN))
     bg_h = int(round(height * config.BACKGROUND_OVERSCAN))
     cache_key = _compute_scene_hash(
-        template, bg_w, bg_h, palette_name, time_of_day, weather, mood, props, seed, st.style_hash
+        template, bg_w, bg_h, palette_name, time_of_day, weather, mood, eff_props, seed, st.style_hash, exclude_props=exclude_props
     )
     cache_dir = config.CACHE_SCENES_DIR / cache_key
 
@@ -691,7 +751,7 @@ def build_scene(
 
     builder_fn = _TEMPLATE_BUILDERS[template]
     ground_y, seats, stands, occluders, lights = builder_fn(
-        ctxs, bg_w, bg_h, st, palette_dict, time_of_day, props, seed
+        ctxs, bg_w, bg_h, st, palette_dict, time_of_day, eff_props, seed
     )
 
     light_dir, light_color = _draw_lighting_layer(

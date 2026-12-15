@@ -57,11 +57,11 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "width": 360,
         "height": 220,
         "pivot": [0.5, 1.0],
-        "surface_anchor": [0.50, 0.34],
-        "keyboard_anchor": [0.42, 0.28],
-        "mouse_anchor": [0.56, 0.28],
+        "surface_anchor": [0.46, 0.28],
+        "keyboard_anchor": [0.40, 0.255],
+        "mouse_anchor": [0.51, 0.26],
         "screen_focus_anchor": [0.64, 0.16],
-        "seat_anchor": [0.22, 0.56],
+        "seat_anchor": [0.16, 0.56],
         "ground_contact": [0.50, 0.96],
         "front_direction": "left",
     },
@@ -187,21 +187,29 @@ def render_vector_prop(
         ctx.set_source_rgba(0.06, 0.07, 0.10, 0.30)
         ctx.fill()
 
-        # 4 chân ghế + tựa lưng gỗ
+        # 4 chân ghế + thanh giằng ngang + tựa lưng có highlight
         _rounded_rect(ctx, 36, 130, 14, 80, 4)
-        _fill_and_outline(ctx, wood_dark, 3.8)
+        _fill_and_outline(ctx, wood_dark, 3.6)
         _rounded_rect(ctx, 120, 130, 14, 80, 4)
-        _fill_and_outline(ctx, wood_dark, 3.8)
+        _fill_and_outline(ctx, wood_dark, 3.6)
+        _rounded_rect(ctx, 44, 168, 82, 8, 3)
+        _fill_and_outline(ctx, wood_dark, 2.8)
         _rounded_rect(ctx, 28, 28, 16, 108, 6)
-        _fill_and_outline(ctx, wood_mid, 4.0)
-        _rounded_rect(ctx, 26, 26, 28, 42, 8)
-        _fill_and_outline(ctx, wood_light, 4.0)
+        _fill_and_outline(ctx, wood_mid, 3.6)
+        _rounded_rect(ctx, 26, 26, 28, 44, 8)
+        _fill_and_outline(ctx, wood_light, 3.6)
+        _rounded_rect(ctx, 31, 32, 8, 32, 4)
+        ctx.set_source_rgba(1.0, 0.96, 0.88, 0.35)
+        ctx.fill()
 
-        # Mặt ghế + đệm ngồi
+        # Mặt ghế + đệm ngồi êm ái
         _rounded_rect(ctx, 32, 118, 108, 18, 7)
-        _fill_and_outline(ctx, wood_mid, 4.0)
-        _rounded_rect(ctx, 40, 108, 94, 14, 7)
-        _fill_and_outline(ctx, cushion, 3.8)
+        _fill_and_outline(ctx, wood_mid, 3.6)
+        _rounded_rect(ctx, 40, 106, 94, 16, 7)
+        _fill_and_outline(ctx, cushion, 3.4)
+        _rounded_rect(ctx, 48, 109, 78, 5, 3)
+        ctx.set_source_rgba(1.0, 0.98, 0.94, 0.38)
+        ctx.fill()
 
     elif prop_kind == "vector_table":
         if part in ("full", "rear"):
@@ -277,12 +285,13 @@ def render_vector_prop(
             _fill_and_outline(ctx, pillow_c, 3.2)
             _rounded_rect(ctx, 328, 78, 56, 48, 12)
             _fill_and_outline(ctx, (0.45, 0.67, 0.80), 3.2)
-        if part in ("full", "front"):
-            # Phần mặt trước đáy sofa + tay vịn phía trước (che hông khi ngồi, không che người đi trước)
+            # Mặt trước đáy sofa nằm dưới chân người ngồi (chỉ tách riêng tay vịn gần vào front)
             _rounded_rect(ctx, 20, 152, 400, 38, 10)
-            _fill_and_outline(ctx, sofa_dark, 3.8)
+            _fill_and_outline(ctx, sofa_dark, 3.6)
+        if part in ("full", "front"):
+            # Tay vịn phía trước tạo chiều sâu khi ngồi mép phải
             _rounded_rect(ctx, 382, 86, 46, 98, 16)
-            _fill_and_outline(ctx, sofa_base, 3.8)
+            _fill_and_outline(ctx, sofa_base, 3.6)
 
     elif prop_kind == "vector_plant":
         # Bóng đổ tiếp xúc sàn + chậu gốm + thân & tán lá phân lớp
@@ -311,6 +320,7 @@ def render_vector_prop(
 
     elif prop_kind == "vector_desk":
         if part in ("full", "rear"):
+            # Bóng đổ tiếp xúc sàn & chân bàn phía sau (nằm sau nhân vật ngồi)
             ctx.save()
             ctx.translate(180, 210)
             ctx.scale(170, 11)
@@ -318,10 +328,51 @@ def render_vector_prop(
             ctx.restore()
             ctx.set_source_rgba(0.06, 0.07, 0.10, 0.28)
             ctx.fill()
-            for lx in (32, 308):
-                _rounded_rect(ctx, lx, 82, 20, 124, 5)
-                _fill_and_outline(ctx, wood_dark, 3.8)
-            # Hộc ngăn kéo bên phải + tay nắm kim loại
+            _rounded_rect(ctx, 308, 82, 20, 124, 5)
+            _fill_and_outline(ctx, wood_dark, 3.8)
+            _rounded_rect(ctx, 224, 84, 88, 102, 8)
+            _fill_and_outline(ctx, wood_mid, 3.4)
+            # Mặt trên bàn + bàn phím + chuột + màn hình góc nghiêng hướng về nhân vật bên trái
+            _rounded_rect(ctx, 14, 62, 332, 12, 6)
+            _fill_and_outline(ctx, wood_light, 3.6)
+            _rounded_rect(ctx, 22, 64, 316, 4, 2)
+            ctx.set_source_rgba(1.0, 0.96, 0.88, 0.48)
+            ctx.fill()
+            # Tấm lót chuột & bàn phím
+            _rounded_rect(ctx, 106, 56, 94, 7, 3)
+            _fill_and_outline(ctx, (0.20, 0.24, 0.30), 2.4)
+            _rounded_rect(ctx, 114, 52, 54, 7, 2)
+            _fill_and_outline(ctx, (0.86, 0.89, 0.94), 2.6)
+            _rounded_rect(ctx, 176, 52, 18, 7, 3)
+            _fill_and_outline(ctx, (0.76, 0.80, 0.86), 2.4)
+            # Màn hình nghiêng hướng sang trái (về phía người ngồi) + chân đế
+            _rounded_rect(ctx, 224, 54, 42, 8, 3)
+            _fill_and_outline(ctx, (0.42, 0.47, 0.55), 2.8)
+            _rounded_rect(ctx, 240, 38, 10, 20, 3)
+            _fill_and_outline(ctx, (0.48, 0.54, 0.62), 2.8)
+            ctx.move_to(216, 10)
+            ctx.line_to(272, 14)
+            ctx.line_to(262, 50)
+            ctx.line_to(206, 46)
+            ctx.close_path()
+            _fill_and_outline(ctx, (0.18, 0.22, 0.28), 3.4)
+            ctx.move_to(217, 15)
+            ctx.line_to(265, 18)
+            ctx.line_to(257, 45)
+            ctx.line_to(209, 42)
+            ctx.close_path()
+            _fill_and_outline(ctx, (0.58, 0.82, 0.96), 2.2)
+            # Chồng sách gọn bên phải bàn
+            _rounded_rect(ctx, 280, 48, 52, 14, 4)
+            _fill_and_outline(ctx, (0.36, 0.58, 0.76), 2.8)
+            _rounded_rect(ctx, 286, 35, 44, 13, 4)
+            _fill_and_outline(ctx, (0.90, 0.64, 0.34), 2.8)
+        if part in ("full", "front"):
+            # Cạnh trước mặt bàn + chân trước + mặt ngăn kéo (che đầu gối khi ngồi, không che tay đang gõ phím)
+            _rounded_rect(ctx, 32, 82, 20, 124, 5)
+            _fill_and_outline(ctx, wood_dark, 3.8)
+            _rounded_rect(ctx, 14, 72, 332, 14, 6)
+            _fill_and_outline(ctx, wood_mid, 3.8)
             _rounded_rect(ctx, 224, 84, 88, 102, 8)
             _fill_and_outline(ctx, wood_mid, 3.6)
             for dy in (108, 148):
@@ -332,23 +383,6 @@ def render_vector_prop(
                 ctx.stroke()
                 _rounded_rect(ctx, 256, dy + 8, 24, 7, 3)
                 _fill_and_outline(ctx, (0.82, 0.85, 0.90), 2.4)
-        if part in ("full", "front"):
-            # Mặt bàn vát + highlight + laptop & chồng sách
-            _rounded_rect(ctx, 14, 62, 332, 24, 8)
-            _fill_and_outline(ctx, wood_light, 4.0)
-            _rounded_rect(ctx, 22, 65, 316, 6, 3)
-            ctx.set_source_rgba(1.0, 0.96, 0.88, 0.45)
-            ctx.fill()
-            # Laptop
-            _rounded_rect(ctx, 122, 18, 76, 44, 6)
-            _fill_and_outline(ctx, (0.64, 0.70, 0.78), 3.2)
-            _rounded_rect(ctx, 110, 56, 100, 8, 4)
-            _fill_and_outline(ctx, (0.48, 0.54, 0.62), 3.0)
-            # Chồng sách bên trái
-            _rounded_rect(ctx, 42, 46, 54, 16, 4)
-            _fill_and_outline(ctx, (0.36, 0.58, 0.76), 2.8)
-            _rounded_rect(ctx, 48, 32, 46, 14, 4)
-            _fill_and_outline(ctx, (0.90, 0.64, 0.34), 2.8)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)

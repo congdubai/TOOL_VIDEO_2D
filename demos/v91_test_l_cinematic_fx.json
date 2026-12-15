@@ -1,0 +1,87 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST L - Cinematic FX + Karaoke Integration",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_l_cine",
+      "start": 0.0,
+      "end": 4.5,
+      "background": {
+        "template": "office",
+        "time_of_day": "night"
+      },
+      "camera": {
+        "preset": "slow_zoom_in"
+      },
+      "environment_fx": [
+        {
+          "type": "dust",
+          "intensity": 0.45,
+          "seed": 7
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.62,
+          "y": 0.66,
+          "radius": 0.35,
+          "color": "#60a5fa",
+          "intensity": 0.55
+        }
+      ],
+      "post_processing": {
+        "preset": "cinematic_cool",
+        "bloom": 0.22,
+        "vignette": 0.25
+      },
+      "motion_graphics": [
+        {
+          "type": "chapter_title",
+          "text": "FOCUS MODE",
+          "x": 0.5,
+          "y": 0.16,
+          "start_t": 0.2,
+          "end_t": 4.0
+        }
+      ],
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer",
+          "l_hand_gesture": "typing",
+          "r_hand_gesture": "typing"
+        }
+      ]
+    }
+  ]
+}

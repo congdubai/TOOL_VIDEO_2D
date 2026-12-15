@@ -1,0 +1,99 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST F - Pick Up Cup, Drink & Put Down",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_f_drink",
+      "start": 0.0,
+      "end": 6.0,
+      "background": {
+        "template": "kitchen",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.62,
+          "y": 0.85
+        },
+        {
+          "id": "mug_prop",
+          "type": "rounded_rect",
+          "x": 0.57,
+          "y": 0.72,
+          "width": 0.022,
+          "height": 0.036,
+          "fill": "#f8fafc",
+          "stroke": "#111827",
+          "stroke_width": 3.0,
+          "z_index": 95,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "start_t": 1.6,
+            "end_t": 4.4,
+            "offset_x": 0.004,
+            "offset_y": -0.008
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "right",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.44,
+              "y": 0.85
+            },
+            {
+              "t": 1.5,
+              "x": 0.52,
+              "y": 0.85
+            },
+            {
+              "t": 6.0,
+              "x": 0.52,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking"
+            },
+            {
+              "t": 1.5,
+              "pose": "holding_cup"
+            },
+            {
+              "t": 2.2,
+              "pose": "drinking"
+            },
+            {
+              "t": 4.0,
+              "pose": "holding_cup"
+            },
+            {
+              "t": 4.5,
+              "pose": "standing"
+            }
+          ],
+          "r_hand_gesture": "holding_cup"
+        }
+      ]
+    }
+  ]
+}

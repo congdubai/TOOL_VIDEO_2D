@@ -1,0 +1,37 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST B - Running Cycle",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_b_run",
+      "start": 0.0,
+      "end": 3.5,
+      "background": {
+        "template": "park",
+        "time_of_day": "day"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "running",
+          "x": 0.15,
+          "y": 0.85,
+          "move_to": [
+            0.86,
+            0.85
+          ],
+          "walk_speed": 2.6
+        }
+      ]
+    }
+  ]
+}

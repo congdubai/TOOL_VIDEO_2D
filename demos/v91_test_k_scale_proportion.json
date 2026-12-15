@@ -1,0 +1,59 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST K - Scale & Furniture Proportion",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_k_scale",
+      "start": 0.0,
+      "end": 3.5,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.44,
+          "y": 0.85
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.56,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "x": 0.28,
+          "y": 0.85,
+          "scale": 1.0,
+          "facing": "right"
+        },
+        {
+          "id": "npc_friend",
+          "pose": "standing_talk",
+          "x": 0.78,
+          "y": 0.85,
+          "scale": 0.95,
+          "facing": "left",
+          "role": "friend"
+        }
+      ]
+    }
+  ]
+}

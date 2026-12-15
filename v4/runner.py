@@ -18,11 +18,50 @@ from v4.scene_graph import render_v4_scene_frame
 from v4.schema_v4 import ValidationReport, validate_v4_document
 
 
+def _infer_excluded_bg_props(sc: dict[str, Any], template: str) -> list[str]:
+    """Loại bỏ nội thất mặc định trùng lặp khi scene đã khai báo objects/vector_props tương ứng."""
+    bg = sc.get("background")
+    if not isinstance(bg, dict) or bg.get("keep_default_furniture") or bg.get("props") is not None:
+        return []
+
+    objs = [
+        o for lst_k in ("objects", "ai_props", "interactive_props")
+        for o in (sc.get(lst_k) or [])
+        if isinstance(o, dict)
+    ]
+    if not objs:
+        return []
+
+    tokens = " ".join(
+        f"{o.get('prop_kind', '')} {o.get('asset_id', '')} {o.get('id', '')}".lower()
+        for o in objs
+    )
+    excluded: set[str] = set()
+    if "bed" in tokens and "bedside" not in tokens:
+        excluded.update({"bed"})
+        if template == "bedroom":
+            excluded.update({"desk", "desk_lamp", "laptop"})
+    if "desk" in tokens or "laptop" in tokens:
+        excluded.update({"desk", "office_chair", "school_desk", "desk_lamp", "laptop", "monitor", "coffee_mug"})
+        if template == "bedroom":
+            excluded.update({"bed"})
+    if "sofa" in tokens or "couch" in tokens:
+        excluded.update({"sofa", "coffee_table", "pizza_box", "coffee_mug"})
+    if "table" in tokens:
+        excluded.update({"cafe_table", "coffee_table", "chair", "coffee_mug", "soda_can", "laptop"})
+    if "chair" in tokens:
+        excluded.update({"chair", "office_chair"})
+        if template == "classroom":
+            excluded.update({"school_desk", "book"})
+    return sorted(excluded)
+
+
 def _build_v4_backgrounds(v4_doc: dict[str, Any], out_w: int, out_h: int, regen: bool = False) -> dict[int, scene_builder.SceneBuildResult | None]:
     results: dict[int, scene_builder.SceneBuildResult | None] = {}
     for idx, sc in enumerate(v4_doc.get("scenes", [])):
         bg = sc.get("background")
         if isinstance(bg, dict) and bg.get("template"):
+            ex_props = _infer_excluded_bg_props(sc, str(bg["template"]))
             results[idx] = scene_builder.build_scene(
                 template=bg["template"],
                 width=out_w,
@@ -32,6 +71,7 @@ def _build_v4_backgrounds(v4_doc: dict[str, Any], out_w: int, out_h: int, regen:
                 weather=bg.get("weather", "clear"),
                 mood=bg.get("mood", "warm"),
                 props=bg.get("props"),
+                exclude_props=ex_props or None,
                 seed=int(bg.get("seed", 0)),
                 regen=regen,
             )

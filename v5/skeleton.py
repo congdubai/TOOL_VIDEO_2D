@@ -56,11 +56,11 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "looking_around": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "looking_up": {"torso": -3.0, "head": -14.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "looking_down": {"torso": 6.0, "head": 16.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "sleeping": {"torso": -88.0, "head": 6.0, "l_arm": 162.0, "l_elbow": 12.0, "r_arm": 165.0, "r_elbow": 14.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -8.0},
-    "lying": {"torso": -86.0, "head": 6.0, "l_arm": 160.0, "l_elbow": 14.0, "r_arm": 164.0, "r_elbow": 14.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 84.0, "r_knee": -8.0},
-    "sleeping_on_back": {"torso": -89.0, "head": 4.0, "l_arm": 162.0, "l_elbow": 10.0, "r_arm": 165.0, "r_elbow": 12.0, "l_leg": 89.0, "l_knee": 0.0, "r_leg": 88.0, "r_knee": -2.0},
-    "sleeping_on_side": {"torso": -86.0, "head": 10.0, "l_arm": 132.0, "l_elbow": 42.0, "r_arm": 138.0, "r_elbow": 38.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
-    "lying_on_back": {"torso": -86.0, "head": 6.0, "l_arm": 160.0, "l_elbow": 12.0, "r_arm": 164.0, "r_elbow": 12.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "sleeping": {"torso": -84.0, "head": 8.0, "l_arm": 146.0, "l_elbow": 26.0, "r_arm": 172.0, "r_elbow": 24.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -8.0},
+    "lying": {"torso": -83.0, "head": 8.0, "l_arm": 144.0, "l_elbow": 26.0, "r_arm": 170.0, "r_elbow": 24.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 84.0, "r_knee": -8.0},
+    "sleeping_on_back": {"torso": -84.0, "head": 7.0, "l_arm": 148.0, "l_elbow": 24.0, "r_arm": 172.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -2.0, "r_leg": 86.0, "r_knee": -4.0},
+    "sleeping_on_side": {"torso": -84.0, "head": 10.0, "l_arm": 132.0, "l_elbow": 42.0, "r_arm": 138.0, "r_elbow": 38.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
+    "lying_on_back": {"torso": -83.0, "head": 8.0, "l_arm": 146.0, "l_elbow": 24.0, "r_arm": 170.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
     "lying_on_side": {"torso": -84.0, "head": 10.0, "l_arm": 135.0, "l_elbow": 40.0, "r_arm": 142.0, "r_elbow": 36.0, "l_leg": 76.0, "l_knee": -24.0, "r_leg": 70.0, "r_knee": -28.0},
     "lying_with_phone": {"torso": -76.0, "head": 16.0, "l_arm": 132.0, "l_elbow": 46.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
     "lying_with_phone_two_hands": {"torso": -74.0, "head": 18.0, "l_arm": 108.0, "l_elbow": 132.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
@@ -214,33 +214,41 @@ def _solve_2bone_ik(
 
 
 _WALK_8_PHASES: tuple[dict[str, float], ...] = (
-    # 0: Contact (R leg forward, L leg back; L arm forward +20, R arm back -20)
-    {"torso": 4.0, "head": -3.0, "l_arm": 20.0, "l_elbow": 20.0, "r_arm": -20.0, "r_elbow": 12.0, "l_leg": -22.0, "l_knee": -16.0, "r_leg": 24.0, "r_knee": -4.0, "bob": -1.5},
-    # 1: Down (weight settles on R, L knee bends to lift, forearm follow-through)
-    {"torso": 5.0, "head": -4.0, "l_arm": 16.0, "l_elbow": 24.0, "r_arm": -16.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -34.0, "r_leg": 14.0, "r_knee": -16.0, "bob": 0.0},
-    # 2: Passing (R stance, L leg passes forward with bent knee)
-    {"torso": 4.0, "head": -3.0, "l_arm": 0.0, "l_elbow": 18.0, "r_arm": 0.0, "r_elbow": 16.0, "l_leg": 6.0, "l_knee": -44.0, "r_leg": 0.0, "r_knee": -4.0, "bob": -3.0},
-    # 3: Up (R pushes off, L extends forward)
-    {"torso": 3.0, "head": -2.0, "l_arm": -15.0, "l_elbow": 14.0, "r_arm": 15.0, "r_elbow": 22.0, "l_leg": 20.0, "l_knee": -18.0, "r_leg": -14.0, "r_knee": -8.0, "bob": -5.0},
-    # 4: Opposite Contact (L leg forward, R leg back; R arm forward +20, L arm back -20)
-    {"torso": 4.0, "head": -3.0, "l_arm": -20.0, "l_elbow": 12.0, "r_arm": 20.0, "r_elbow": 20.0, "l_leg": 24.0, "l_knee": -4.0, "r_leg": -22.0, "r_knee": -16.0, "bob": -1.5},
+    # 0: Contact (R leg forward heel-strike, L leg back push; L arm forward, R arm back)
+    {"torso": 5.0, "head": -4.0, "l_arm": 22.0, "l_elbow": 24.0, "r_arm": -18.0, "r_elbow": 12.0, "l_leg": -22.0, "l_knee": -14.0, "r_leg": 25.0, "r_knee": -4.0, "bob": 0.0},
+    # 1: Down (weight absorbs on R leg, L knee bends to lift behind)
+    {"torso": 6.5, "head": -5.0, "l_arm": 16.0, "l_elbow": 26.0, "r_arm": -13.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -36.0, "r_leg": 14.0, "r_knee": -14.0, "bob": 0.0},
+    # 2: Passing (R stance straight, L knee drives forward cleanly)
+    {"torso": 5.0, "head": -4.0, "l_arm": 2.0, "l_elbow": 20.0, "r_arm": -2.0, "r_elbow": 16.0, "l_leg": 8.0, "l_knee": -44.0, "r_leg": 0.0, "r_knee": -4.0, "bob": -2.5},
+    # 3: Up (push-off from R, L extends to strike)
+    {"torso": 4.0, "head": -3.0, "l_arm": -14.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 24.0, "l_leg": 22.0, "l_knee": -14.0, "r_leg": -16.0, "r_knee": -10.0, "bob": -4.5},
+    # 4: Opposite Contact (L leg forward heel-strike, R leg back; R arm forward, L arm back)
+    {"torso": 5.0, "head": -4.0, "l_arm": -18.0, "l_elbow": 12.0, "r_arm": 22.0, "r_elbow": 24.0, "l_leg": 25.0, "l_knee": -4.0, "r_leg": -22.0, "r_knee": -14.0, "bob": 0.0},
     # 5: Opposite Down
-    {"torso": 5.0, "head": -4.0, "l_arm": -16.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 24.0, "l_leg": 14.0, "l_knee": -16.0, "r_leg": -14.0, "r_knee": -34.0, "bob": 0.0},
+    {"torso": 6.5, "head": -5.0, "l_arm": -13.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 26.0, "l_leg": 14.0, "l_knee": -14.0, "r_leg": -14.0, "r_knee": -36.0, "bob": 0.0},
     # 6: Opposite Passing
-    {"torso": 4.0, "head": -3.0, "l_arm": 0.0, "l_elbow": 16.0, "r_arm": 0.0, "r_elbow": 18.0, "l_leg": 0.0, "l_knee": -4.0, "r_leg": 6.0, "r_knee": -44.0, "bob": -3.0},
+    {"torso": 5.0, "head": -4.0, "l_arm": -2.0, "l_elbow": 16.0, "r_arm": 2.0, "r_elbow": 20.0, "l_leg": 0.0, "l_knee": -4.0, "r_leg": 8.0, "r_knee": -44.0, "bob": -2.5},
     # 7: Opposite Up
-    {"torso": 3.0, "head": -2.0, "l_arm": 15.0, "l_elbow": 22.0, "r_arm": -15.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -8.0, "r_leg": 20.0, "r_knee": -18.0, "bob": -5.0},
+    {"torso": 4.0, "head": -3.0, "l_arm": 16.0, "l_elbow": 24.0, "r_arm": -14.0, "r_elbow": 14.0, "l_leg": -16.0, "l_knee": -10.0, "r_leg": 22.0, "r_knee": -14.0, "bob": -4.5},
 )
 
 _RUN_8_PHASES: tuple[dict[str, float], ...] = (
-    {"torso": 14.0, "head": -12.0, "l_arm": 44.0, "l_elbow": 78.0, "r_arm": -40.0, "r_elbow": 66.0, "l_leg": -34.0, "l_knee": -44.0, "r_leg": 46.0, "r_knee": -28.0, "bob": -3.0},
-    {"torso": 16.0, "head": -14.0, "l_arm": 28.0, "l_elbow": 84.0, "r_arm": -26.0, "r_elbow": 68.0, "l_leg": -16.0, "l_knee": -68.0, "r_leg": 22.0, "r_knee": -38.0, "bob": 0.0},
-    {"torso": 15.0, "head": -13.0, "l_arm": 0.0, "l_elbow": 76.0, "r_arm": 0.0, "r_elbow": 74.0, "l_leg": 16.0, "l_knee": -76.0, "r_leg": -8.0, "r_knee": -26.0, "bob": -7.0},
-    {"torso": 13.0, "head": -11.0, "l_arm": -30.0, "l_elbow": 64.0, "r_arm": 32.0, "r_elbow": 80.0, "l_leg": 40.0, "l_knee": -40.0, "r_leg": -30.0, "r_knee": -28.0, "bob": -12.0},
-    {"torso": 14.0, "head": -12.0, "l_arm": -40.0, "l_elbow": 66.0, "r_arm": 44.0, "r_elbow": 78.0, "l_leg": 46.0, "l_knee": -28.0, "r_leg": -34.0, "r_knee": -44.0, "bob": -3.0},
-    {"torso": 16.0, "head": -14.0, "l_arm": -26.0, "l_elbow": 68.0, "r_arm": 28.0, "r_elbow": 84.0, "l_leg": 22.0, "l_knee": -38.0, "r_leg": -16.0, "r_knee": -68.0, "bob": 0.0},
-    {"torso": 15.0, "head": -13.0, "l_arm": 0.0, "l_elbow": 74.0, "r_arm": 0.0, "r_elbow": 76.0, "l_leg": -8.0, "l_knee": -26.0, "r_leg": 16.0, "r_knee": -76.0, "bob": -7.0},
-    {"torso": 13.0, "head": -11.0, "l_arm": 32.0, "l_elbow": 80.0, "r_arm": -30.0, "r_elbow": 64.0, "l_leg": -30.0, "l_knee": -28.0, "r_leg": 40.0, "r_knee": -40.0, "bob": -12.0},
+    # 0: Contact/Strike (forward athletic lean, bent pumping elbows)
+    {"torso": 16.0, "head": -13.0, "l_arm": 42.0, "l_elbow": 84.0, "r_arm": -36.0, "r_elbow": 74.0, "l_leg": -36.0, "l_knee": -48.0, "r_leg": 46.0, "r_knee": -26.0, "bob": -2.0},
+    # 1: Down/Load
+    {"torso": 18.0, "head": -15.0, "l_arm": 24.0, "l_elbow": 88.0, "r_arm": -22.0, "r_elbow": 76.0, "l_leg": -16.0, "l_knee": -74.0, "r_leg": 22.0, "r_knee": -36.0, "bob": 0.0},
+    # 2: Passing/Drive
+    {"torso": 17.0, "head": -14.0, "l_arm": 0.0, "l_elbow": 80.0, "r_arm": 0.0, "r_elbow": 80.0, "l_leg": 22.0, "l_knee": -80.0, "r_leg": -10.0, "r_knee": -24.0, "bob": -7.5},
+    # 3: Flight/Up
+    {"torso": 15.0, "head": -12.0, "l_arm": -30.0, "l_elbow": 72.0, "r_arm": 34.0, "r_elbow": 88.0, "l_leg": 44.0, "l_knee": -36.0, "r_leg": -34.0, "r_knee": -30.0, "bob": -14.0},
+    # 4: Opposite Contact
+    {"torso": 16.0, "head": -13.0, "l_arm": -36.0, "l_elbow": 74.0, "r_arm": 42.0, "r_elbow": 84.0, "l_leg": 46.0, "l_knee": -26.0, "r_leg": -36.0, "r_knee": -48.0, "bob": -2.0},
+    # 5: Opposite Down
+    {"torso": 18.0, "head": -15.0, "l_arm": -22.0, "l_elbow": 76.0, "r_arm": 24.0, "r_elbow": 88.0, "l_leg": 22.0, "l_knee": -36.0, "r_leg": -16.0, "r_knee": -74.0, "bob": 0.0},
+    # 6: Opposite Passing
+    {"torso": 17.0, "head": -14.0, "l_arm": 0.0, "l_elbow": 80.0, "r_arm": 0.0, "r_elbow": 80.0, "l_leg": -10.0, "l_knee": -24.0, "r_leg": 22.0, "r_knee": -80.0, "bob": -7.5},
+    # 7: Opposite Flight
+    {"torso": 15.0, "head": -12.0, "l_arm": 34.0, "l_elbow": 88.0, "r_arm": -30.0, "r_elbow": 72.0, "l_leg": -34.0, "l_knee": -30.0, "r_leg": 44.0, "r_knee": -36.0, "bob": -14.0},
 )
 
 
@@ -284,7 +292,7 @@ def _resolve_single_pose_angles(
     if pose in _walk_poses:
         spd_m, sw_m, t_off, h_off = _walk_moods.get(pose, (1.0, 1.0, 0.0, 0.0))
         if distance_px > 1.0:
-            full_cycle_px = max(64.0, 118.0 * scale)
+            full_cycle_px = max(84.0, 148.0 * scale)
             u_cycle = (distance_px / full_cycle_px) % 1.0
         else:
             walk_hz = 1.48 * (max(0.2, walk_speed * spd_m) / 1.45)

@@ -106,11 +106,11 @@ def resolve_character_interaction(
         # Đặt hông ngồi khớp chính xác lên mặt ghế/giường (shin_len+sole ≈ 66*scale) để không lơ lửng
         seat_height = max(50.0, ground_pt[1] - seat_pt[1])
         auto_scale = max(0.75, min(1.25, seat_height / 78.0))
-        eff_scale = float(char_obj.get("scale", auto_scale))
+        eff_scale = float(char_obj.get("scale", auto_scale if char_obj.get("auto_scale_from_prop", False) else 1.0))
         out["x"] = seat_pt[0]
         out["y"] = seat_pt[1] + 66.0 * eff_scale
         out["is_sitting"] = True
-        if "scale" not in char_obj or char_obj.get("auto_scale_from_prop", False):
+        if char_obj.get("auto_scale_from_prop", False):
             out["scale"] = round(auto_scale, 3)
         out["layer"] = "characters"
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
@@ -121,9 +121,10 @@ def resolve_character_interaction(
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
         bed_scale = max(0.75, min(1.35, raw_w / 440.0))
+        eff_bed_scale = float(char_obj.get("scale", bed_scale if char_obj.get("auto_scale_from_prop", False) else 1.0))
         out["x"] = surf_pt[0]
-        out["y"] = surf_pt[1] + 6.0 * bed_scale
-        if "scale" not in char_obj or char_obj.get("auto_scale_from_prop", False):
+        out["y"] = surf_pt[1] + 6.0 * eff_bed_scale
+        if char_obj.get("auto_scale_from_prop", False):
             out["scale"] = round(bed_scale, 3)
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 1
 

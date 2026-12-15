@@ -1,0 +1,79 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST J - Ground Contact & Depth Sorting",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_j_behind",
+      "start": 0.0,
+      "end": 3.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.5,
+          "y": 0.86
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "x": 0.2,
+          "y": 0.8,
+          "move_to": [
+            0.8,
+            0.8
+          ],
+          "interact_with": "sofa_1",
+          "interaction": "walk_behind_object"
+        }
+      ]
+    },
+    {
+      "id": "test_j_front",
+      "start": 3.0,
+      "end": 6.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.5,
+          "y": 0.82
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "x": 0.2,
+          "y": 0.86,
+          "move_to": [
+            0.8,
+            0.86
+          ],
+          "interact_with": "sofa_1",
+          "interaction": "walk_in_front_of_object"
+        }
+      ]
+    }
+  ]
+}

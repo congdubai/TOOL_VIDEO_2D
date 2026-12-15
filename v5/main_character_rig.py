@@ -162,15 +162,23 @@ def draw_main_character(
     cx = w * 0.5
     ground_y = h * 0.88
 
-    # Khi đi/chạy ở góc 3/4, thu hẹp khoảng cách hông để chân không bắt chéo chữ X
-    is_locomotion = pose in ("walking", "running")
+    # Khi đi/chạy ở góc nghiêng/3-4, thu hẹp hông và vai để tay chân đánh theo mặt phẳng di chuyển, không bắt chéo chữ X trước ngực
+    _walk_set = {
+        "walking", "running", "walk_with_phone", "walk_with_book", "walk_with_cup", "walk_with_bag",
+        "walk_carrying", "start_walk", "stop_walk", "idle_to_walk", "walk_to_idle",
+        "slow_walk", "tired_walk", "sad_walk", "confident_walk",
+    }
+    is_locomotion = pose in _walk_set
     c_style = normalize_clothing_style(clothing_style or colors.get("clothing_style", "tshirt"))
     b_spec = get_body_shape("standard", c_style)
+    render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
+    is_profile_view = render_facing in ("right", "three_quarter")
+    profile_shoulder_dx = (10.0 * s) if (is_locomotion and is_profile_view) else (b_spec.shoulder_dx * s)
     dims = SkeletonDimensions(
         torso_len=94.0 * s,
-        shoulder_dx=b_spec.shoulder_dx * s,
+        shoulder_dx=profile_shoulder_dx,
         shoulder_up=76.0 * s,
-        hip_dx=(13.0 if is_locomotion else 20.0) * s,
+        hip_dx=(11.0 if is_locomotion else 20.0) * s,
         upper_arm_len=46.0 * s,
         forearm_len=43.0 * s,
         thigh_len=55.0 * s,
@@ -312,7 +320,15 @@ def draw_main_character(
             skin_rgb=skin_rgb,
         )
 
-    # 3. Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
+    # 3. Nếu đang đi/chạy/ngồi nghiêng phải, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
+    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in ("typing", "using_mouse", "lying_with_phone", "lying_on_back", "sleeping_on_back", "waking_up"))
+    if draw_far_arm_behind:
+        if _vis("left_arm"):
+            _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+        if _vis("left_hand") and _vis("left_arm"):
+            _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
+
+    # Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
     torso_rad = math.radians(skel.angles["torso"])
     draw_torso_with_clothing(
         ctx,
@@ -327,12 +343,13 @@ def draw_main_character(
         outline_w=4.2,
     )
 
-    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (hỗ trợ ẩn từng bộ phận qua limb_visibility)
-    if _vis("left_arm"):
-        _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+    # 4. Cánh tay & bàn tay gần vẽ trên áo (hoặc cả hai nếu góc chính diện)
+    if not draw_far_arm_behind:
+        if _vis("left_arm"):
+            _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     if _vis("right_arm"):
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    if _vis("left_hand") and _vis("left_arm"):
+    if not draw_far_arm_behind and _vis("left_hand") and _vis("left_arm"):
         _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
     if _vis("right_hand") and _vis("right_arm"):
         _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
@@ -381,7 +398,8 @@ def draw_main_character(
     # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
     if render_facing != "back":
         ep = expressions.get(expression, expressions.get("neutral", {}))
-        view_shift = 14.0 if render_facing == "right" else (8.0 if render_facing == "three_quarter" else 0.0)
+        view_shift = (22.0 if is_locomotion else 15.0) if render_facing == "right" else (14.0 if render_facing == "three_quarter" else 0.0)
+        eye_spread = 30.0 if view_shift >= 18.0 else 35.0
 
         is_sleeping_pose = pose in ("sleeping", "sleeping_on_back", "sleeping_on_side")
         is_blinking = is_sleeping_pose
@@ -412,11 +430,12 @@ def draw_main_character(
             ctx.fill()
 
         for side in (-1.0, 1.0):
-            ex = view_shift + side * 35.0 + eye_dx
+            ex = view_shift + side * eye_spread + eye_dx
             ey = 5.0 + eye_dy
+            rx_side = eye_rx * (0.82 if (view_shift >= 18.0 and side > 0) else 1.0)
             ctx.save()
             ctx.translate(ex, ey)
-            ctx.scale(eye_rx, eye_ry)
+            ctx.scale(rx_side, eye_ry)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
             ctx.set_source_rgb(*outline_rgb)
@@ -425,7 +444,7 @@ def draw_main_character(
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(5.2)
         for side in (-1.0, 1.0):
-            bx = view_shift + side * 36.0
+            bx = view_shift + side * (eye_spread + 1.0)
             by = -18.0 + brow_y
             tilt_rad = math.radians(brow_tilt * side)
             dx = 12.0 * math.cos(tilt_rad)
@@ -498,10 +517,21 @@ def draw_main_character(
 
     img = style_lib.surface_to_pil(surf)
 
-    if hold and hold.get("prop"):
-        target_hand = skel.l_hand if hold.get("hand", "r") == "l" else skel.r_hand
-        prop_layer = v4_char._draw_held_prop(w, h, target_hand, str(hold["prop"]), scale, style_lib.load_style())
-        img.alpha_composite(prop_layer)
+    if hold:
+        st_loaded = style_lib.load_style()
+        held_items: list[tuple[tuple[float, float], str]] = []
+        if isinstance(hold, dict):
+            if hold.get("prop"):
+                h_side = "l" if str(hold.get("hand", "r")).lower() in ("l", "left") else "r"
+                held_items.append((skel.l_hand if h_side == "l" else skel.r_hand, str(hold["prop"])))
+            else:
+                if hold.get("left"):
+                    held_items.append((skel.l_hand, str(hold["left"])))
+                if hold.get("right"):
+                    held_items.append((skel.r_hand, str(hold["right"])))
+        for hand_pt, prop_nm in held_items:
+            prop_layer = v4_char._draw_held_prop(w, h, hand_pt, prop_nm, scale, st_loaded)
+            img.alpha_composite(prop_layer)
 
     anchors: dict[str, tuple[float, float]] = {
         "l_hand": skel.l_hand,

@@ -573,6 +573,23 @@ def render_v4_scene_frame(
                     "height": to_px(float(prop_obj.get("height", p_meta.get("height", 200))), out_h),
                 }
                 interaction_res = resolve_character_interaction(ch, p_px, p_meta)
+                if (
+                    ch.get("interaction") in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk")
+                    and "x" not in interaction_res
+                    and isinstance(p_meta.get("seat_anchor"), (list, tuple))
+                ):
+                    from v6.interaction import _norm_anchor_to_world
+                    sa = _norm_anchor_to_world(
+                        p_meta.get("seat_anchor"),
+                        float(p_px["x"]),
+                        float(p_px["y"]),
+                        float(p_px["width"]),
+                        float(p_px["height"]),
+                        p_meta.get("pivot"),
+                    )
+                    eff_sc = float(ch.get("scale", 1.0))
+                    interaction_res["x"] = sa[0]
+                    interaction_res["y"] = sa[1] + 66.0 * eff_sc
 
         # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
         prev_pose = ov.get("_prev_pose")
@@ -622,7 +639,15 @@ def render_v4_scene_frame(
             fy = to_px(float(ov.get("y", ground_y_norm)), out_h)
             start_x_px = to_px(float(ch.get("position", [ch.get("x", 0.5), ground_y_norm])[0] if isinstance(ch.get("position"), list) else ch.get("x", 0.5)), out_w)
             dist_px = abs(fx - start_x_px)
-        elif "x" in interaction_res and "y" in interaction_res and "x" not in ch and "position" not in ch and ch.get("move_to") is None:
+        elif "x" in interaction_res and "y" in interaction_res and (
+            ("x" not in ch and "position" not in ch and ch.get("move_to") is None)
+            or (
+                ch.get("interact_with")
+                and ch.get("interaction") in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk", "sit_on_chair", "sit_on_sofa", "sit_on_bed", "lie_on_bed", "sleep_on_bed")
+                and ch.get("move_to") is None
+                and not bool(ch.get("lock_position", False))
+            )
+        ):
             fx = float(interaction_res["x"])
             fy = float(interaction_res["y"])
             dist_px = 0.0
@@ -685,6 +710,16 @@ def render_v4_scene_frame(
         patch_gy = patch_h * 0.88
 
         ik_local: dict[str, tuple[float, float]] = {}
+        inter_ik = interaction_res.get("ik_targets") or {}
+        for tk, tpt in inter_ik.items():
+            if isinstance(tpt, (list, tuple)) and len(tpt) >= 2:
+                wx = to_px(float(tpt[0]), out_w)
+                wy = to_px(float(tpt[1]), out_h)
+                lx = patch_cx + (wx - fx)
+                if facing == "left":
+                    lx = patch_w - lx
+                ly = patch_gy + (wy - fy)
+                ik_local[str(tk)] = (lx, ly)
         raw_targets = dict(ch.get("hand_targets") or {})
         raw_targets.update(ch.get("foot_targets") or {})
         for tk in ("l_hand", "r_hand", "l_foot", "r_foot"):
@@ -701,7 +736,34 @@ def render_v4_scene_frame(
         l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture")))))
         r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture")))))
 
-        is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating"))
+        # Tự suy luận vật cầm tay mặc định cho các pose cầm nắm nếu JSON không gắn object riêng
+        _has_any_attach = any(
+            isinstance(oo, dict)
+            and isinstance(oo.get("attach"), dict)
+            and str(oo["attach"].get("target_id", "")) == cid
+            and (oo["attach"].get("start_t") is None or local_t >= float(oo["attach"]["start_t"]))
+            and (oo["attach"].get("end_t") is None or local_t <= float(oo["attach"]["end_t"]))
+            for oo in (scene.get("objects") or [])
+        )
+        _default_pose_holds = {
+            "walk_with_phone": {"right": "phone"},
+            "holding_phone": {"right": "phone"},
+            "reading": {"right": "book"},
+            "holding_book": {"right": "book"},
+            "walk_with_book": {"right": "book"},
+            "drinking": {"right": "coffee_mug"},
+            "holding_cup": {"right": "coffee_mug"},
+            "walk_with_cup": {"right": "coffee_mug"},
+            "walk_with_bag": {"right": "bag"},
+            "writing": {"right": "pen"},
+        }
+        resolved_hold = ch.get("hold")
+        if resolved_hold is None:
+            resolved_hold = interaction_res.get("hold")
+        if resolved_hold is None and not _has_any_attach:
+            resolved_hold = _default_pose_holds.get(pose)
+
+        is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating", "using_mouse"))
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -715,7 +777,7 @@ def render_v4_scene_frame(
             prev_pose=prev_pose,
             pose_blend=pose_blend,
             speaking=bool(ch.get("speaking", False)),
-            hold=ch.get("hold") or interaction_res.get("hold"),
+            hold=resolved_hold,
             is_sitting=is_sitting_char,
             idle_config=ch.get("idle_config"),
             joint_overrides=merged_joints or None,
@@ -741,6 +803,7 @@ def render_v4_scene_frame(
         elif is_sitting_char and ch.get("interact_with"):
             t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
             if t_prop:
+                # Đặt nhân vật ngay trước rear (-10) và ngay sau front (depth=t_prop.y), để mặt bàn/bàn phím rear ở sau tay và apron/ngăn kéo front che đầu gối
                 ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) - 5.0
         elif ch.get("interaction") == "walk_behind_object" and ch.get("interact_with"):
             t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})

@@ -1,0 +1,45 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST G - Sleeping Under Blanket",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_g_sleep",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed",
+          "limb_visibility": {
+            "shoes": false
+          }
+        }
+      ]
+    }
+  ]
+}

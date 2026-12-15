@@ -1,0 +1,83 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST I - Sit On Sofa & Stand Up",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_i_sofa",
+      "start": 0.0,
+      "end": 6.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.5,
+          "y": 0.84
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "front",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.22,
+              "y": 0.85
+            },
+            {
+              "t": 1.5,
+              "x": 0.44,
+              "y": 0.85
+            },
+            {
+              "t": 4.2,
+              "x": 0.44,
+              "y": 0.85
+            },
+            {
+              "t": 5.8,
+              "x": 0.26,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking"
+            },
+            {
+              "t": 1.5,
+              "pose": "sitting"
+            },
+            {
+              "t": 3.8,
+              "pose": "standing_up"
+            },
+            {
+              "t": 4.3,
+              "pose": "walking"
+            },
+            {
+              "t": 5.6,
+              "pose": "standing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

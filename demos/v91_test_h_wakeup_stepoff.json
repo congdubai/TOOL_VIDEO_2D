@@ -1,0 +1,110 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST H - Wake Up & Step Off Bed",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_h_wakeup",
+      "start": 0.0,
+      "end": 6.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.48,
+          "y": 0.85,
+          "part": "rear",
+          "z_index": 15
+        },
+        {
+          "id": "bed_1_front",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.48,
+          "y": 0.85,
+          "part": "front",
+          "z_index": 35,
+          "depth_sorting": "manual"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "right",
+          "z_index": 25,
+          "depth_layer": "manual",
+          "limb_visibility": {
+            "shoes": false
+          },
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.49,
+              "y": 0.74
+            },
+            {
+              "t": 1.8,
+              "x": 0.49,
+              "y": 0.74
+            },
+            {
+              "t": 3.2,
+              "x": 0.49,
+              "y": 0.81
+            },
+            {
+              "t": 4.8,
+              "x": 0.64,
+              "y": 0.85
+            },
+            {
+              "t": 6.0,
+              "x": 0.72,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "sleeping_on_back",
+              "expression": "neutral"
+            },
+            {
+              "t": 1.5,
+              "pose": "waking_up",
+              "expression": "curious"
+            },
+            {
+              "t": 2.8,
+              "pose": "sitting_on_bed",
+              "expression": "neutral"
+            },
+            {
+              "t": 4.2,
+              "pose": "walking",
+              "expression": "happy"
+            },
+            {
+              "t": 5.2,
+              "pose": "standing",
+              "expression": "happy"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

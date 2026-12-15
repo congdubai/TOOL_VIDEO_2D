@@ -1,0 +1,88 @@
+{
+  "schema_version": "9.1",
+  "title": "V9.1 TEST D - Sit & Type Keyboard / Mouse",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "test_d_typing",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer",
+          "l_hand_gesture": "typing",
+          "r_hand_gesture": "typing"
+        }
+      ]
+    },
+    {
+      "id": "test_d_mouse",
+      "start": 4.0,
+      "end": 7.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "using_mouse",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_mouse",
+          "r_hand_gesture": "touching"
+        }
+      ]
+    }
+  ]
+}
