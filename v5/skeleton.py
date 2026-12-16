@@ -485,21 +485,35 @@ def solve_skeleton(
     l_hip = (hip_origin[0] + l_hip_off[0], hip_origin[1] + l_hip_off[1])
     r_hip = (hip_origin[0] + r_hip_off[0], hip_origin[1] + r_hip_off[1])
 
-    # Áp dụng 2-bone IK cho tay/chân nếu có ik_targets (bảo toàn chiều dài xương)
+    # Áp dụng 2-bone IK cho tay/chân nếu có ik_targets (kèm chuyển động gõ phím/chuột luân phiên thực tế)
     if ik_targets:
-        if "l_hand" in ik_targets:
-            a1, a2 = _solve_2bone_ik(l_shoulder, ik_targets["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=-1.0)
+        eff_ik = dict(ik_targets)
+        if not is_static and pose == "typing":
+            ph_l = t * 7.2
+            ph_r = t * 7.2 + math.pi * 0.92
+            if "l_hand" in eff_ik:
+                lx, ly = eff_ik["l_hand"]
+                eff_ik["l_hand"] = (lx + 5.5 * scale * math.sin(t * 2.4), ly - 6.5 * scale * max(0.0, math.sin(ph_l)))
+            if "r_hand" in eff_ik:
+                rx, ry = eff_ik["r_hand"]
+                eff_ik["r_hand"] = (rx + 6.5 * scale * math.cos(t * 2.9), ry - 6.5 * scale * max(0.0, math.sin(ph_r)))
+        elif not is_static and pose == "using_mouse" and "r_hand" in eff_ik:
+            rx, ry = eff_ik["r_hand"]
+            eff_ik["r_hand"] = (rx + 6.0 * scale * math.sin(t * 1.9), ry - 2.0 * scale * (0.5 + 0.5 * math.cos(t * 3.1)))
+
+        if "l_hand" in eff_ik:
+            a1, a2 = _solve_2bone_ik(l_shoulder, eff_ik["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=-1.0)
             ang["l_arm"] = a1 - ang["torso"]
             ang["l_elbow"] = a2
-        if "r_hand" in ik_targets:
-            a1, a2 = _solve_2bone_ik(r_shoulder, ik_targets["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=1.0)
+        if "r_hand" in eff_ik:
+            a1, a2 = _solve_2bone_ik(r_shoulder, eff_ik["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=1.0)
             ang["r_arm"] = a1 - ang["torso"]
             ang["r_elbow"] = a2
-        if "l_foot" in ik_targets:
-            a1, a2 = _solve_2bone_ik(l_hip, ik_targets["l_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
+        if "l_foot" in eff_ik:
+            a1, a2 = _solve_2bone_ik(l_hip, eff_ik["l_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
             ang["l_leg"], ang["l_knee"] = a1, a2
-        if "r_foot" in ik_targets:
-            a1, a2 = _solve_2bone_ik(r_hip, ik_targets["r_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
+        if "r_foot" in eff_ik:
+            a1, a2 = _solve_2bone_ik(r_hip, eff_ik["r_foot"], dims.thigh_len, dims.shin_len, bend_sign=-1.0)
             ang["r_leg"], ang["r_knee"] = a1, a2
         ang = clamp_angles(ang)
         l_knee_off = _bone_down(l_hip_off, dims.thigh_len, ang["l_leg"])

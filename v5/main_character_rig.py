@@ -305,6 +305,7 @@ def draw_main_character(
     def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
         scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose in ("lying_with_phone", "lying_with_phone_two_hands") and not is_static) else 0.0
+        typing_tap = (math.sin(t * 7.2 + (0.0 if side_sign < 0 else math.pi * 0.92)) * 10.0) if (pose == "typing" and not is_static) else 0.0
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
         draw_vector_hand_v2(
             ctx,
@@ -314,7 +315,7 @@ def draw_main_character(
             gesture or "relaxed_hand",
             side_sign=side_sign,
             view=hand_view,
-            wrist_rotation_deg=wrist_deg + scroll_micro,
+            wrist_rotation_deg=wrist_deg + scroll_micro + typing_tap,
             hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,

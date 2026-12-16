@@ -1234,6 +1234,18 @@ def render_v4_scene_frame(
                     _dbg.ellipse((_ax - 6, _ay - 6, _ax + 6, _ay + 6), outline=_acol, width=2)
         from v6.interaction import _norm_anchor_to_world
         from v6.vector_props import get_vector_prop_metadata
+        from v9.world_scale import WorldScaleManager
+        wsm = WorldScaleManager(1.0)
+        hero_h_px = wsm.hero_h_px
+        for _cid_dbg, _ancs in char_anchors.items():
+            if "foot" in _ancs:
+                _fx, _fy = int(round(_ancs["foot"][0])), int(round(_ancs["foot"][1]))
+                _top_y = int(round(_fy - hero_h_px))
+                _rx = _fx + 95
+                _dbg.line([(_rx, _fy), (_rx, _top_y)], fill=(16, 185, 129, 230), width=2)
+                _dbg.line([(_rx - 8, _fy), (_rx + 8, _fy)], fill=(16, 185, 129, 230), width=2)
+                _dbg.line([(_rx - 8, _top_y), (_rx + 8, _top_y)], fill=(16, 185, 129, 230), width=2)
+                _dbg.text((_rx + 10, _top_y), f"H={int(hero_h_px)}px (1.00H)", fill=(16, 185, 129, 255))
         for _pid, _pobj in scene_props_by_id.items():
             _pk = _pobj.get("prop_kind")
             if _pk:
@@ -1242,6 +1254,10 @@ def render_v4_scene_frame(
                 _px_y = to_px(float(_pobj.get("y", ground_y_norm)), out_h)
                 _pw = to_px(float(_pobj.get("width", _pm.get("width", 200))), out_w)
                 _ph = to_px(float(_pobj.get("height", _pm.get("height", 200))), out_h)
+                _bx0 = int(round(_px_x - _pw * 0.5))
+                _by0 = int(round(_px_y - _ph))
+                _dbg.rectangle([(_bx0, _by0), (int(round(_bx0 + _pw)), int(round(_px_y)))], outline=(56, 189, 248, 170), width=2)
+                _dbg.text((_bx0 + 4, max(4, _by0 - 16)), wsm.format_debug_label(str(_pk), _pw, _ph), fill=(56, 189, 248, 255))
                 for _aname, _acol in (("surface_anchor", (56, 189, 248, 230)), ("keyboard_anchor", (232, 121, 249, 230)), ("mouse_anchor", (232, 121, 249, 230)), ("seat_anchor", (249, 115, 22, 230)), ("pillow_anchor", (167, 139, 250, 230)), ("ground_contact", (250, 204, 21, 230))):
                     if _aname in _pm:
                         _wx, _wy = _norm_anchor_to_world(_pm[_aname], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))

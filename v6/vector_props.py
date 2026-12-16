@@ -71,6 +71,12 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "pivot": [0.5, 1.0],
         "ground_contact": [0.50, 0.96],
     },
+    "vector_door": {
+        "width": 210,
+        "height": 470,
+        "pivot": [0.5, 1.0],
+        "ground_contact": [0.50, 0.98],
+    },
 }
 
 
@@ -383,6 +389,26 @@ def render_vector_prop(
                 ctx.stroke()
                 _rounded_rect(ctx, 256, dy + 8, 24, 7, 3)
                 _fill_and_outline(ctx, (0.82, 0.85, 0.90), 2.4)
+
+    elif prop_kind == "vector_door":
+        # Cửa ra vào chuẩn 1.31 H (cao 470px, rộng 210px trên canvas 210x470)
+        ctx.save()
+        ctx.translate(105, 462)
+        ctx.scale(92, 9)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.25)
+        ctx.fill()
+        _rounded_rect(ctx, 18, 12, 174, 448, 8)
+        _fill_and_outline(ctx, wood_dark, 4.0)
+        _rounded_rect(ctx, 30, 24, 150, 434, 4)
+        _fill_and_outline(ctx, wood_mid, 3.6)
+        _rounded_rect(ctx, 48, 48, 114, 165, 6)
+        _fill_and_outline(ctx, wood_light, 3.0)
+        _rounded_rect(ctx, 48, 242, 114, 180, 6)
+        _fill_and_outline(ctx, wood_light, 3.0)
+        ctx.arc(154, 238, 10, 0, 6.2832)
+        _fill_and_outline(ctx, (0.92, 0.75, 0.34), 3.0)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)
