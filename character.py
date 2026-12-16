@@ -702,11 +702,12 @@ def _draw_held_prop(
         ctx.restore()
     elif pname in ("bag", "briefcase", "tote"):
         bw, bh = 34.0 * s, 28.0 * s
-        ctx.arc(hx, hy - 2.0 * s, 8.0 * s, math.pi, 2.0 * math.pi)
+        # Quai túi đặt ngay tại tâm nắm tay (hx, hy) để tay cầm đúng đỉnh quai túi
+        ctx.arc(hx, hy + 6.0 * s, 8.0 * s, math.pi, 2.0 * math.pi)
         style_lib.set_outline_source(ctx, st)
         ctx.set_line_width(3.2 * s)
         ctx.stroke()
-        style_lib.draw_filled_outlined_rect(ctx, hx - bw * 0.5, hy, bw, bh, (156, 102, 62), st, radius=4.5 * s, detail=True, shadow_strip="right")
+        style_lib.draw_filled_outlined_rect(ctx, hx - bw * 0.5, hy + 6.0 * s, bw, bh, (156, 102, 62), st, radius=4.5 * s, detail=True, shadow_strip="right")
     elif pname == "pen":
         ctx.save()
         ctx.translate(hx, hy)

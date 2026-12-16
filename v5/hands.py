@@ -1,16 +1,17 @@
-"""Vector Hand System V3 — Simple Premium Cartoon Hands with 3 LODs (Simple / Mitten / Expressive) & 25 Gestures."""
+"""Vector Hand System V9.2 — Simple Cartoon Glove / Minimal Vector Hand with 3 LODs & Unified Silhouettes."""
 
 from __future__ import annotations
 
 import math
-from typing import Any
 
 import cairo
 
 SUPPORTED_HAND_POSES: tuple[str, ...] = (
     "relaxed_hand",
     "open_hand",
+    "open_palm",
     "fist",
+    "closed_fist",
     "pointing",
     "thumbs_up",
     "thumbs_down",
@@ -39,6 +40,7 @@ _HAND_ALIASES: dict[str, str] = {
     "relaxed": "relaxed_hand",
     "round": "mitten",
     "open_palm": "open_hand",
+    "closed_fist": "fist",
     "grabbing": "gripping",
     "hidden": "hidden_hand",
     "pocket": "hand_in_pocket",
@@ -46,8 +48,16 @@ _HAND_ALIASES: dict[str, str] = {
 }
 
 _EXPRESSIVE_GESTURES: set[str] = {
-    "pointing", "touching", "peace", "thumbs_up", "thumbs_down",
-    "pinch", "writing", "typing", "holding_pen", "open_hand", "waving",
+    "pointing",
+    "touching",
+    "peace",
+    "thumbs_up",
+    "thumbs_down",
+    "pinch",
+    "writing",
+    "holding_pen",
+    "open_hand",
+    "waving",
 }
 
 
@@ -60,7 +70,7 @@ def normalize_hand_pose(pose_name: str | None) -> str:
 
 
 def resolve_hand_lod(scale: float, pose_name: str, hand_lod: str = "auto") -> str:
-    """Chọn mức chi tiết bàn tay: simple (xa), mitten (trung/mặc định), expressive (cận/cử chỉ đặc biệt)."""
+    """Chọn LOD: simple (cảnh xa), mitten (mặc định trung cảnh), expressive (cận cảnh / cử chỉ ngón)."""
     lod = str(hand_lod or "auto").strip().lower()
     if lod in ("simple", "mitten", "expressive"):
         return lod
@@ -86,62 +96,194 @@ def _fill_stroke(
     ctx.stroke()
 
 
-def _plump_finger(
-    ctx: cairo.Context,
-    x0: float,
-    y0: float,
-    x1: float,
-    y1: float,
-    radius: float,
-    skin_rgb: tuple[float, float, float],
-    outline_rgb: tuple[float, float, float],
-    ow: float,
-) -> None:
-    """Vẽ ngón tay cartoon ngắn, mũm mĩm, bo tròn đầu — không bao giờ nhọn hay giống móng vuốt."""
-    dx, dy = x1 - x0, y1 - y0
-    ln = max(1e-4, math.hypot(dx, dy))
-    ux, uy = dx / ln, dy / ln
-    px, py = -uy * radius, ux * radius
-    ctx.new_sub_path()
-    ctx.move_to(x0 + px, y0 + py)
-    ctx.line_to(x1 + px * 0.92, y1 + py * 0.92)
-    ctx.curve_to(
-        x1 + px * 0.92 + ux * radius * 1.15, y1 + py * 0.92 + uy * radius * 1.15,
-        x1 - px * 0.92 + ux * radius * 1.15, y1 - py * 0.92 + uy * radius * 1.15,
-        x1 - px * 0.92, y1 - py * 0.92,
-    )
-    ctx.line_to(x0 - px, y0 - py)
-    ctx.close_path()
-    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-
-
-def _draw_mitten_base(
+def _draw_simple_bean(
     ctx: cairo.Context,
     skin_rgb: tuple[float, float, float],
     outline_rgb: tuple[float, float, float],
     ow: float,
     *,
-    thumb_dir: float = 1.0,
     width_mul: float = 1.0,
     length_mul: float = 1.0,
 ) -> None:
-    """Bàn tay cartoon dạng mitten bo tròn mềm mại với ngón cái đơn giản."""
-    w = 7.8 * width_mul
-    h = 13.5 * length_mul
-    ctx.move_to(-w * 0.68, -1.5)
-    ctx.curve_to(-w * 1.05, h * 0.28, -w * 0.92, h, 0.0, h * 1.05)
-    ctx.curve_to(w * 0.95, h, w * 1.08, h * 0.35, w * 0.72, -1.5)
+    """LOD 1 Simple: bàn tay dạng hạt đậu / oval liền cổ tay, không nét thừa."""
+    w = 6.6 * width_mul
+    h = 13.8 * length_mul
+    ctx.move_to(-4.2, -1.5)
+    ctx.curve_to(-w * 1.05, h * 0.25, -w * 0.95, h * 0.96, 0.0, h)
+    ctx.curve_to(w * 0.95, h * 0.96, w * 1.05, h * 0.25, 4.2, -1.5)
     ctx.close_path()
     _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-    # Ngón cái bo tròn mềm
-    tx = w * 0.85 * thumb_dir
+
+
+def _draw_unified_mitten(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+    *,
+    width_mul: float = 1.0,
+    length_mul: float = 1.0,
+    thumb_out: float = 1.0,
+) -> None:
+    """LOD 2 Standard Mitten: một đường viền liền khối gồm lòng bàn tay bo tròn + ngón cái mượt."""
+    w = 7.2 * width_mul
+    h = 14.5 * length_mul
+    tw = (11.2 if thumb_out >= 1.0 else 9.6) * width_mul
+    ctx.move_to(-4.3, -1.8)
+    # Cạnh ngoài (út) vòng xuống đầu ngón bo tròn
+    ctx.curve_to(-w * 1.02, h * 0.30, -w * 0.96, h * 0.95, -0.4, h)
+    # Đầu khối ngón vòng sang cạnh trong tới gốc ngón cái
+    ctx.curve_to(w * 0.78, h * 0.98, w * 0.98, h * 0.56, w * 0.88, h * 0.34)
+    # Ngón cái liền khối vươn nhẹ sang +X
+    ctx.curve_to(tw * 1.08, h * 0.32, tw * 1.12, h * 0.06, w * 0.76, h * 0.02)
+    ctx.curve_to(w * 0.68, -0.8, 4.8, -1.5, 4.3, -1.8)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+
+
+def _draw_expressive_open(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+    *,
+    spread: float = 1.0,
+) -> None:
+    """LOD 3 Expressive Open Palm / Waving: 1 đường viền liền mạch tối đa 4 ngón bo tròn đều đặn."""
+    sp = spread
+    ctx.move_to(-4.3, -1.6)
+    # Cạnh ngoài lòng bàn tay -> 3 ngón tròn đều
+    ctx.curve_to(-7.8, 2.0, -8.2 * sp, 6.2, -7.2 * sp, 11.4)
+    ctx.curve_to(-7.4 * sp, 14.4, -3.6 * sp, 14.4, -3.2 * sp, 11.2)
+    ctx.line_to(-2.2 * sp, 13.8)
+    ctx.curve_to(-2.0 * sp, 16.8, 2.0 * sp, 16.8, 2.2 * sp, 13.8)
+    ctx.line_to(3.0 * sp, 11.4)
+    ctx.curve_to(3.2 * sp, 14.4, 6.8 * sp, 14.2, 6.6 * sp, 11.0)
+    ctx.curve_to(7.0, 7.6, 7.2, 5.0, 6.8, 3.8)
+    # Ngón cái bo tròn liền khối
+    ctx.curve_to(10.6 * sp, 4.2, 11.0 * sp, 0.8, 7.2, 0.0)
+    ctx.curve_to(6.0, -0.9, 4.9, -1.5, 4.3, -1.6)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+
+
+def _draw_closed_fist(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+) -> None:
+    """Nắm đấm cartoon gọn gàng với nếp ngón cái ngắn & rõ."""
+    ctx.move_to(-4.3, -1.5)
+    ctx.curve_to(-8.2, 1.8, -8.0, 11.8, 0.0, 12.4)
+    ctx.curve_to(8.0, 11.8, 8.4, 2.0, 4.4, -1.5)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+    ctx.set_source_rgb(*outline_rgb)
+    ctx.set_line_width(ow * 0.68)
+    ctx.move_to(5.4, 3.6)
+    ctx.curve_to(3.0, 5.0, 0.6, 5.2, -0.8, 4.4)
+    ctx.stroke()
+
+
+def _draw_pointing(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+    *,
+    tip_len: float = 19.5,
+) -> None:
+    """Chỉ tay / chạm: một silhouette liền khối với ngón trỏ vươn thẳng theo trục cẳng tay."""
+    ctx.move_to(-4.3, -1.5)
+    ctx.curve_to(-7.8, 2.0, -7.6, 10.2, -1.4, 11.2)
+    ctx.curve_to(0.4, 11.4, 1.4, 10.2, 1.8, 9.2)
+    # Ngón trỏ vươn dài đầu bo tròn
+    ctx.line_to(1.8, tip_len - 2.6)
+    ctx.curve_to(1.8, tip_len + 1.0, 6.4, tip_len + 1.0, 6.4, tip_len - 2.6)
+    ctx.line_to(6.6, 4.6)
+    # Ngón cái gập gọn bên cạnh
+    ctx.curve_to(9.8, 4.0, 9.8, 0.4, 6.2, -0.4)
+    ctx.curve_to(5.4, -1.2, 4.8, -1.5, 4.3, -1.5)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+
+
+def _draw_thumbs_up(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+    *,
+    flip_y: bool = False,
+) -> None:
+    """Thumbs up/down: nắm tay gọn kết hợp ngón cái giơ lên liền khối."""
     ctx.save()
-    ctx.translate(tx, 2.5)
-    ctx.rotate(0.45 * thumb_dir)
-    ctx.scale(3.6, 5.2)
-    ctx.arc(0.0, 0.0, 1.0, 0.0, 6.2832)
+    if flip_y:
+        ctx.scale(-1.0, 1.0)
+    ctx.move_to(-4.3, -1.5)
+    ctx.curve_to(-7.8, 2.2, -7.6, 11.2, 0.2, 11.6)
+    ctx.curve_to(6.8, 11.4, 7.6, 5.2, 6.8, 1.6)
+    # Ngón cái vươn vuông góc sang phía trên (+X khi tay đưa ngang)
+    ctx.line_to(14.5, 0.6)
+    ctx.curve_to(17.8, 0.2, 17.6, -4.4, 14.0, -4.4)
+    ctx.line_to(6.6, -3.4)
+    ctx.curve_to(5.4, -2.4, 4.8, -1.8, 4.3, -1.5)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
     ctx.restore()
-    _fill_stroke(ctx, skin_rgb, outline_rgb, ow * 0.92)
+
+
+def _draw_peace(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+) -> None:
+    """Cử chỉ chữ V: hai ngón bo tròn liền khối lòng bàn tay."""
+    ctx.move_to(-4.3, -1.5)
+    ctx.curve_to(-7.4, 2.0, -7.4, 8.6, -4.6, 10.6)
+    ctx.line_to(-6.0, 17.8)
+    ctx.curve_to(-6.2, 20.6, -2.2, 20.6, -1.8, 17.6)
+    ctx.line_to(0.0, 11.8)
+    ctx.line_to(1.8, 17.6)
+    ctx.curve_to(2.2, 20.6, 6.2, 20.6, 6.0, 17.8)
+    ctx.line_to(5.2, 9.8)
+    ctx.curve_to(7.8, 6.4, 7.6, 1.6, 4.3, -1.5)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+
+
+def _draw_gripping_hand(
+    ctx: cairo.Context,
+    skin_rgb: tuple[float, float, float],
+    outline_rgb: tuple[float, float, float],
+    ow: float,
+    *,
+    pinch_mode: bool = False,
+) -> None:
+    """Cầm nắm đồ vật (điện thoại, cốc, sách, bút): dáng chữ C ôm gọn cạnh vật thể, không vẽ đè nhiều nét."""
+    if pinch_mode:
+        # Cầm bút / kẹp nhẹ
+        ctx.move_to(-4.2, -1.5)
+        ctx.curve_to(-7.6, 2.5, -7.2, 10.5, 0.2, 11.4)
+        ctx.curve_to(6.2, 12.0, 9.6, 9.8, 9.6, 6.8)
+        ctx.curve_to(9.6, 4.6, 6.2, 4.2, 4.8, 5.4)
+        ctx.curve_to(7.6, 3.8, 9.4, 1.2, 7.2, -0.8)
+        ctx.curve_to(5.8, -1.6, 4.8, -1.6, 4.2, -1.5)
+        ctx.close_path()
+        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
+        return
+
+    # Dáng chữ C ôm cạnh cốc / điện thoại / gáy sách
+    ctx.move_to(-4.3, -1.6)
+    ctx.curve_to(-8.2, 2.0, -8.2, 11.2, -1.0, 12.8)
+    ctx.curve_to(5.2, 14.0, 9.2, 11.6, 9.2, 8.6)
+    ctx.curve_to(9.2, 6.2, 4.6, 5.8, 3.6, 7.0)
+    ctx.curve_to(3.0, 5.2, 3.6, 3.0, 5.6, 2.2)
+    ctx.curve_to(9.6, 1.6, 9.6, -1.6, 4.3, -1.6)
+    ctx.close_path()
+    _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
 
 
 def draw_vector_hand_v2(
@@ -159,113 +301,56 @@ def draw_vector_hand_v2(
     outline_rgb: tuple[float, float, float] = (0.08, 0.09, 0.11),
     skin_rgb: tuple[float, float, float] = (1.0, 1.0, 1.0),
 ) -> None:
-    """Vẽ bàn tay Simple Premium Cartoon nối khít cổ tay theo 3 cấp LOD & 25 gestures."""
+    """Vẽ bàn tay Simple Cartoon Glove nối khít cổ tay theo 3 cấp LOD & silhouette thống nhất."""
     hp = normalize_hand_pose(pose_name)
     if hp in ("hidden_hand", "hand_in_pocket"):
         return
 
     lod = resolve_hand_lod(scale * hand_scale, hp, hand_lod)
     s = scale * hand_scale
-    ow = 2.6
+    ow = 2.7
 
     ctx.save()
     ctx.translate(wrist_x, wrist_y)
     ctx.rotate(math.radians(wrist_rotation_deg))
     ctx.scale(s * (1.0 if side_sign >= 0 else -1.0), s)
 
-    # Khớp cổ tay tròn nối liền không khe hở
-    ctx.arc(0.0, 0.0, 4.4, 0.0, 6.2832)
+    # Khớp cổ tay tròn che khít đầu cẳng tay (không khe hở, không lòi viền cẳng tay)
+    ctx.arc(0.0, 0.0, 4.6, 0.0, 6.2832)
     ctx.set_source_rgb(*skin_rgb)
     ctx.fill()
 
     if lod == "simple" or hp == "resting_hand":
-        # Simple Hand: hạt đậu/oval tròn mềm mại
-        ctx.save()
-        ctx.translate(0.0, 5.5)
-        ctx.scale(6.8, 7.6)
-        ctx.arc(0.0, 0.0, 1.0, 0.0, 6.2832)
-        ctx.restore()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-
-    elif hp in ("mitten", "relaxed_hand") or (lod == "mitten" and hp in ("open_hand", "waving")):
-        _draw_mitten_base(ctx, skin_rgb, outline_rgb, ow, width_mul=1.02 if hp == "open_hand" else 0.96)
-
+        _draw_simple_bean(ctx, skin_rgb, outline_rgb, ow)
+    elif hp in ("mitten", "relaxed_hand"):
+        _draw_unified_mitten(ctx, skin_rgb, outline_rgb, ow, width_mul=0.95, thumb_out=0.9)
     elif hp == "fist":
-        ctx.move_to(-6.5, -1.5)
-        ctx.curve_to(-9.5, 3.0, -8.5, 13.0, 0.0, 13.5)
-        ctx.curve_to(8.5, 13.0, 9.5, 3.0, 6.5, -1.5)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, 4.5, 2.5, -2.5, 5.0, 3.1, skin_rgb, outline_rgb, ow * 0.9)
-
+        _draw_closed_fist(ctx, skin_rgb, outline_rgb, ow)
     elif hp in ("thumbs_up", "thumbs_down"):
-        sign_y = 1.0 if hp == "thumbs_up" else -1.0
-        ctx.save()
-        ctx.scale(1.0, sign_y)
-        ctx.move_to(-6.0, -3.5)
-        ctx.curve_to(-9.0, 0.0, -9.0, 9.0, 0.0, 9.5)
-        ctx.curve_to(9.0, 9.0, 9.0, 0.0, 6.0, -3.5)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, 2.5, -2.0, 5.0, -14.5, 3.5, skin_rgb, outline_rgb, ow)
-        ctx.restore()
-
+        _draw_thumbs_up(ctx, skin_rgb, outline_rgb, ow, flip_y=(hp == "thumbs_down"))
     elif hp in ("pointing", "touching"):
-        ctx.move_to(-5.8, -1.0)
-        ctx.curve_to(-8.5, 3.5, -7.8, 12.0, 0.0, 12.5)
-        ctx.curve_to(7.8, 12.0, 8.2, 3.5, 5.8, -1.0)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        tip_x = 15.5 if hp == "pointing" else 13.5
-        _plump_finger(ctx, 4.2, 2.5, tip_x, 1.8, 3.2, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, 2.5, -1.0, 6.8, -6.5, 3.0, skin_rgb, outline_rgb, ow * 0.92)
-
+        _draw_pointing(ctx, skin_rgb, outline_rgb, ow, tip_len=19.5 if hp == "pointing" else 16.5)
     elif hp == "peace":
-        ctx.move_to(-5.8, -1.0)
-        ctx.curve_to(-8.5, 3.5, -7.8, 12.0, 0.0, 12.5)
-        ctx.curve_to(7.8, 12.0, 8.2, 3.5, 5.8, -1.0)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, -2.4, 0.5, -5.5, -13.5, 3.0, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, 2.4, 0.5, 6.0, -13.0, 3.0, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, 3.8, 4.0, -1.5, 5.5, 2.9, skin_rgb, outline_rgb, ow * 0.9)
-
-    elif hp in ("holding", "gripping", "pinch", "writing", "holding_phone", "holding_book", "holding_cup", "holding_pen"):
-        ctx.move_to(-6.0, -1.5)
-        ctx.curve_to(-8.5, 3.5, -7.5, 12.5, 0.5, 13.0)
-        ctx.curve_to(8.0, 12.5, 8.5, 4.0, 6.0, -1.5)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        curl_x = 8.0 if hp in ("holding", "holding_phone", "holding_cup") else (6.5 if hp in ("gripping", "holding_book") else 10.5)
-        _plump_finger(ctx, 4.0, 2.0, curl_x, 5.0, 2.9, skin_rgb, outline_rgb, ow * 0.92)
-        _plump_finger(ctx, 3.5, 7.0, curl_x - 0.5, 9.8, 2.8, skin_rgb, outline_rgb, ow * 0.92)
-        _plump_finger(ctx, 3.5, -1.0, 8.2, -5.5, 3.0, skin_rgb, outline_rgb, ow * 0.95)
-
+        _draw_peace(ctx, skin_rgb, outline_rgb, ow)
+    elif hp in ("holding", "gripping", "holding_phone", "holding_book", "holding_cup"):
+        _draw_gripping_hand(ctx, skin_rgb, outline_rgb, ow, pinch_mode=False)
+    elif hp in ("pinch", "writing", "holding_pen"):
+        _draw_gripping_hand(ctx, skin_rgb, outline_rgb, ow, pinch_mode=True)
     elif hp in ("palm_up", "palm_down", "typing", "supporting_head"):
-        sign_y = -1.0 if hp in ("palm_up", "supporting_head") else 1.0
-        ctx.save()
-        ctx.scale(1.0, sign_y)
-        _draw_mitten_base(ctx, skin_rgb, outline_rgb, ow, width_mul=1.08, length_mul=0.88)
-        ctx.restore()
-
+        _draw_unified_mitten(ctx, skin_rgb, outline_rgb, ow, width_mul=1.06, length_mul=0.92, thumb_out=1.0)
+    elif hp in ("open_hand", "waving"):
+        if lod == "expressive":
+            _draw_expressive_open(ctx, skin_rgb, outline_rgb, ow, spread=1.12 if hp == "waving" else 1.0)
+        else:
+            _draw_unified_mitten(ctx, skin_rgb, outline_rgb, ow, width_mul=1.06, thumb_out=1.08)
     else:
-        # Expressive open_hand / waving: 3 ngón tròn ngắn + 1 ngón cái mũm mĩm (tối đa 4 ngón)
-        spread = 1.22 if hp in ("open_hand", "waving") else 1.0
-        ctx.move_to(-6.0, -1.0)
-        ctx.curve_to(-8.8, 3.5, -7.8, 10.5, 0.0, 11.0)
-        ctx.curve_to(7.8, 10.5, 8.8, 3.5, 6.0, -1.0)
-        ctx.close_path()
-        _fill_stroke(ctx, skin_rgb, outline_rgb, ow)
-        _plump_finger(ctx, -3.5, 8.5, -4.8 * spread, 14.5, 2.8, skin_rgb, outline_rgb, ow * 0.9)
-        _plump_finger(ctx, 0.0, 9.0, 0.0, 15.8, 2.9, skin_rgb, outline_rgb, ow * 0.9)
-        _plump_finger(ctx, 3.5, 8.5, 4.6 * spread, 14.2, 2.8, skin_rgb, outline_rgb, ow * 0.9)
-        _plump_finger(ctx, 4.5, 2.0, 9.2 * spread, -1.5, 3.0, skin_rgb, outline_rgb, ow * 0.92)
+        _draw_unified_mitten(ctx, skin_rgb, outline_rgb, ow)
 
-    if view == "back":
-        ctx.set_source_rgba(outline_rgb[0], outline_rgb[1], outline_rgb[2], 0.30)
-        ctx.set_line_width(1.5)
-        ctx.move_to(-3.2, 5.5)
-        ctx.line_to(3.2, 5.5)
+    if view == "back" and lod != "simple":
+        ctx.set_source_rgba(outline_rgb[0], outline_rgb[1], outline_rgb[2], 0.24)
+        ctx.set_line_width(1.4)
+        ctx.move_to(-2.8, 5.2)
+        ctx.line_to(2.8, 5.2)
         ctx.stroke()
 
     ctx.restore()

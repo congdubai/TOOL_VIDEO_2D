@@ -168,13 +168,13 @@ def render_vector_prop(
                     bx, bw = 148, 271
                 else:
                     bx, bw = 185, 234
-                # Lớp chăn/mép nệm phía trước kèm highlight semi-flat tinh tế
-                _rounded_rect(ctx, bx, 136, bw, 52, 14)
+                # Lớp chăn phồng phủ lên thân dưới/chân trên mặt đệm (y=104..188) kèm nếp gấp chăn
+                _rounded_rect(ctx, bx, 104, bw, 84, 16)
                 _fill_and_outline(ctx, blanket, 3.8)
-                _rounded_rect(ctx, bx + 9, 141, max(24, bw - 20), 10, 5)
+                _rounded_rect(ctx, bx + 10, 110, max(24, bw - 22), 11, 5)
                 ctx.set_source_rgba(1.0, 0.88, 0.80, 0.45)
                 ctx.fill()
-                _rounded_rect(ctx, bx, 136, 26, 52, 8)
+                _rounded_rect(ctx, bx, 104, 28, 84, 10)
                 _fill_and_outline(ctx, blanket_dark, 3.4)
 
     elif prop_kind == "vector_chair":

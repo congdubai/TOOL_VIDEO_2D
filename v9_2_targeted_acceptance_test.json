@@ -1,0 +1,326 @@
+{
+  "schema_version": "9.2",
+  "title": "v9_2_targeted_acceptance_test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "t01_walk",
+      "start": 0.0,
+      "end": 6.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "x": 0.18,
+          "y": 0.85,
+          "move_to": [
+            0.82,
+            0.85
+          ],
+          "walk_speed": 1.45
+        }
+      ]
+    },
+    {
+      "id": "t02_run",
+      "start": 6.0,
+      "end": 12.0,
+      "background": {
+        "template": "park",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "running",
+          "x": 0.16,
+          "y": 0.85,
+          "move_to": [
+            0.84,
+            0.85
+          ],
+          "walk_speed": 2.5
+        }
+      ]
+    },
+    {
+      "id": "t03_typing",
+      "start": 12.0,
+      "end": 19.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer",
+          "l_hand_gesture": "typing",
+          "r_hand_gesture": "typing",
+          "hand_lod": "expressive"
+        }
+      ]
+    },
+    {
+      "id": "t04_mouse",
+      "start": 19.0,
+      "end": 24.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "using_mouse",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_mouse",
+          "r_hand_gesture": "touching",
+          "hand_lod": "expressive"
+        }
+      ]
+    },
+    {
+      "id": "t05_sleep",
+      "start": 24.0,
+      "end": 30.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed",
+          "limb_visibility": {
+            "shoes": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "t06_lie_phone",
+      "start": 30.0,
+      "end": 36.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        },
+        {
+          "id": "phone_1",
+          "type": "rounded_rect",
+          "width": 0.024,
+          "height": 0.044,
+          "fill": "#38bdf8",
+          "stroke": "#1e293b",
+          "stroke_width": 3.0,
+          "z_index": 115,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "offset_x": 0.004,
+            "offset_y": -0.015
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed",
+          "r_hand_gesture": "holding_phone",
+          "hand_lod": "expressive",
+          "limb_visibility": {
+            "shoes": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "t07_read_book",
+      "start": 36.0,
+      "end": 42.0,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "reading",
+          "x": 0.58,
+          "y": 0.85,
+          "facing": "right",
+          "l_hand_gesture": "holding_book",
+          "r_hand_gesture": "holding_book",
+          "hand_lod": "expressive"
+        }
+      ]
+    },
+    {
+      "id": "t08_drink_cup",
+      "start": 42.0,
+      "end": 48.0,
+      "background": {
+        "template": "kitchen",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.62,
+          "y": 0.85
+        },
+        {
+          "id": "mug_prop",
+          "type": "rounded_rect",
+          "x": 0.57,
+          "y": 0.72,
+          "width": 0.022,
+          "height": 0.036,
+          "fill": "#f8fafc",
+          "stroke": "#111827",
+          "stroke_width": 3.0,
+          "z_index": 95,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "start_t": 1.2,
+            "end_t": 4.6,
+            "offset_x": 0.004,
+            "offset_y": -0.008
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "right",
+          "hand_lod": "expressive",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.44,
+              "y": 0.85
+            },
+            {
+              "t": 1.1,
+              "x": 0.52,
+              "y": 0.85
+            },
+            {
+              "t": 6.0,
+              "x": 0.52,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking"
+            },
+            {
+              "t": 1.1,
+              "pose": "holding_cup"
+            },
+            {
+              "t": 1.9,
+              "pose": "drinking"
+            },
+            {
+              "t": 4.1,
+              "pose": "holding_cup"
+            },
+            {
+              "t": 4.7,
+              "pose": "standing"
+            }
+          ],
+          "r_hand_gesture": "holding_cup"
+        }
+      ]
+    }
+  ]
+}
