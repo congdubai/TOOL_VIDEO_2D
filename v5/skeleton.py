@@ -69,12 +69,19 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "waking_up": {"torso": -42.0, "head": 10.0, "l_arm": -22.0, "l_elbow": 44.0, "r_arm": 32.0, "r_elbow": 64.0, "l_leg": 82.0, "l_knee": -18.0, "r_leg": 76.0, "r_knee": -24.0},
     "stretching_in_bed": {"torso": -58.0, "head": -8.0, "l_arm": 122.0, "l_elbow": 16.0, "r_arm": 128.0, "r_elbow": 16.0, "l_leg": 86.0, "l_knee": -4.0, "r_leg": 82.0, "r_knee": -6.0},
     "getting_out_of_bed": {"torso": -12.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 38.0, "l_knee": -42.0, "r_leg": 18.0, "r_knee": -18.0},
+    "lying_on_stomach": {"torso": -85.0, "head": 12.0, "l_arm": 108.0, "l_elbow": 68.0, "r_arm": 116.0, "r_elbow": 64.0, "l_leg": 90.0, "l_knee": -14.0, "r_leg": 86.0, "r_knee": -18.0},
+    "lying_with_book": {"torso": -74.0, "head": 14.0, "l_arm": 112.0, "l_elbow": 122.0, "r_arm": 108.0, "r_elbow": 128.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
+    "reclining_on_bed": {"torso": -22.0, "head": 10.0, "l_arm": 18.0, "l_elbow": 34.0, "r_arm": 26.0, "r_elbow": 40.0, "l_leg": 86.0, "l_knee": -4.0, "r_leg": 82.0, "r_knee": -6.0},
+    "lying_on_sofa": {"torso": -78.0, "head": 12.0, "l_arm": 140.0, "l_elbow": 28.0, "r_arm": 162.0, "r_elbow": 24.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 82.0, "r_knee": -12.0},
+    "walk_with_phone": {"torso": 5.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 24.0, "r_arm": 44.0, "r_elbow": 92.0, "l_leg": -22.0, "l_knee": -14.0, "r_leg": 25.0, "r_knee": -4.0},
+    "holding_cup": {"torso": -2.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 56.0, "r_elbow": 92.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
 }
 POSE_PRESETS = _CANONICAL_POSES
 _BED_LYING_POSES: frozenset[str] = frozenset({
     "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
-    "lying_on_back", "lying_on_side", "lying_with_phone",
-    "lying_with_phone_two_hands", "resting_on_bed", "waking_up", "stretching_in_bed",
+    "lying_on_back", "lying_on_side", "lying_on_stomach", "lying_with_phone",
+    "lying_with_phone_two_hands", "lying_with_book", "resting_on_bed",
+    "reclining_on_bed", "lying_on_sofa", "waking_up", "stretching_in_bed",
 })
 
 _JOINT_LIMITS: dict[str, tuple[float, float]] = {

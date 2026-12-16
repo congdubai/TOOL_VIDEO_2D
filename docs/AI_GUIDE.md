@@ -392,3 +392,18 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 ### 12.4. Smart Validator V9 (`v9/validator_v9.py`)
 - Cảnh báo tự động: `spatial.floating_character`, `spatial.missing_surface_target`, `orientation.wrong_side`, `proportion.character_scale`, `proportion.object_scale`, `subtitle.overlap_risk`, `storytelling.scene_repetition` (tự bỏ qua nếu cảnh có `continuity_group`).
 - Bộ 12 demo kiểm thử V9: `demos/v9_quality_test_suite_60s.json` và 11 file độc lập `demos/v9_*_test.json`.
+
+
+---
+
+## 13. Standard Character Pose & Motion Library (V9.3)
+
+### 13.1. Pose Library (`v5/pose_library.py`)
+- Tách biệt metadata 20 tư thế cốt lõi (`CORE_20_POSE_LIBRARY`) gồm: góc khớp, gesture bàn tay (`l_hand`, `r_hand`), điểm tiếp xúc (`contact_anchor`), thứ tự lớp (`limb_order`), hướng nhìn (`gaze`) và trọng tâm (`cog_offset`).
+- **Đứng & Biểu cảm**: `idle`, `standing`, `thinking`, `pointing`, `waving`.
+- **Ngồi**: `sitting`, `sitting_talk`, `typing`, `using_mouse`.
+- **Nằm & Giường / Sofa**: `sleeping_on_back`, `sleeping_on_side`, `lying_on_stomach`, `lying_with_phone`, `lying_with_book`, `reclining_on_bed`, `lying_on_sofa`.
+- **Di chuyển & Cầm nắm**: `walking`, `running`, `walk_with_phone`, `reading`, `drinking`, `holding_cup`.
+
+### 13.2. Cartoon Hand System (`v5/hands.py`)
+- Thiết kế đường Bezier liền khối (`Simple Cartoon Glove`) với 3 cấp LOD (`simple`, `mitten`, `expressive`) và 14 gesture chuẩn (`relaxed_hand`, `open_palm`, `closed_fist`, `pointing`, `thumbs_up`, `waving`, `gripping`, `holding_phone`, `holding_book`, `holding_cup`, `holding_pen`, `typing`, `touching`, `supporting_head`).

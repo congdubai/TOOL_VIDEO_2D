@@ -225,7 +225,7 @@ def draw_main_character(
     outline_w = 3.6 * s
 
     lv = limb_visibility or {}
-    is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying", "lying_on_back", "lying_on_side", "lying_with_phone", "lying_with_phone_two_hands", "resting_on_bed"))
+    is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying", "lying_on_back", "lying_on_side", "lying_on_stomach", "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book", "resting_on_bed", "reclining_on_bed"))
 
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float, show_foot: bool = True) -> tuple[float, float]:
         # Chân vector semi-flat mượt (Bezier qua khớp gối, viền ngoài + lõi sắc nét)
@@ -321,7 +321,7 @@ def draw_main_character(
         )
 
     # 3. Nếu đang đi/chạy/ngồi nghiêng phải, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
-    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in ("typing", "using_mouse", "lying_with_phone", "lying_on_back", "sleeping_on_back", "waking_up"))
+    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in ("typing", "using_mouse", "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach", "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up"))
     if draw_far_arm_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)

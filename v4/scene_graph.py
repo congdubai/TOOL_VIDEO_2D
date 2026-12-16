@@ -733,8 +733,10 @@ def render_v4_scene_frame(
                 ly = patch_gy + (wy - fy)
                 ik_local[tk] = (lx, ly)
 
-        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture")))))
-        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture")))))
+        from v5.pose_library import get_pose_definition
+        _pdef = get_pose_definition(pose)
+        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture", _pdef.l_hand if _pdef else None)))))
+        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture", _pdef.r_hand if _pdef else None)))))
 
         # Tự suy luận vật cầm tay mặc định cho các pose cầm nắm nếu JSON không gắn object riêng
         _has_any_attach = any(
@@ -749,6 +751,7 @@ def render_v4_scene_frame(
             "walk_with_phone": {"right": "phone"},
             "holding_phone": {"right": "phone"},
             "reading": {"right": "book"},
+            "lying_with_book": {"right": "book"},
             "holding_book": {"right": "book"},
             "walk_with_book": {"right": "book"},
             "drinking": {"right": "coffee_mug"},

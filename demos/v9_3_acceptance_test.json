@@ -1,0 +1,514 @@
+{
+  "schema_version": "9.3",
+  "title": "v9_3_acceptance_test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "s01_idle_think",
+      "start": 0.0,
+      "end": 5.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "x": 0.5,
+          "y": 0.85,
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "idle"
+            },
+            {
+              "t": 2.5,
+              "pose": "thinking"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s02_walk_cycle",
+      "start": 5.0,
+      "end": 11.0,
+      "background": {
+        "template": "park",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.2,
+              "y": 0.85
+            },
+            {
+              "t": 5.0,
+              "x": 0.8,
+              "y": 0.85
+            },
+            {
+              "t": 6.0,
+              "x": 0.8,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "start_walk"
+            },
+            {
+              "t": 0.8,
+              "pose": "walking"
+            },
+            {
+              "t": 4.8,
+              "pose": "stop_walk"
+            },
+            {
+              "t": 5.4,
+              "pose": "idle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03_run_park",
+      "start": 11.0,
+      "end": 16.0,
+      "background": {
+        "template": "park",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "running",
+          "x": 0.16,
+          "y": 0.85,
+          "move_to": [
+            0.85,
+            0.85
+          ],
+          "walk_speed": 2.5
+        }
+      ]
+    },
+    {
+      "id": "s04_typing",
+      "start": 16.0,
+      "end": 22.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer"
+        }
+      ]
+    },
+    {
+      "id": "s05_mouse",
+      "start": 22.0,
+      "end": 27.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.515,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.6,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "using_mouse",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "use_mouse"
+        }
+      ]
+    },
+    {
+      "id": "s06_sleep_back",
+      "start": 27.0,
+      "end": 32.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed"
+        }
+      ]
+    },
+    {
+      "id": "s07_lie_phone",
+      "start": 32.0,
+      "end": 38.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        },
+        {
+          "id": "phone_1",
+          "type": "rounded_rect",
+          "width": 0.024,
+          "height": 0.044,
+          "fill": "#38bdf8",
+          "stroke": "#1e293b",
+          "stroke_width": 3.0,
+          "z_index": 115,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "offset_x": 0.004,
+            "offset_y": -0.015
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed"
+        }
+      ]
+    },
+    {
+      "id": "s08_lie_book",
+      "start": 38.0,
+      "end": 44.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.5,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_book",
+          "interact_with": "bed_1",
+          "interaction": "lie_on_bed"
+        }
+      ]
+    },
+    {
+      "id": "s09_read_stand",
+      "start": 44.0,
+      "end": 50.0,
+      "background": {
+        "template": "classroom",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "reading",
+          "x": 0.58,
+          "y": 0.85,
+          "facing": "right"
+        }
+      ]
+    },
+    {
+      "id": "s10_drink_cup",
+      "start": 50.0,
+      "end": 56.0,
+      "background": {
+        "template": "kitchen",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.62,
+          "y": 0.85
+        },
+        {
+          "id": "mug_1",
+          "type": "rounded_rect",
+          "x": 0.57,
+          "y": 0.72,
+          "width": 0.022,
+          "height": 0.036,
+          "fill": "#f8fafc",
+          "stroke": "#111827",
+          "stroke_width": 3.0,
+          "z_index": 95,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "start_t": 1.0,
+            "end_t": 4.4,
+            "offset_x": 0.004,
+            "offset_y": -0.008
+          }
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "right",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.44,
+              "y": 0.85
+            },
+            {
+              "t": 0.9,
+              "x": 0.52,
+              "y": 0.85
+            },
+            {
+              "t": 6.0,
+              "x": 0.52,
+              "y": 0.85
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking"
+            },
+            {
+              "t": 0.9,
+              "pose": "drinking"
+            },
+            {
+              "t": 4.5,
+              "pose": "standing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s11_sofa_depth",
+      "start": 56.0,
+      "end": 61.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.52,
+          "y": 0.84
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "movement_path": [
+            {
+              "t": 0.0,
+              "x": 0.25,
+              "y": 0.79
+            },
+            {
+              "t": 1.8,
+              "x": 0.7,
+              "y": 0.79
+            },
+            {
+              "t": 2.8,
+              "x": 0.46,
+              "y": 0.86
+            },
+            {
+              "t": 5.0,
+              "x": 0.46,
+              "y": 0.86
+            }
+          ],
+          "actions": [
+            {
+              "t": 0.0,
+              "pose": "walking",
+              "facing": "right"
+            },
+            {
+              "t": 2.0,
+              "pose": "walking",
+              "facing": "left"
+            },
+            {
+              "t": 3.2,
+              "pose": "sitting",
+              "facing": "front"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s12_npc_cine_fx",
+      "start": 61.0,
+      "end": 66.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "evening"
+      },
+      "camera": {
+        "preset": "slow_zoom_in"
+      },
+      "environment_fx": [
+        {
+          "type": "dust",
+          "intensity": 0.42,
+          "seed": 7
+        }
+      ],
+      "lighting": [
+        {
+          "type": "point_light",
+          "x": 0.56,
+          "y": 0.65,
+          "radius": 0.35,
+          "color": "#fbbf24",
+          "intensity": 0.48
+        }
+      ],
+      "post_processing": {
+        "preset": "cinematic_warm",
+        "bloom": 0.2,
+        "vignette": 0.2
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.42,
+          "y": 0.85
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.56,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "waving",
+          "x": 0.28,
+          "y": 0.85,
+          "scale": 1.0,
+          "facing": "right"
+        },
+        {
+          "id": "npc_friend",
+          "pose": "standing_talk",
+          "x": 0.78,
+          "y": 0.85,
+          "scale": 0.96,
+          "facing": "left",
+          "role": "friend"
+        }
+      ]
+    }
+  ]
+}
