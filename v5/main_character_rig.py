@@ -15,7 +15,7 @@ import character as v4_char
 import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
-from v5.hands import draw_vector_hand_v2
+from v5.minimal_hands import draw_minimal_hand
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
@@ -340,20 +340,26 @@ def draw_main_character(
         if pose == "typing" and not is_static:
             burst = 1.0 if ((t % 3.4) < 2.55) else 0.0
             ph_tap = math.sin(t * (7.2 if side_sign < 0 else 8.1) + (0.0 if side_sign < 0 else 1.9))
-            typing_tap = ph_tap * 4.2 * burst
+            typing_tap = ph_tap * 5.0 * burst
             if gesture in (None, "typing", "keyboard_press", "keyboard_rest"):
                 eff_gest = "keyboard_press" if (burst > 0.5 and ph_tap < -0.1) else "keyboard_rest"
         mouse_rock = (math.sin(t * 2.4) * 3.5) if (side_sign > 0 and pose == "using_mouse" and not is_static) else 0.0
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
-        draw_vector_hand_v2(
+        # Các dáng đặt phẳng lên bề mặt (gõ phím, cầm chuột, chống tay) chỉ chuyển động nhẹ cổ tay
+        is_surface_hand = eff_gest in ("typing", "keyboard_rest", "keyboard_press", "mouse_grip", "supporting_hand", "using_mouse", "resting_on_table", "resting_hand")
+        if is_locomotion and eff_gest not in ("grip", "phone_grip", "holding_phone", "cup_grip", "holding_cup", "book_grip", "holding_book", "pointing"):
+            eff_gest = "relaxed"
+        eff_rot = (typing_tap * 0.5 + mouse_rock * 0.5) if is_surface_hand else (wrist_deg + scroll_micro + typing_tap * 0.5 + mouse_rock * 0.5)
+        eff_side = 1.0 if is_surface_hand else side_sign
+        draw_minimal_hand(
             ctx,
             ha_pt[0],
             ha_pt[1],
-            s * 1.02,
+            s * 1.0,
             eff_gest,
-            side_sign=side_sign,
+            side_sign=eff_side,
             view=hand_view,
-            wrist_rotation_deg=wrist_deg + scroll_micro + typing_tap + mouse_rock,
+            wrist_rotation_deg=eff_rot,
             hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,

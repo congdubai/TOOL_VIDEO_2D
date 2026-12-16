@@ -24,17 +24,17 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "standing": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "idle": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "facing_front": {"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "three_quarter_left": {"torso": -2.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 20.0, "r_elbow": 26.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 7.0, "r_knee": 0.0},
-    "three_quarter_right": {"torso": 2.0, "head": -2.0, "l_arm": -20.0, "l_elbow": 26.0, "r_arm": 18.0, "r_elbow": 22.0, "l_leg": -7.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "side_left": {"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "side_right": {"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "three_quarter_left": {"torso": -2.0, "head": 2.0, "l_arm": -5.0, "l_elbow": 14.0, "r_arm": 8.0, "r_elbow": 16.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "three_quarter_right": {"torso": 2.0, "head": -2.0, "l_arm": -5.0, "l_elbow": 14.0, "r_arm": 8.0, "r_elbow": 16.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "side_left": {"torso": 2.0, "head": -2.0, "l_arm": -4.0, "l_elbow": 12.0, "r_arm": 6.0, "r_elbow": 14.0, "l_leg": -4.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
+    "side_right": {"torso": 2.0, "head": -2.0, "l_arm": -4.0, "l_elbow": 12.0, "r_arm": 6.0, "r_elbow": 14.0, "l_leg": -4.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
     "facing_back": {"torso": 0.0, "head": 0.0, "l_arm": -22.0, "l_elbow": 16.0, "r_arm": 22.0, "r_elbow": -16.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "leaning_forward": {"torso": 32.0, "head": -12.0, "l_arm": -14.0, "l_elbow": 22.0, "r_arm": 18.0, "r_elbow": 28.0, "l_leg": -12.0, "l_knee": -14.0, "r_leg": 8.0, "r_knee": -10.0},
     "bending_down": {"torso": 36.0, "head": -16.0, "l_arm": -10.0, "l_elbow": 18.0, "r_arm": 22.0, "r_elbow": 24.0, "l_leg": -14.0, "l_knee": -18.0, "r_leg": 10.0, "r_knee": -14.0},
     "reaching": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "reaching_forward": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "hands_on_hips": {"torso": 0.0, "head": 0.0, "l_arm": -44.0, "l_elbow": 82.0, "r_arm": 44.0, "r_elbow": -82.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
-    "sitting": {"torso": -3.0, "head": 2.0, "l_arm": -16.0, "l_elbow": 34.0, "r_arm": 26.0, "r_elbow": 48.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
+    "sitting": {"torso": -3.0, "head": 2.0, "l_arm": 18.0, "l_elbow": 52.0, "r_arm": 24.0, "r_elbow": 54.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
     "sitting_work": {"torso": 6.0, "head": 8.0, "l_arm": 32.0, "l_elbow": 68.0, "r_arm": 38.0, "r_elbow": 72.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
     "sitting_relaxed": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
     "sofa_relax": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
@@ -536,11 +536,13 @@ def solve_skeleton(
             eff_ik["r_hand"] = (rx + 7.5 * scale * math.sin(t * 1.9), ry - 2.5 * scale * (0.5 + 0.5 * math.cos(t * 3.1)))
 
         if "l_hand" in eff_ik:
-            a1, a2 = _solve_2bone_ik(l_shoulder, eff_ik["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=-1.0)
+            l_bend = 1.0 if eff_ik["l_hand"][0] >= l_shoulder[0] else -1.0
+            a1, a2 = _solve_2bone_ik(l_shoulder, eff_ik["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=l_bend)
             ang["l_arm"] = a1 - ang["torso"]
             ang["l_elbow"] = a2
         if "r_hand" in eff_ik:
-            a1, a2 = _solve_2bone_ik(r_shoulder, eff_ik["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=1.0)
+            r_bend = 1.0 if eff_ik["r_hand"][0] >= r_shoulder[0] else -1.0
+            a1, a2 = _solve_2bone_ik(r_shoulder, eff_ik["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=r_bend)
             ang["r_arm"] = a1 - ang["torso"]
             ang["r_elbow"] = a2
         if "l_foot" in eff_ik:

@@ -18,7 +18,7 @@
       "background": { "template": "office", "time_of_day": "day" },
       "camera_effects": { "mode": "dynamic_focus", "x": 0.565, "y": 0.70, "zoom": 2.05 },
       "objects": [
-        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.525, "y": 0.85, "z_index": 15 },
+        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.505, "y": 0.85, "z_index": 15 },
         { "id": "desk_1", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.61, "y": 0.85, "computer_type": "laptop" }
       ],
       "characters": [
@@ -42,7 +42,7 @@
       "background": { "template": "office", "time_of_day": "day" },
       "camera_effects": { "mode": "dynamic_focus", "x": 0.57, "y": 0.70, "zoom": 1.65 },
       "objects": [
-        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.525, "y": 0.85, "z_index": 15 },
+        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.505, "y": 0.85, "z_index": 15 },
         { "id": "desk_1", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.61, "y": 0.85, "computer_type": "desktop" }
       ],
       "characters": [
@@ -148,8 +148,8 @@
       "background": { "template": "office", "time_of_day": "day" },
       "camera_effects": { "mode": "dynamic_focus", "x": 0.56, "y": 0.72, "zoom": 1.55 },
       "objects": [
-        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.525, "y": 0.85, "z_index": 15 },
-        { "id": "desk_1", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.61, "y": 0.85 }
+        { "id": "chair_1", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.505, "y": 0.85, "z_index": 15 },
+        { "id": "desk_1", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.61, "y": 0.85, "computer_type": "notebook" }
       ],
       "characters": [
         {

@@ -57,22 +57,22 @@ CORE_20_POSE_LIBRARY: dict[str, PoseDefinition] = {
     ),
     "three_quarter_left": PoseDefinition(
         name="three_quarter_left", category="standing",
-        angles={"torso": -2.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 20.0, "r_elbow": 26.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 7.0, "r_knee": 0.0},
+        angles={"torso": -2.0, "head": 2.0, "l_arm": -5.0, "l_elbow": 14.0, "r_arm": 8.0, "r_elbow": 16.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
     ),
     "three_quarter_right": PoseDefinition(
         name="three_quarter_right", category="standing",
-        angles={"torso": 2.0, "head": -2.0, "l_arm": -20.0, "l_elbow": 26.0, "r_arm": 18.0, "r_elbow": 22.0, "l_leg": -7.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -5.0, "l_elbow": 14.0, "r_arm": 8.0, "r_elbow": 16.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
     ),
     "side_left": PoseDefinition(
         name="side_left", category="standing",
-        angles={"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -4.0, "l_elbow": 12.0, "r_arm": 6.0, "r_elbow": 14.0, "l_leg": -4.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
     ),
     "side_right": PoseDefinition(
         name="side_right", category="standing",
-        angles={"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -4.0, "l_elbow": 12.0, "r_arm": 6.0, "r_elbow": 14.0, "l_leg": -4.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
     ),
     "facing_back": PoseDefinition(
@@ -93,7 +93,7 @@ CORE_20_POSE_LIBRARY: dict[str, PoseDefinition] = {
     # 2. Ngồi
     "sitting": PoseDefinition(
         name="sitting", category="sitting",
-        angles={"torso": -4.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 38.0, "r_arm": 28.0, "r_elbow": 54.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
+        angles={"torso": -3.0, "head": 2.0, "l_arm": 18.0, "l_elbow": 52.0, "r_arm": 24.0, "r_elbow": 54.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="seat_anchor", gaze="front",
     ),
     "sitting_work": PoseDefinition(

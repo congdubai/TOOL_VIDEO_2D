@@ -590,7 +590,7 @@ def render_v4_scene_frame(
                         float(p_px["height"]),
                         p_meta.get("pivot"),
                     )
-                    eff_sc = float(ch.get("scale", 1.0))
+                    eff_sc = float(ch.get("scale", 0.86))
                     interaction_res["x"] = sa[0]
                     interaction_res["y"] = sa[1] + 66.0 * eff_sc
 
@@ -632,7 +632,7 @@ def render_v4_scene_frame(
                     if skf.get("r_hand_gesture"):
                         seq_r_gest = str(skf["r_hand_gesture"])
 
-        scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
+        scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 0.86))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
         travel_dx = 0.0
 
@@ -895,6 +895,9 @@ def render_v4_scene_frame(
             payload=cm,
             ground_xy=cm["foot_xy"],
         ))
+    seated_dys = [float(cm["depth_y"]) for cm in char_depth_meta if cm.get("is_sitting")]
+    has_seated_char = bool(seated_dys)
+    min_seated_dy = min(seated_dys) if seated_dys else 0.0
     for idx_o, (o, tf) in enumerate(sorted_dyn):
         oid = str(o.get("id", f"obj_{idx_o}"))
         d_layer = str(o.get("depth_layer", "")).lower()
@@ -903,6 +906,8 @@ def render_v4_scene_frame(
         dy = resolve_object_depth_y(o, tf, out_w, out_h)
         if o.get("part") == "rear":
             dy -= 10.0
+        elif has_seated_char and o.get("prop_kind") == "vector_chair" and o.get("part") != "front":
+            dy = min(dy - 24.0, min_seated_dy - 5.0)
         gx = float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0)
         depth_entities.append(DepthEntity(
             entity_id=f"obj:{oid}",
