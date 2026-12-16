@@ -335,7 +335,7 @@ def draw_main_character(
     def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
         scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose in ("lying_with_phone", "lying_with_phone_two_hands") and not is_static) else 0.0
-        typing_tap = (math.sin(t * (6.8 if side_sign < 0 else 7.9) + (0.0 if side_sign < 0 else 1.85)) * 11.0) if (pose == "typing" and not is_static) else 0.0
+        typing_tap = (math.sin(t * (7.2 if side_sign < 0 else 8.1) + (0.0 if side_sign < 0 else 1.9)) * 5.2) if (pose == "typing" and not is_static) else 0.0
         mouse_rock = (math.sin(t * 2.4) * 4.0) if (side_sign > 0 and pose == "using_mouse" and not is_static) else 0.0
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
         draw_vector_hand_v2(
@@ -584,10 +584,20 @@ def draw_main_character(
             prop_layer = v4_char._draw_held_prop(w, h, hand_pt, prop_nm, scale, st_loaded)
             img.alpha_composite(prop_layer)
 
+    lip_xy = (head_cx, head_cy + 26.0 * hs)
+    if render_facing != "back":
+        lip_mx = view_shift
+        lip_my = 33.0
+        lip_xy = (
+            head_cx + (lip_mx * math.cos(head_rot_rad) - lip_my * math.sin(head_rot_rad)) * hs,
+            head_cy + (lip_mx * math.sin(head_rot_rad) + lip_my * math.cos(head_rot_rad)) * hs,
+        )
+
     anchors: dict[str, tuple[float, float]] = {
         "l_hand": skel.l_hand,
         "r_hand": skel.r_hand,
         "head": skel.head_center,
+        "lip": lip_xy,
         "hip": skel.hip_origin,
         "torso": (skel.neck[0], (skel.neck[1] + skel.hip_origin[1]) * 0.5),
         "l_foot": l_foot_pt,

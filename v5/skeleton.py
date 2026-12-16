@@ -235,22 +235,22 @@ def _solve_2bone_ik(
 
 
 _WALK_8_PHASES: tuple[dict[str, float], ...] = (
-    # 0: Contact (R leg forward heel-strike, L leg back push; L arm forward, R arm back)
-    {"torso": 5.0, "head": -4.0, "l_arm": 22.0, "l_elbow": 24.0, "r_arm": -18.0, "r_elbow": 12.0, "l_leg": -22.0, "l_knee": -14.0, "r_leg": 25.0, "r_knee": -4.0, "bob": 0.0},
-    # 1: Down (weight absorbs on R leg, L knee bends to lift behind)
-    {"torso": 6.5, "head": -5.0, "l_arm": 16.0, "l_elbow": 26.0, "r_arm": -13.0, "r_elbow": 14.0, "l_leg": -14.0, "l_knee": -36.0, "r_leg": 14.0, "r_knee": -14.0, "bob": 0.0},
-    # 2: Passing (R stance straight, L knee drives forward cleanly)
-    {"torso": 5.0, "head": -4.0, "l_arm": 2.0, "l_elbow": 20.0, "r_arm": -2.0, "r_elbow": 16.0, "l_leg": 8.0, "l_knee": -44.0, "r_leg": 0.0, "r_knee": -4.0, "bob": -2.5},
-    # 3: Up (push-off from R, L extends to strike)
-    {"torso": 4.0, "head": -3.0, "l_arm": -14.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 24.0, "l_leg": 22.0, "l_knee": -14.0, "r_leg": -16.0, "r_knee": -10.0, "bob": -4.5},
+    # 0: Contact (R leg forward heel-strike, L leg back push; L arm forward, R arm back — giảm vung & nhún quá mức)
+    {"torso": 4.0, "head": -3.0, "l_arm": 15.0, "l_elbow": 24.0, "r_arm": -12.0, "r_elbow": 12.0, "l_leg": -19.0, "l_knee": -12.0, "r_leg": 21.0, "r_knee": -4.0, "bob": 0.0},
+    # 1: Down (weight absorbs on R stance foot, L knee bends behind)
+    {"torso": 5.0, "head": -4.0, "l_arm": 11.0, "l_elbow": 24.0, "r_arm": -9.0, "r_elbow": 14.0, "l_leg": -12.0, "l_knee": -32.0, "r_leg": 12.0, "r_knee": -12.0, "bob": 0.0},
+    # 2: Passing (R stance straight locked on ground, L knee drives forward)
+    {"torso": 4.0, "head": -3.0, "l_arm": 2.0, "l_elbow": 18.0, "r_arm": -2.0, "r_elbow": 16.0, "l_leg": 6.0, "l_knee": -38.0, "r_leg": 0.0, "r_knee": -4.0, "bob": -1.5},
+    # 3: Up (push-off from R, L extends to heel strike)
+    {"torso": 3.5, "head": -2.5, "l_arm": -10.0, "l_elbow": 12.0, "r_arm": 12.0, "r_elbow": 22.0, "l_leg": 19.0, "l_knee": -12.0, "r_leg": -14.0, "r_knee": -10.0, "bob": -2.5},
     # 4: Opposite Contact (L leg forward heel-strike, R leg back; R arm forward, L arm back)
-    {"torso": 5.0, "head": -4.0, "l_arm": -18.0, "l_elbow": 12.0, "r_arm": 22.0, "r_elbow": 24.0, "l_leg": 25.0, "l_knee": -4.0, "r_leg": -22.0, "r_knee": -14.0, "bob": 0.0},
+    {"torso": 4.0, "head": -3.0, "l_arm": -12.0, "l_elbow": 12.0, "r_arm": 15.0, "r_elbow": 24.0, "l_leg": 21.0, "l_knee": -4.0, "r_leg": -19.0, "r_knee": -12.0, "bob": 0.0},
     # 5: Opposite Down
-    {"torso": 6.5, "head": -5.0, "l_arm": -13.0, "l_elbow": 14.0, "r_arm": 16.0, "r_elbow": 26.0, "l_leg": 14.0, "l_knee": -14.0, "r_leg": -14.0, "r_knee": -36.0, "bob": 0.0},
+    {"torso": 5.0, "head": -4.0, "l_arm": -9.0, "l_elbow": 14.0, "r_arm": 11.0, "r_elbow": 24.0, "l_leg": 12.0, "l_knee": -12.0, "r_leg": -12.0, "r_knee": -32.0, "bob": 0.0},
     # 6: Opposite Passing
-    {"torso": 5.0, "head": -4.0, "l_arm": -2.0, "l_elbow": 16.0, "r_arm": 2.0, "r_elbow": 20.0, "l_leg": 0.0, "l_knee": -4.0, "r_leg": 8.0, "r_knee": -44.0, "bob": -2.5},
+    {"torso": 4.0, "head": -3.0, "l_arm": -2.0, "l_elbow": 16.0, "r_arm": 2.0, "r_elbow": 18.0, "l_leg": 0.0, "l_knee": -4.0, "r_leg": 6.0, "r_knee": -38.0, "bob": -1.5},
     # 7: Opposite Up
-    {"torso": 4.0, "head": -3.0, "l_arm": 16.0, "l_elbow": 24.0, "r_arm": -14.0, "r_elbow": 14.0, "l_leg": -16.0, "l_knee": -10.0, "r_leg": 22.0, "r_knee": -14.0, "bob": -4.5},
+    {"torso": 3.5, "head": -2.5, "l_arm": 12.0, "l_elbow": 22.0, "r_arm": -10.0, "r_elbow": 12.0, "l_leg": -14.0, "l_knee": -10.0, "r_leg": 19.0, "r_knee": -12.0, "bob": -2.5},
 )
 
 _RUN_8_PHASES: tuple[dict[str, float], ...] = (
@@ -385,10 +385,8 @@ def _resolve_single_pose_angles(
             ang["r_elbow"] += math.sin(2.0 * math.pi * 1.9 * t) * 12.0
             ang["l_elbow"] += math.cos(2.0 * math.pi * 1.4 * t) * 8.0
         elif pose in ("typing", "writing"):
-            ang["l_elbow"] += math.sin(2.0 * math.pi * 3.4 * t) * 5.0
-            ang["r_elbow"] += math.cos(2.0 * math.pi * 3.9 * t) * 5.0
-            ang["torso"] += math.sin(2.0 * math.pi * 0.45 * t) * 1.2
-            ang["head"] += math.sin(2.0 * math.pi * 0.35 * t) * 2.2
+            # Giữ vai, thân và khuỷu tay ổn định khi gõ phím; chuyển động gõ nằm gọn ở cổ tay & bàn tay gần phím
+            pass
         elif pose == "using_mouse":
             ang["r_arm"] += math.sin(2.0 * math.pi * 1.4 * t) * 3.0
             ang["r_elbow"] += math.sin(2.0 * math.pi * 2.2 * t) * 4.5
@@ -515,18 +513,23 @@ def solve_skeleton(
     if ik_targets:
         eff_ik = dict(ik_targets)
         if not is_static and pose == "typing":
-            ph_l = t * 6.8
-            ph_r = t * 7.9 + 1.85
+            # V9.6: Chuyển động gõ nhỏ, xen kẽ giữa hai tay và giới hạn sát mặt phím (không nâng ngang mặt/màn hình)
+            ph_l = t * 7.2
+            ph_r = t * 8.1 + 1.9
             if "l_hand" in eff_ik:
                 lx, ly = eff_ik["l_hand"]
-                lift_l = 11.5 * scale * max(0.0, math.sin(ph_l))
-                press_l = 1.5 * scale * max(0.0, -math.sin(ph_l))
-                eff_ik["l_hand"] = (lx + 10.5 * scale * math.sin(t * 2.1), ly - lift_l + press_l)
+                lift_l = 4.2 * scale * max(0.0, math.sin(ph_l))
+                press_l = 1.0 * scale * max(0.0, -math.sin(ph_l))
+                dx_l = max(-4.8 * scale, min(4.8 * scale, 4.5 * scale * math.sin(t * 2.1)))
+                ny_l = max(ly - 5.0 * scale, min(ly + 1.5 * scale, ly - lift_l + press_l))
+                eff_ik["l_hand"] = (lx + dx_l, ny_l)
             if "r_hand" in eff_ik:
                 rx, ry = eff_ik["r_hand"]
-                lift_r = 11.5 * scale * max(0.0, math.sin(ph_r))
-                press_r = 1.5 * scale * max(0.0, -math.sin(ph_r))
-                eff_ik["r_hand"] = (rx + 11.5 * scale * math.cos(t * 2.7), ry - lift_r + press_r)
+                lift_r = 4.2 * scale * max(0.0, math.sin(ph_r))
+                press_r = 1.0 * scale * max(0.0, -math.sin(ph_r))
+                dx_r = max(-4.8 * scale, min(4.8 * scale, 4.5 * scale * math.cos(t * 2.7)))
+                ny_r = max(ry - 5.0 * scale, min(ry + 1.5 * scale, ry - lift_r + press_r))
+                eff_ik["r_hand"] = (rx + dx_r, ny_r)
         elif not is_static and pose == "using_mouse" and "r_hand" in eff_ik:
             rx, ry = eff_ik["r_hand"]
             eff_ik["r_hand"] = (rx + 7.5 * scale * math.sin(t * 1.9), ry - 2.5 * scale * (0.5 + 0.5 * math.cos(t * 3.1)))

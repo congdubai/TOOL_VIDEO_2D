@@ -1,0 +1,392 @@
+{
+  "schema_version": "9.6",
+  "title": "v9_6_natural_acting_test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "s01a_typing_work_medium",
+      "start": 0.0,
+      "end": 7.0,
+      "continuity_group": "typing_office",
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.56,
+        "y": 0.72,
+        "zoom": 1.38
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.525,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.61,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "three_quarter_right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer",
+          "focus_target": "desk_1",
+          "l_hand_gesture": "typing",
+          "r_hand_gesture": "typing",
+          "hand_lod": "expressive"
+        }
+      ]
+    },
+    {
+      "id": "s01b_typing_hand_closeup",
+      "start": 7.0,
+      "end": 15.0,
+      "continuity_group": "typing_office",
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.575,
+        "y": 0.70,
+        "zoom": 2.15
+      },
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.525,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.61,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "three_quarter_right",
+          "interact_with": "desk_1",
+          "interaction": "use_computer",
+          "focus_target": "desk_1",
+          "l_hand_gesture": "typing",
+          "r_hand_gesture": "typing",
+          "hand_lod": "expressive"
+        }
+      ]
+    },
+    {
+      "id": "s02_sit_stand_chair",
+      "start": 15.0,
+      "end": 25.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day",
+        "exclude_props": ["desk", "office_chair", "laptop", "monitor", "coffee_mug"]
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 15
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "three_quarter_right",
+          "hand_lod": "expressive",
+          "movement_path": [
+            { "t": 0.0, "x": 0.34, "y": 0.85, "easing": "ease_in_out" },
+            { "t": 2.4, "x": 0.502, "y": 0.85, "easing": "ease_out" },
+            { "t": 3.0, "x": 0.506, "y": 0.818, "easing": "ease_in_out" },
+            { "t": 6.4, "x": 0.506, "y": 0.818, "easing": "linear" },
+            { "t": 7.3, "x": 0.515, "y": 0.85, "easing": "ease_in_out" },
+            { "t": 10.0, "x": 0.68, "y": 0.85, "easing": "ease_in_out" }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "start_walk", "focus_target": "chair_1" },
+            { "t": 0.6, "pose": "walking", "focus_target": "chair_1" },
+            { "t": 2.1, "pose": "stop_walk", "focus_target": "chair_1" },
+            { "t": 2.4, "pose": "sitting_down", "transition": 0.30, "focus_target": "forward" },
+            { "t": 3.0, "pose": "sitting", "transition": 0.35, "l_hand_gesture": "relaxed_hand", "r_hand_gesture": "relaxed_hand", "focus_target": "forward" },
+            { "t": 6.4, "pose": "standing_up", "transition": 0.35, "focus_target": "forward" },
+            { "t": 7.4, "pose": "standing", "transition": 0.25 },
+            { "t": 7.9, "pose": "walking", "transition": 0.25, "focus_target": "travel" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03_drink_water_cycle",
+      "start": 25.0,
+      "end": 35.0,
+      "background": {
+        "template": "kitchen",
+        "time_of_day": "day"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.54,
+        "y": 0.72,
+        "zoom": 1.38
+      },
+      "objects": [
+        {
+          "id": "table_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_table",
+          "x": 0.63,
+          "y": 0.85,
+          "show_cup": false
+        },
+        {
+          "id": "cup_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_cup",
+          "x": 0.595,
+          "y": 0.720,
+          "z_index": 105,
+          "attach": {
+            "target_id": "main_character",
+            "anchor": "r_hand",
+            "start_t": 2.6,
+            "end_t": 7.4,
+            "offset_x": -0.008,
+            "offset_y": 0.020
+          }
+        }
+      ],
+      "animations": [
+        {
+          "target_id": "main_character",
+          "property": "r_hand_target",
+          "hold": false,
+          "keyframes": [
+            { "t": 1.6, "value": [0.538, 0.740] },
+            { "t": 2.6, "value": [0.603, 0.699], "easing": "ease_out" },
+            { "t": 3.5, "value": [0.576, 0.660], "easing": "ease_in_out" },
+            { "t": 4.2, "value": [0.553, 0.642], "easing": "ease_out" },
+            { "t": 5.8, "value": [0.553, 0.642], "easing": "linear" },
+            { "t": 6.5, "value": [0.576, 0.662], "easing": "ease_in_out" },
+            { "t": 7.4, "value": [0.603, 0.699], "easing": "ease_out" },
+            { "t": 8.4, "value": [0.538, 0.740], "easing": "ease_in_out" }
+          ]
+        },
+        {
+          "target_id": "cup_1",
+          "property": "rotation",
+          "keyframes": [
+            { "t": 3.5, "value": 0.0 },
+            { "t": 4.3, "value": -20.0, "easing": "ease_out" },
+            { "t": 5.7, "value": -20.0, "easing": "linear" },
+            { "t": 6.4, "value": 0.0, "easing": "ease_in_out" }
+          ]
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "three_quarter_right",
+          "hand_lod": "expressive",
+          "movement_path": [
+            { "t": 0.0, "x": 0.42, "y": 0.85 },
+            { "t": 1.5, "x": 0.525, "y": 0.85, "easing": "ease_out" },
+            { "t": 10.0, "x": 0.525, "y": 0.85 }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "walking", "focus_target": "cup_1" },
+            { "t": 1.5, "pose": "reaching", "transition": 0.30, "focus_target": "cup_1", "r_hand_gesture": "open_hand" },
+            { "t": 2.6, "pose": "holding_cup", "transition": 0.25, "focus_target": "cup_1", "r_hand_gesture": "holding_cup_handle" },
+            { "t": 3.8, "pose": "drinking", "transition": 0.35, "expression": "happy", "focus_target": "cup_1", "r_hand_gesture": "holding_cup_handle" },
+            { "t": 6.0, "pose": "holding_cup", "transition": 0.30, "expression": "neutral", "focus_target": "cup_1", "r_hand_gesture": "holding_cup_handle" },
+            { "t": 7.4, "pose": "standing", "transition": 0.40, "focus_target": "cup_1", "r_hand_gesture": "open_hand" },
+            { "t": 8.2, "pose": "standing", "transition": 0.25, "r_hand_gesture": "relaxed_hand", "focus_target": "forward" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s04_sofa_watch_tv",
+      "start": 35.0,
+      "end": 45.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day",
+        "exclude_props": ["sofa", "coffee_table", "tv_stand", "pizza_box", "coffee_mug"]
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.38,
+          "y": 0.85,
+          "width": 490
+        },
+        {
+          "id": "tv_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_tv",
+          "x": 0.77,
+          "y": 0.85
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sitting_relaxed",
+          "interact_with": "sofa_1",
+          "interaction": "sit_on_sofa",
+          "facing": "three_quarter_right",
+          "focus_target": "tv_1",
+          "l_hand_gesture": "resting_hand",
+          "r_hand_gesture": "resting_on_table",
+          "hand_lod": "expressive",
+          "actions": [
+            { "t": 0.0, "pose": "sitting_relaxed", "expression": "neutral", "focus_target": "tv_1" },
+            { "t": 4.0, "pose": "sitting_relaxed", "expression": "happy", "focus_target": "tv_1" },
+            { "t": 7.5, "pose": "sitting_relaxed", "expression": "neutral", "focus_target": "tv_1" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s05_bed_sleep",
+      "start": 45.0,
+      "end": 55.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera": "medium_shot",
+      "objects": [
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.52,
+          "y": 0.85,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "facing": "three_quarter_right",
+          "depth_override": 0.848,
+          "interact_with": "bed_1",
+          "lock_position": true,
+          "limb_visibility": {
+            "shoes": false
+          },
+          "movement_path": [
+            { "t": 0.0, "x": 0.45, "y": 0.83 },
+            { "t": 1.6, "x": 0.45, "y": 0.83 },
+            { "t": 2.4, "x": 0.495, "y": 0.745, "easing": "ease_out" },
+            { "t": 3.8, "x": 0.538, "y": 0.745, "easing": "ease_in_out" },
+            { "t": 10.0, "x": 0.538, "y": 0.745 }
+          ],
+          "actions": [
+            { "t": 0.0, "pose": "sitting_on_bed", "focus_target": "forward" },
+            { "t": 1.6, "pose": "reclining_on_bed", "transition": 0.45 },
+            { "t": 2.4, "pose": "lying_on_back", "transition": 1.1 },
+            { "t": 4.0, "pose": "sleeping_on_back", "transition": 0.5 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s06_world_scale_check",
+      "start": 55.0,
+      "end": 60.0,
+      "background": {
+        "template": "empty_void",
+        "time_of_day": "day"
+      },
+      "camera": "wide_shot",
+      "objects": [
+        {
+          "id": "door_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_door",
+          "x": 0.075,
+          "y": 0.85
+        },
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.240,
+          "y": 0.85
+        },
+        {
+          "id": "desk_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.385,
+          "y": 0.85
+        },
+        {
+          "id": "bed_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.610,
+          "y": 0.85
+        },
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.865,
+          "y": 0.85,
+          "width": 490
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "facing_front",
+          "x": 0.165,
+          "y": 0.85,
+          "scale": 1.0,
+          "facing": "front"
+        }
+      ]
+    }
+  ]
+}
+

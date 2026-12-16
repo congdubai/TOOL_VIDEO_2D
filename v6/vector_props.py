@@ -11,7 +11,7 @@ import style as style_lib
 
 VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
     "vector_bed": {
-        "width": 460,
+        "width": 500,
         "height": 260,
         "pivot": [0.5, 1.0],
         "seat_anchor": [0.46, 0.56],
@@ -91,6 +91,7 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "pivot": [0.5, 1.0],
         "grip_anchor": [0.50, 0.48],
         "handle_anchor": [0.84, 0.52],
+        "rim_anchor": [0.46, 0.20],
         "ground_contact": [0.50, 0.94],
     },
 }
