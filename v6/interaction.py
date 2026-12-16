@@ -157,11 +157,11 @@ def resolve_character_interaction(
         out["is_sitting"] = True
         if interaction == "use_mouse":
             out["ik_targets"] = {"r_hand": kb_pt}
-            out["r_hand_gesture"] = "relaxed_hand"
+            out["r_hand_gesture"] = "mouse_grip"
         else:
-            out["ik_targets"] = {"r_hand": (kb_pt[0] + 6.0, kb_pt[1]), "l_hand": (kb_pt[0] - 24.0, kb_pt[1])}
-            out["r_hand_gesture"] = "typing"
-            out["l_hand_gesture"] = "typing"
+            out["ik_targets"] = {"r_hand": (kb_pt[0] + 6.0, kb_pt[1]), "l_hand": (kb_pt[0] - 20.0, kb_pt[1])}
+            out["r_hand_gesture"] = "keyboard_press"
+            out["l_hand_gesture"] = "keyboard_rest"
         if "facing" not in char_obj:
             out["facing"] = "three_quarter_right" if scr_pt[0] >= kb_pt[0] else "three_quarter_left"
 

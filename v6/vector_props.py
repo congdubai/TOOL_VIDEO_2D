@@ -14,7 +14,11 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "width": 500,
         "height": 260,
         "pivot": [0.5, 1.0],
-        "seat_anchor": [0.46, 0.56],
+        "seat_anchor": [0.46, 0.54],
+        "seat_surface": [0.48, 0.54],
+        "pelvis_contact": [0.54, 0.54],
+        "backrest_contact": [0.18, 0.40],
+        "foot_ground": [0.50, 0.96],
         "surface_anchor": [0.52, 0.54],
         "mattress_surface": [0.50, 0.54],
         "pillow_anchor": [0.21, 0.44],
@@ -32,8 +36,11 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "width": 170,
         "height": 220,
         "pivot": [0.5, 1.0],
-        "seat_anchor": [0.54, 0.56],
-        "backrest_anchor": [0.24, 0.36],
+        "seat_anchor": [0.54, 0.54],
+        "seat_surface": [0.54, 0.52],
+        "pelvis_contact": [0.54, 0.52],
+        "backrest_contact": [0.26, 0.36],
+        "foot_ground": [0.54, 0.96],
         "ground_contact": [0.5, 0.96],
         "front_direction": "right",
     },
@@ -48,8 +55,12 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "width": 440,
         "height": 230,
         "pivot": [0.5, 1.0],
-        "seat_anchor": [0.50, 0.62],
-        "backrest_anchor": [0.50, 0.36],
+        "seat_anchor": [0.50, 0.60],
+        "seat_surface": [0.50, 0.58],
+        "pelvis_contact": [0.46, 0.58],
+        "backrest_contact": [0.46, 0.36],
+        "armrest_contact": [0.14, 0.48],
+        "foot_ground": [0.50, 0.96],
         "ground_contact": [0.50, 0.96],
         "front_direction": "front",
     },
@@ -58,10 +69,34 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "height": 220,
         "pivot": [0.5, 1.0],
         "surface_anchor": [0.46, 0.28],
-        "keyboard_anchor": [0.33, 0.232],
-        "mouse_anchor": [0.55, 0.255],
-        "screen_focus_anchor": [0.45, 0.13],
-        "seat_anchor": [0.16, 0.56],
+        "keyboard_anchor": [0.29, 0.232],
+        "keyboard_region": [0.20, 0.210, 0.38, 0.255],
+        "touchpad_anchor": [0.26, 0.255],
+        "mouse_anchor": [0.50, 0.245],
+        "screen_focus_anchor": [0.47, 0.11],
+        "seat_anchor": [0.16, 0.54],
+        "ground_contact": [0.50, 0.96],
+        "front_direction": "left",
+    },
+    "vector_laptop": {
+        "width": 124,
+        "height": 86,
+        "pivot": [0.5, 1.0],
+        "keyboard_anchor": [0.34, 0.78],
+        "keyboard_region": [0.14, 0.68, 0.54, 0.88],
+        "touchpad_anchor": [0.24, 0.88],
+        "screen_focus_anchor": [0.72, 0.36],
+        "ground_contact": [0.50, 0.96],
+        "front_direction": "left",
+    },
+    "vector_desktop": {
+        "width": 180,
+        "height": 122,
+        "pivot": [0.5, 1.0],
+        "keyboard_anchor": [0.26, 0.84],
+        "keyboard_region": [0.12, 0.76, 0.42, 0.92],
+        "mouse_anchor": [0.52, 0.86],
+        "screen_focus_anchor": [0.74, 0.38],
         "ground_contact": [0.50, 0.96],
         "front_direction": "left",
     },
@@ -119,6 +154,102 @@ def _fill_and_outline(ctx: cairo.Context, fill_rgb: tuple[float, float, float], 
     ctx.stroke()
 
 
+def _draw_laptop_v2(ctx: cairo.Context, x0: float, y_base: float, scale: float = 1.0) -> None:
+    """Computer V2 Laptop (6 phần: thân máy, bàn phím, touchpad, bản lề, viền màn hình, màn hình 3/4 rộng)."""
+    ctx.save()
+    ctx.translate(x0, y_base)
+    ctx.scale(scale, scale)
+    # 1. Thân máy 3/4 nghiêng hướng về người dùng bên trái
+    ctx.move_to(0, 0)
+    ctx.line_to(86, 0)
+    ctx.line_to(98, -10)
+    ctx.line_to(14, -10)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.76, 0.80, 0.86), 2.8)
+    _rounded_rect(ctx, 0, -2, 86, 6, 2)
+    _fill_and_outline(ctx, (0.62, 0.67, 0.74), 2.4)
+    # 2. Bàn phím nằm giữa người dùng và màn hình
+    ctx.move_to(20, -8)
+    ctx.line_to(78, -8)
+    ctx.line_to(84, -3)
+    ctx.line_to(24, -3)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.20, 0.24, 0.30), 2.0)
+    for kx in range(25, 76, 8):
+        ctx.rectangle(kx, -6.5, 5.5, 2.5)
+    ctx.set_source_rgb(0.92, 0.95, 0.98)
+    ctx.fill()
+    # 3. Touchpad
+    ctx.move_to(8, -6)
+    ctx.line_to(20, -6)
+    ctx.line_to(22, -2)
+    ctx.line_to(10, -2)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.56, 0.61, 0.68), 1.8)
+    # 4. Bản lề
+    _rounded_rect(ctx, 80, -12, 16, 5, 2)
+    _fill_and_outline(ctx, (0.30, 0.34, 0.40), 2.2)
+    # 5. Viền màn hình (rộng 3/4, không giống điện thoại dựng đứng)
+    ctx.move_to(84, -10)
+    ctx.line_to(116, -62)
+    ctx.line_to(124, -58)
+    ctx.line_to(94, -8)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.22, 0.26, 0.32), 2.8)
+    # 6. Màn hình 3/4 hướng trái về phía người dùng
+    ctx.move_to(82, -11)
+    ctx.line_to(112, -60)
+    ctx.line_to(64, -56)
+    ctx.line_to(38, -11)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.20, 0.24, 0.30), 3.0)
+    ctx.move_to(80, -15)
+    ctx.line_to(106, -55)
+    ctx.line_to(67, -52)
+    ctx.line_to(44, -15)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.58, 0.84, 0.98), 2.0)
+    ctx.set_source_rgba(1.0, 1.0, 1.0, 0.78)
+    ctx.set_line_width(2.0)
+    for dy, ln in ((-42, 20), (-34, 26), (-26, 18)):
+        ctx.move_to(64, dy)
+        ctx.line_to(64 + ln, dy - 2)
+    ctx.stroke()
+    ctx.restore()
+
+
+def _draw_desktop_v2(ctx: cairo.Context, x0: float, y_base: float, scale: float = 1.0) -> None:
+    """Computer V2 Desktop: màn hình riêng, chân đế, bàn phím rời & chuột rời."""
+    ctx.save()
+    ctx.translate(x0, y_base)
+    ctx.scale(scale, scale)
+    # Bàn phím rời trước màn hình
+    _rounded_rect(ctx, 8, -7, 64, 8, 2.5)
+    _fill_and_outline(ctx, (0.85, 0.88, 0.93), 2.4)
+    # Chuột rời trên lót chuột
+    _rounded_rect(ctx, 82, -6, 20, 7, 3.5)
+    _fill_and_outline(ctx, (0.76, 0.80, 0.86), 2.2)
+    # Chân đế màn hình
+    _rounded_rect(ctx, 118, -8, 42, 8, 3)
+    _fill_and_outline(ctx, (0.42, 0.47, 0.54), 2.6)
+    _rounded_rect(ctx, 134, -26, 10, 20, 3)
+    _fill_and_outline(ctx, (0.48, 0.54, 0.62), 2.6)
+    # Màn hình Desktop nghiêng hướng trái về người dùng
+    ctx.move_to(104, -74)
+    ctx.line_to(168, -68)
+    ctx.line_to(160, -24)
+    ctx.line_to(96, -30)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.18, 0.22, 0.28), 3.2)
+    ctx.move_to(107, -69)
+    ctx.line_to(162, -64)
+    ctx.line_to(155, -29)
+    ctx.line_to(100, -34)
+    ctx.close_path()
+    _fill_and_outline(ctx, (0.56, 0.82, 0.96), 2.0)
+    ctx.restore()
+
+
 def render_vector_prop(
     prop_kind: str,
     width_px: int,
@@ -128,6 +259,7 @@ def render_vector_prop(
     flip_x: bool = False,
     blanket_coverage: str = "cover_waist",
     show_cup: bool = True,
+    computer_type: str = "laptop",
 ) -> Image.Image:
     """Render prop vector RGBA sắc nét; hỗ trợ part='full'|'rear'|'front' để che khuất tự nhiên."""
     w = max(32, int(width_px))
@@ -368,44 +500,15 @@ def render_vector_prop(
             _rounded_rect(ctx, 22, 64, 316, 4, 2)
             ctx.set_source_rgba(1.0, 0.96, 0.88, 0.48)
             ctx.fill()
-            # Tấm lót chuột + Laptop lớn (~92px = 0.26H) đặt ngay trước mặt người ngồi, màn hình nghiêng hướng sang trái về phía HERO
-            _rounded_rect(ctx, 64, 55, 148, 8, 3)
-            _fill_and_outline(ctx, (0.20, 0.24, 0.30), 2.4)
-            # Thân laptop & vùng phím rộng cho hai tay đặt gọn lên trên
-            _rounded_rect(ctx, 70, 52, 92, 10, 3)
-            _fill_and_outline(ctx, (0.78, 0.82, 0.88), 2.8)
-            _rounded_rect(ctx, 78, 49, 68, 6, 2)
-            _fill_and_outline(ctx, (0.22, 0.26, 0.34), 2.2)
-            for kx in range(83, 143, 9):
-                ctx.rectangle(kx, 50, 6, 3.2)
-            ctx.set_source_rgb(0.92, 0.94, 0.98)
-            ctx.fill()
-            # Chuột máy tính bên phải laptop
-            _rounded_rect(ctx, 178, 51, 22, 8, 4)
-            _fill_and_outline(ctx, (0.86, 0.89, 0.94), 2.5)
-            # Màn hình laptop gập mở hướng về phía người dùng (bên trái)
-            ctx.move_to(148, 54)
-            ctx.line_to(172, 4)
-            ctx.line_to(184, 8)
-            ctx.line_to(160, 56)
-            ctx.close_path()
-            _fill_and_outline(ctx, (0.22, 0.26, 0.33), 3.4)
-            # Bề mặt màn hình nghiêng 3/4 hướng trái lộ rõ giao diện
-            ctx.move_to(146, 52)
-            ctx.line_to(168, 7)
-            ctx.line_to(156, 4)
-            ctx.line_to(136, 49)
-            ctx.close_path()
-            _fill_and_outline(ctx, (0.58, 0.84, 0.98), 2.6)
-            ctx.set_source_rgba(1.0, 1.0, 1.0, 0.72)
-            ctx.set_line_width(2.2)
-            ctx.move_to(156, 17)
-            ctx.line_to(164, 19)
-            ctx.move_to(151, 26)
-            ctx.line_to(160, 28)
-            ctx.move_to(147, 35)
-            ctx.line_to(156, 37)
-            ctx.stroke()
+            # Tấm lót + Computer V2 (Laptop 6 phần hoặc Desktop riêng) đặt ngay trước mặt người ngồi
+            _rounded_rect(ctx, 52, 56, 166, 7, 3)
+            _fill_and_outline(ctx, (0.20, 0.24, 0.30), 2.2)
+            if str(computer_type).lower() == "desktop":
+                _draw_desktop_v2(ctx, 64, 59, 1.0)
+            else:
+                _draw_laptop_v2(ctx, 56, 59, 1.0)
+                _rounded_rect(ctx, 184, 51, 20, 8, 4)
+                _fill_and_outline(ctx, (0.86, 0.89, 0.94), 2.4)
             # Chồng sách gọn bên phải bàn
             _rounded_rect(ctx, 280, 48, 52, 14, 4)
             _fill_and_outline(ctx, (0.36, 0.58, 0.76), 2.8)
@@ -490,6 +593,12 @@ def render_vector_prop(
         _fill_and_outline(ctx, (0.98, 0.80, 0.34), 2.2)
         ctx.arc(82, 84, 11, 0, 6.2832)
         _fill_and_outline(ctx, (0.92, 0.38, 0.30), 2.0)
+
+    elif prop_kind == "vector_laptop":
+        _draw_laptop_v2(ctx, 4, 80, 0.95)
+
+    elif prop_kind == "vector_desktop":
+        _draw_desktop_v2(ctx, 6, 114, 1.0)
 
     elif prop_kind == "vector_cup":
         # Cốc sứ cartoon sạch sẽ có quai cầm và cà phê/nước bên trong

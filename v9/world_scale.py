@@ -46,6 +46,14 @@ WORLD_SCALE_RATIOS: dict[str, dict[str, ScaleBand]] = {
         "width": ScaleBand(0.60, 0.85, 0.70),
         "height": ScaleBand(0.50, 0.60, 0.55),
     },
+    "vector_laptop": {
+        "width": ScaleBand(0.24, 0.36, 0.34),
+        "height": ScaleBand(0.18, 0.28, 0.24),
+    },
+    "vector_desktop": {
+        "width": ScaleBand(0.42, 0.58, 0.50),
+        "height": ScaleBand(0.28, 0.40, 0.34),
+    },
     "laptop": {
         "width": ScaleBand(0.20, 0.28, 0.22),
     },

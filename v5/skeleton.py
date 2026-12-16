@@ -34,11 +34,11 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "reaching": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "reaching_forward": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "hands_on_hips": {"torso": 0.0, "head": 0.0, "l_arm": -44.0, "l_elbow": 82.0, "r_arm": 44.0, "r_elbow": -82.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
-    "sitting": {"torso": -4.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 38.0, "r_arm": 28.0, "r_elbow": 54.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
-    "sitting_work": {"torso": 7.0, "head": 9.0, "l_arm": 44.0, "l_elbow": 56.0, "r_arm": 52.0, "r_elbow": 60.0, "l_leg": 80.0, "l_knee": -80.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "sitting": {"torso": -3.0, "head": 2.0, "l_arm": -16.0, "l_elbow": 34.0, "r_arm": 26.0, "r_elbow": 48.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
+    "sitting_work": {"torso": 6.0, "head": 8.0, "l_arm": 32.0, "l_elbow": 68.0, "r_arm": 38.0, "r_elbow": 72.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
     "sitting_relaxed": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
     "sofa_relax": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
-    "sitting_down": {"torso": 16.0, "head": 4.0, "l_arm": 14.0, "l_elbow": 34.0, "r_arm": 20.0, "r_elbow": 38.0, "l_leg": 42.0, "l_knee": -52.0, "r_leg": 38.0, "r_knee": -48.0, "sit": True},
+    "sitting_down": {"torso": 12.0, "head": 4.0, "l_arm": 10.0, "l_elbow": 30.0, "r_arm": 16.0, "r_elbow": 34.0, "l_leg": 56.0, "l_knee": -56.0, "r_leg": 52.0, "r_knee": -52.0, "sit": True},
     "sitting_talk": {"torso": -3.0, "head": 2.0, "l_arm": -24.0, "l_elbow": 46.0, "r_arm": 64.0, "r_elbow": 72.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
     "standing_talk": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "talking": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
@@ -48,8 +48,8 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "phone_call": {"torso": -3.0, "head": 4.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 84.0, "r_elbow": 112.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 5.0, "r_knee": 0.0},
     "reading": {"torso": 6.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 62.0, "r_arm": 52.0, "r_elbow": 66.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "holding_book": {"torso": 4.0, "head": 8.0, "l_arm": 38.0, "l_elbow": 64.0, "r_arm": 48.0, "r_elbow": 68.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
-    "typing": {"torso": 8.0, "head": 10.0, "l_arm": 48.0, "l_elbow": 54.0, "r_arm": 56.0, "r_elbow": 58.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
-    "using_mouse": {"torso": 7.0, "head": 10.0, "l_arm": 24.0, "l_elbow": 46.0, "r_arm": 48.0, "r_elbow": 66.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+    "typing": {"torso": 6.0, "head": 9.0, "l_arm": 28.0, "l_elbow": 72.0, "r_arm": 34.0, "r_elbow": 74.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
+    "using_mouse": {"torso": 6.0, "head": 9.0, "l_arm": 24.0, "l_elbow": 52.0, "r_arm": 36.0, "r_elbow": 70.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
     "writing": {"torso": 8.0, "head": 12.0, "l_arm": 42.0, "l_elbow": 52.0, "r_arm": 58.0, "r_elbow": 64.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
     "worried": {"torso": 4.0, "head": 6.0, "l_arm": -22.0, "l_elbow": 84.0, "r_arm": 38.0, "r_elbow": 98.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "frustrated": {"torso": -4.0, "head": -6.0, "l_arm": -56.0, "l_elbow": -84.0, "r_arm": 56.0, "r_elbow": 84.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
@@ -513,22 +513,23 @@ def solve_skeleton(
     if ik_targets:
         eff_ik = dict(ik_targets)
         if not is_static and pose == "typing":
-            # V9.6: Chuyển động gõ nhỏ, xen kẽ giữa hai tay và giới hạn sát mặt phím (không nâng ngang mặt/màn hình)
+            # V9.7: Gõ xen kẽ có khoảng nghỉ ngắn giữa các cụm gõ, giữ cánh tay trên & khuỷu ổn định
+            burst = 1.0 if ((t % 3.4) < 2.55) else 0.0
             ph_l = t * 7.2
             ph_r = t * 8.1 + 1.9
             if "l_hand" in eff_ik:
                 lx, ly = eff_ik["l_hand"]
-                lift_l = 4.2 * scale * max(0.0, math.sin(ph_l))
-                press_l = 1.0 * scale * max(0.0, -math.sin(ph_l))
-                dx_l = max(-4.8 * scale, min(4.8 * scale, 4.5 * scale * math.sin(t * 2.1)))
-                ny_l = max(ly - 5.0 * scale, min(ly + 1.5 * scale, ly - lift_l + press_l))
+                lift_l = 2.6 * scale * max(0.0, math.sin(ph_l)) * burst
+                press_l = 1.2 * scale * max(0.0, -math.sin(ph_l)) * burst
+                dx_l = max(-3.5 * scale, min(3.5 * scale, 3.2 * scale * math.sin(t * 2.1) * burst))
+                ny_l = max(ly - 3.2 * scale, min(ly + 1.5 * scale, ly - lift_l + press_l))
                 eff_ik["l_hand"] = (lx + dx_l, ny_l)
             if "r_hand" in eff_ik:
                 rx, ry = eff_ik["r_hand"]
-                lift_r = 4.2 * scale * max(0.0, math.sin(ph_r))
-                press_r = 1.0 * scale * max(0.0, -math.sin(ph_r))
-                dx_r = max(-4.8 * scale, min(4.8 * scale, 4.5 * scale * math.cos(t * 2.7)))
-                ny_r = max(ry - 5.0 * scale, min(ry + 1.5 * scale, ry - lift_r + press_r))
+                lift_r = 2.6 * scale * max(0.0, math.sin(ph_r)) * burst
+                press_r = 1.2 * scale * max(0.0, -math.sin(ph_r)) * burst
+                dx_r = max(-3.5 * scale, min(3.5 * scale, 3.2 * scale * math.cos(t * 2.7) * burst))
+                ny_r = max(ry - 3.2 * scale, min(ry + 1.5 * scale, ry - lift_r + press_r))
                 eff_ik["r_hand"] = (rx + dx_r, ny_r)
         elif not is_static and pose == "using_mouse" and "r_hand" in eff_ik:
             rx, ry = eff_ik["r_hand"]

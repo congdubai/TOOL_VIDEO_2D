@@ -1277,7 +1277,7 @@ def render_v4_scene_frame(
         gp_y_px = int(round(ground_y_norm * out_h))
         _dbg.line([(0, gp_y_px), (out_w, gp_y_px)], fill=(250, 204, 21, 200), width=2)
         for _cid_dbg, _ancs in char_anchors.items():
-            for _ak, _acol in (("r_hand", (34, 197, 94, 230)), ("l_hand", (59, 130, 246, 230)), ("foot", (250, 204, 21, 230)), ("head", (244, 63, 94, 200)), ("lip", (244, 114, 182, 245))):
+            for _ak, _acol in (("r_hand", (34, 197, 94, 230)), ("l_hand", (59, 130, 246, 230)), ("hip", (34, 211, 238, 235)), ("foot", (250, 204, 21, 230)), ("head", (244, 63, 94, 200)), ("lip", (244, 114, 182, 245))):
                 if _ak in _ancs:
                     _ax, _ay = int(round(_ancs[_ak][0])), int(round(_ancs[_ak][1]))
                     _dbg.ellipse((_ax - 5, _ay - 5, _ax + 5, _ay + 5), outline=_acol, width=2)
@@ -1328,7 +1328,13 @@ def render_v4_scene_frame(
                 _dbg.rectangle([(_bx0, _by0), (int(round(_bx0 + _pw)), int(round(_px_y)))], outline=(56, 189, 248, 170), width=2)
                 _lbl_y = max(4, _by0 - 18 - (_p_idx % 2) * 16)
                 _dbg.text((_bx0 + 4, _lbl_y), wsm.format_debug_label(str(_pk), _pw, _ph), fill=(56, 189, 248, 255))
-                for _aname, _acol in (("surface_anchor", (56, 189, 248, 230)), ("keyboard_anchor", (232, 121, 249, 230)), ("mouse_anchor", (232, 121, 249, 230)), ("seat_anchor", (249, 115, 22, 230)), ("pillow_anchor", (167, 139, 250, 230)), ("handle_anchor", (52, 211, 153, 240)), ("rim_anchor", (244, 114, 182, 240)), ("ground_contact", (250, 204, 21, 230))):
+                if isinstance(_pm.get("keyboard_region"), (list, tuple)) and len(_pm["keyboard_region"]) >= 4:
+                    _kr = _pm["keyboard_region"]
+                    _kx0, _ky0 = _norm_anchor_to_world([_kr[0], _kr[1]], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))
+                    _kx1, _ky1 = _norm_anchor_to_world([_kr[2], _kr[3]], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))
+                    _dbg.rectangle([(int(round(_kx0)), int(round(_ky0))), (int(round(_kx1)), int(round(_ky1)))], outline=(52, 211, 153, 240), width=2)
+                    _dbg.text((int(round(_kx0)), max(4, int(round(_ky0)) - 13)), "KB_REGION", fill=(52, 211, 153, 255))
+                for _aname, _acol in (("surface_anchor", (56, 189, 248, 230)), ("keyboard_anchor", (232, 121, 249, 230)), ("mouse_anchor", (232, 121, 249, 230)), ("seat_anchor", (249, 115, 22, 230)), ("pelvis_contact", (34, 211, 238, 240)), ("backrest_contact", (167, 139, 250, 230)), ("pillow_anchor", (167, 139, 250, 230)), ("handle_anchor", (52, 211, 153, 240)), ("rim_anchor", (244, 114, 182, 240)), ("ground_contact", (250, 204, 21, 230))):
                     if _aname in _pm:
                         _wx, _wy = _norm_anchor_to_world(_pm[_aname], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))
                         _ix, _iy = int(round(_wx)), int(round(_wy))
