@@ -277,16 +277,18 @@ def compile_v4_scene(
     animated_ids: set[str] = {str(tr.get("target_id", "")) for tr in tracks if tr.get("target_id")}
 
     assets = v4_doc.get("assets", {})
+    _bed_poses_set = {
+        "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
+        "lying_on_back", "lying_on_side", "lying_with_phone",
+        "lying_with_phone_two_hands", "resting_on_bed",
+    }
     _bed_lying_targets: set[str] = {
         str(c.get("interact_with", ""))
         for c in (scene.get("characters") or [])
         if isinstance(c, dict) and (
             str(c.get("interaction", "")).lower() in ("lie_on_bed", "sleep_on_bed")
-            or str(c.get("pose", "")).lower() in (
-                "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
-                "lying_on_back", "lying_on_side", "lying_with_phone",
-                "lying_with_phone_two_hands", "resting_on_bed",
-            )
+            or str(c.get("pose", "")).lower() in _bed_poses_set
+            or any(isinstance(a, dict) and str(a.get("pose", "")).lower() in _bed_poses_set for a in (c.get("actions") or []))
         )
     }
 
@@ -537,6 +539,7 @@ def render_v4_scene_frame(
 
     char_anchors: dict[str, dict[str, tuple[float, float]]] = {}
     char_world_centers: dict[str, tuple[float, float]] = {}
+    char_debug_focus: dict[str, dict[str, Any]] = {}
     char_patches: list[tuple[Image.Image, tuple[float, float]]] = []
     char_depth_meta: list[dict[str, Any]] = []
 
@@ -606,6 +609,10 @@ def render_v4_scene_frame(
             if _has_attached_phone:
                 pose = "lying_with_phone"
         expr = str(ov.get("expression", ch.get("expression", "neutral")))
+        facing = str(ov.get("facing", ch.get("facing", interaction_res.get("facing", "right"))))
+        seq_focus_target: Any = None
+        seq_l_gest: str | None = None
+        seq_r_gest: str | None = None
         seq = ch.get("actions") or ch.get("pose_sequence")
         if isinstance(seq, list) and seq and "pose" not in ov:
             p_res = evaluate_pose_track({"keyframes": seq}, local_t, global_t)
@@ -613,18 +620,28 @@ def render_v4_scene_frame(
                 prev_pose, pose, pose_blend = p_res
             sorted_seq = sorted(seq, key=lambda k: float(k.get("t", 0.0)))
             for skf in sorted_seq:
-                if float(skf.get("t", 0.0)) <= local_t and skf.get("expression"):
-                    expr = str(skf["expression"])
+                if float(skf.get("t", 0.0)) <= local_t:
+                    if skf.get("expression"):
+                        expr = str(skf["expression"])
+                    if skf.get("facing") and "facing" not in ov:
+                        facing = str(skf["facing"])
+                    if skf.get("focus_target") is not None:
+                        seq_focus_target = skf["focus_target"]
+                    if skf.get("l_hand_gesture"):
+                        seq_l_gest = str(skf["l_hand_gesture"])
+                    if skf.get("r_hand_gesture"):
+                        seq_r_gest = str(skf["r_hand_gesture"])
 
-        facing = str(ov.get("facing", ch.get("facing", "right")))
         scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
+        travel_dx = 0.0
 
         if isinstance(ch.get("motion_path"), dict) and "x" not in ov and "y" not in ov:
             nx, ny, d_norm, dx_norm, _ = evaluate_motion_path_spec(ch["motion_path"], local_t, scene_dur)
             fx = to_px(nx, out_w)
             fy = to_px(ny, out_h)
             dist_px = d_norm * out_w
+            travel_dx = dx_norm
             if (facing == "auto" or (facing == "front" and pose in ("walking", "running"))) and abs(dx_norm) > 1e-4:
                 facing = "right" if dx_norm >= 0 else "left"
         elif isinstance(ch.get("movement_path"), list) and ch["movement_path"] and "x" not in ov and "y" not in ov:
@@ -632,6 +649,7 @@ def render_v4_scene_frame(
             fx = to_px(nx, out_w)
             fy = to_px(ny, out_h)
             dist_px = d_norm * out_w
+            travel_dx = dx_norm
             if (facing == "auto" or (facing == "front" and pose in ("walking", "running"))) and abs(dx_norm) > 1e-4:
                 facing = "right" if dx_norm >= 0 else "left"
         elif "x" in ov or "y" in ov:
@@ -735,8 +753,8 @@ def render_v4_scene_frame(
 
         from v5.pose_library import get_pose_definition
         _pdef = get_pose_definition(pose)
-        l_gest = ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture", _pdef.l_hand if _pdef else None)))))
-        r_gest = ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture", _pdef.r_hand if _pdef else None)))))
+        l_gest = seq_l_gest or ov.get("l_hand_gesture", ch.get("l_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("l_hand_gesture", _pdef.l_hand if _pdef else None)))))
+        r_gest = seq_r_gest or ov.get("r_hand_gesture", ch.get("r_hand_gesture", ov.get("hand_gesture", ch.get("hand_gesture", interaction_res.get("r_hand_gesture", _pdef.r_hand if _pdef else None)))))
 
         # Tự suy luận vật cầm tay mặc định cho các pose cầm nắm nếu JSON không gắn object riêng
         _has_any_attach = any(
@@ -766,7 +784,30 @@ def render_v4_scene_frame(
         if resolved_hold is None and not _has_any_attach:
             resolved_hold = _default_pose_holds.get(pose)
 
-        is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_talk", "writing", "typing", "eating", "using_mouse"))
+        is_sitting_char = bool(ch.get("sit_at") or interaction_res.get("is_sitting") or pose in ("sitting", "sitting_work", "sitting_relaxed", "sofa_relax", "sitting_talk", "sitting_down", "writing", "typing", "eating", "using_mouse"))
+        from v9.focus_target import resolve_character_focus
+        ov_focus = {**ov}
+        if seq_focus_target is not None and "focus_target" not in ov_focus:
+            ov_focus["focus_target"] = seq_focus_target
+        _icfg_ch = ch.get("idle_config") or {}
+        _is_stat_ch = (pose == "static") or (_icfg_ch.get("idle_enabled") is False)
+        focus_res = resolve_character_focus(
+            char_obj=ch,
+            ov=ov_focus,
+            pose=pose,
+            facing=facing,
+            fx=fx,
+            fy=fy,
+            scale=eff_s,
+            scene_props_by_id=scene_props_by_id,
+            local_t=local_t,
+            out_w=out_w,
+            out_h=out_h,
+            ground_y_norm=ground_y_norm,
+            hold=resolved_hold,
+            travel_dx=travel_dx,
+            is_static=_is_stat_ch,
+        )
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -796,8 +837,16 @@ def render_v4_scene_frame(
             limb_visibility=ov.get("limb_visibility") or ch.get("limb_visibility"),
             hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
             debug_skeleton=bool(v4_doc.get("debug_skeleton") or scene.get("debug_skeleton")),
+            gaze_vector=focus_res.gaze_vec,
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
+        char_debug_focus[key_id] = {
+            "target_xy": focus_res.target_world_xy,
+            "label": focus_res.label,
+            "pose": pose,
+            "facing": facing,
+            "joint_angles": dict(char_rgba.info.get("joint_angles") or {}),
+        }
         char_world_centers[key_id] = char_anchors[key_id].get("head", (fx, fy - 120))
         char_patches.append((char_rgba, (fx, fy)))
         # Tính depth_y theo điểm tiếp xúc mặt đất (hoặc chiều sâu prop khi ngồi/tương tác)
@@ -1232,6 +1281,26 @@ def render_v4_scene_frame(
                 if _ak in _ancs:
                     _ax, _ay = int(round(_ancs[_ak][0])), int(round(_ancs[_ak][1]))
                     _dbg.ellipse((_ax - 6, _ay - 6, _ax + 6, _ay + 6), outline=_acol, width=2)
+            _fdbg = char_debug_focus.get(_cid_dbg) or {}
+            _txy = _fdbg.get("target_xy")
+            if _txy is not None and "head" in _ancs:
+                _hx, _hy = int(round(_ancs["head"][0])), int(round(_ancs["head"][1]))
+                _tx, _ty = int(round(_txy[0])), int(round(_txy[1]))
+                _dbg.line([(_hx, _hy), (_tx, _ty)], fill=(251, 146, 60, 225), width=2)
+                _dbg.ellipse((_tx - 7, _ty - 7, _tx + 7, _ty + 7), outline=(251, 146, 60, 255), width=2)
+                _dbg.text((_tx + 10, max(4, _ty - 14)), f"GAZE -> {_fdbg.get('label', 'target')}", fill=(251, 146, 60, 255))
+            _jang = _fdbg.get("joint_angles") or {}
+            if _jang and "head" in _ancs:
+                _jtxt = (
+                    f"{_fdbg.get('pose', '')} [{_fdbg.get('facing', '')}] | "
+                    f"T:{_jang.get('torso', 0)} H:{_jang.get('head', 0)} "
+                    f"LA:{_jang.get('l_arm', 0)}/{_jang.get('l_elbow', 0)} "
+                    f"RA:{_jang.get('r_arm', 0)}/{_jang.get('r_elbow', 0)}"
+                )
+                _jx = max(8, int(round(_ancs["head"][0])) - 140)
+                _jy = max(8, int(round(_ancs["head"][1])) - 86)
+                _dbg.rectangle([(_jx - 4, _jy - 2), (_jx + len(_jtxt) * 6 + 6, _jy + 14)], fill=(15, 23, 42, 210))
+                _dbg.text((_jx, _jy), _jtxt, fill=(167, 243, 208, 255))
         from v6.interaction import _norm_anchor_to_world
         from v6.vector_props import get_vector_prop_metadata
         from v9.world_scale import WorldScaleManager
@@ -1246,7 +1315,7 @@ def render_v4_scene_frame(
                 _dbg.line([(_rx - 8, _fy), (_rx + 8, _fy)], fill=(16, 185, 129, 230), width=2)
                 _dbg.line([(_rx - 8, _top_y), (_rx + 8, _top_y)], fill=(16, 185, 129, 230), width=2)
                 _dbg.text((_rx + 10, _top_y), f"H={int(hero_h_px)}px (1.00H)", fill=(16, 185, 129, 255))
-        for _pid, _pobj in scene_props_by_id.items():
+        for _p_idx, (_pid, _pobj) in enumerate(scene_props_by_id.items()):
             _pk = _pobj.get("prop_kind")
             if _pk:
                 _pm = get_vector_prop_metadata(str(_pk))
@@ -1257,7 +1326,8 @@ def render_v4_scene_frame(
                 _bx0 = int(round(_px_x - _pw * 0.5))
                 _by0 = int(round(_px_y - _ph))
                 _dbg.rectangle([(_bx0, _by0), (int(round(_bx0 + _pw)), int(round(_px_y)))], outline=(56, 189, 248, 170), width=2)
-                _dbg.text((_bx0 + 4, max(4, _by0 - 16)), wsm.format_debug_label(str(_pk), _pw, _ph), fill=(56, 189, 248, 255))
+                _lbl_y = max(4, _by0 - 18 - (_p_idx % 2) * 16)
+                _dbg.text((_bx0 + 4, _lbl_y), wsm.format_debug_label(str(_pk), _pw, _ph), fill=(56, 189, 248, 255))
                 for _aname, _acol in (("surface_anchor", (56, 189, 248, 230)), ("keyboard_anchor", (232, 121, 249, 230)), ("mouse_anchor", (232, 121, 249, 230)), ("seat_anchor", (249, 115, 22, 230)), ("pillow_anchor", (167, 139, 250, 230)), ("ground_contact", (250, 204, 21, 230))):
                     if _aname in _pm:
                         _wx, _wy = _norm_anchor_to_world(_pm[_aname], _px_x, _px_y, _pw, _ph, _pm.get("pivot"))

@@ -159,11 +159,11 @@ def resolve_character_interaction(
             out["ik_targets"] = {"r_hand": kb_pt}
             out["r_hand_gesture"] = "relaxed_hand"
         else:
-            out["ik_targets"] = {"r_hand": kb_pt, "l_hand": (kb_pt[0] - 20.0, kb_pt[1])}
+            out["ik_targets"] = {"r_hand": (kb_pt[0] + 6.0, kb_pt[1]), "l_hand": (kb_pt[0] - 24.0, kb_pt[1])}
             out["r_hand_gesture"] = "typing"
             out["l_hand_gesture"] = "typing"
         if "facing" not in char_obj:
-            out["facing"] = "right" if scr_pt[0] >= kb_pt[0] else "left"
+            out["facing"] = "three_quarter_right" if scr_pt[0] >= kb_pt[0] else "three_quarter_left"
 
     elif interaction in ("pick_up_object", "put_down_object", "open_door"):
         anc_key = "door_handle_anchor" if interaction == "open_door" else ("grip_anchor" if "grip_anchor" in prop_obj else "hand_anchor")

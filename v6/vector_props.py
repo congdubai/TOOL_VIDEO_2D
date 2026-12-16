@@ -58,9 +58,9 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "height": 220,
         "pivot": [0.5, 1.0],
         "surface_anchor": [0.46, 0.28],
-        "keyboard_anchor": [0.40, 0.255],
-        "mouse_anchor": [0.51, 0.26],
-        "screen_focus_anchor": [0.64, 0.16],
+        "keyboard_anchor": [0.33, 0.232],
+        "mouse_anchor": [0.55, 0.255],
+        "screen_focus_anchor": [0.45, 0.13],
         "seat_anchor": [0.16, 0.56],
         "ground_contact": [0.50, 0.96],
         "front_direction": "left",
@@ -76,6 +76,22 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "height": 470,
         "pivot": [0.5, 1.0],
         "ground_contact": [0.50, 0.98],
+    },
+    "vector_tv": {
+        "width": 240,
+        "height": 290,
+        "pivot": [0.5, 1.0],
+        "screen_focus_anchor": [0.38, 0.34],
+        "ground_contact": [0.50, 0.96],
+        "front_direction": "left",
+    },
+    "vector_cup": {
+        "width": 44,
+        "height": 48,
+        "pivot": [0.5, 1.0],
+        "grip_anchor": [0.50, 0.48],
+        "handle_anchor": [0.84, 0.52],
+        "ground_contact": [0.50, 0.94],
     },
 }
 
@@ -110,6 +126,7 @@ def render_vector_prop(
     part: str = "full",
     flip_x: bool = False,
     blanket_coverage: str = "cover_waist",
+    show_cup: bool = True,
 ) -> Image.Image:
     """Render prop vector RGBA sắc nét; hỗ trợ part='full'|'rear'|'front' để che khuất tự nhiên."""
     w = max(32, int(width_px))
@@ -174,13 +191,18 @@ def render_vector_prop(
                     bx, bw = 148, 271
                 else:
                     bx, bw = 185, 234
-                # Lớp chăn phồng phủ lên thân dưới/chân trên mặt đệm (y=104..188) kèm nếp gấp chăn
-                _rounded_rect(ctx, bx, 104, bw, 84, 16)
+                # Lớp chăn phồng có đường lượn theo dáng cơ thể nằm trên đệm (y=96..188)
+                ctx.move_to(bx + 12, 102)
+                ctx.curve_to(bx + bw * 0.25, 95, bx + bw * 0.65, 97, bx + bw - 14, 106)
+                ctx.curve_to(bx + bw, 110, bx + bw, 178, bx + bw - 12, 186)
+                ctx.line_to(bx + 14, 188)
+                ctx.curve_to(bx, 188, bx, 108, bx + 12, 102)
+                ctx.close_path()
                 _fill_and_outline(ctx, blanket, 3.8)
-                _rounded_rect(ctx, bx + 10, 110, max(24, bw - 22), 11, 5)
+                _rounded_rect(ctx, bx + 12, 108, max(24, bw - 28), 11, 5)
                 ctx.set_source_rgba(1.0, 0.88, 0.80, 0.45)
                 ctx.fill()
-                _rounded_rect(ctx, bx, 104, 28, 84, 10)
+                _rounded_rect(ctx, bx, 100, 28, 88, 10)
                 _fill_and_outline(ctx, blanket_dark, 3.4)
 
     elif prop_kind == "vector_chair":
@@ -243,15 +265,16 @@ def render_vector_prop(
             _rounded_rect(ctx, 22, 74, 206, 10, 4)
             _fill_and_outline(ctx, wood_mid, 3.4)
 
-            # Đĩa lót & cốc cà phê trên mặt bàn
-            _rounded_rect(ctx, 142, 52, 38, 6, 3)
-            _fill_and_outline(ctx, (0.90, 0.92, 0.95), 2.8)
-            _rounded_rect(ctx, 148, 30, 26, 24, 5)
-            _fill_and_outline(ctx, (0.98, 0.98, 0.99), 3.2)
-            ctx.arc(176, 42, 6, -1.57, 1.57)
-            ctx.set_source_rgb(0.10, 0.11, 0.14)
-            ctx.set_line_width(3.0)
-            ctx.stroke()
+            # Đĩa lót & cốc cà phê trên mặt bàn (có thể ẩn khi nhân vật cầm cốc riêng)
+            if show_cup:
+                _rounded_rect(ctx, 142, 52, 38, 6, 3)
+                _fill_and_outline(ctx, (0.90, 0.92, 0.95), 2.8)
+                _rounded_rect(ctx, 148, 30, 26, 24, 5)
+                _fill_and_outline(ctx, (0.98, 0.98, 0.99), 3.2)
+                ctx.arc(176, 42, 6, -1.57, 1.57)
+                ctx.set_source_rgb(0.10, 0.11, 0.14)
+                ctx.set_line_width(3.0)
+                ctx.stroke()
 
     elif prop_kind == "vector_sofa":
         sofa_base = (0.76, 0.37, 0.30)
@@ -344,30 +367,44 @@ def render_vector_prop(
             _rounded_rect(ctx, 22, 64, 316, 4, 2)
             ctx.set_source_rgba(1.0, 0.96, 0.88, 0.48)
             ctx.fill()
-            # Tấm lót chuột & bàn phím
-            _rounded_rect(ctx, 106, 56, 94, 7, 3)
+            # Tấm lót chuột + Laptop lớn (~92px = 0.26H) đặt ngay trước mặt người ngồi, màn hình nghiêng hướng sang trái về phía HERO
+            _rounded_rect(ctx, 64, 55, 148, 8, 3)
             _fill_and_outline(ctx, (0.20, 0.24, 0.30), 2.4)
-            _rounded_rect(ctx, 114, 52, 54, 7, 2)
-            _fill_and_outline(ctx, (0.86, 0.89, 0.94), 2.6)
-            _rounded_rect(ctx, 176, 52, 18, 7, 3)
-            _fill_and_outline(ctx, (0.76, 0.80, 0.86), 2.4)
-            # Màn hình nghiêng hướng sang trái (về phía người ngồi) + chân đế
-            _rounded_rect(ctx, 224, 54, 42, 8, 3)
-            _fill_and_outline(ctx, (0.42, 0.47, 0.55), 2.8)
-            _rounded_rect(ctx, 240, 38, 10, 20, 3)
-            _fill_and_outline(ctx, (0.48, 0.54, 0.62), 2.8)
-            ctx.move_to(216, 10)
-            ctx.line_to(272, 14)
-            ctx.line_to(262, 50)
-            ctx.line_to(206, 46)
+            # Thân laptop & vùng phím rộng cho hai tay đặt gọn lên trên
+            _rounded_rect(ctx, 70, 52, 92, 10, 3)
+            _fill_and_outline(ctx, (0.78, 0.82, 0.88), 2.8)
+            _rounded_rect(ctx, 78, 49, 68, 6, 2)
+            _fill_and_outline(ctx, (0.22, 0.26, 0.34), 2.2)
+            for kx in range(83, 143, 9):
+                ctx.rectangle(kx, 50, 6, 3.2)
+            ctx.set_source_rgb(0.92, 0.94, 0.98)
+            ctx.fill()
+            # Chuột máy tính bên phải laptop
+            _rounded_rect(ctx, 178, 51, 22, 8, 4)
+            _fill_and_outline(ctx, (0.86, 0.89, 0.94), 2.5)
+            # Màn hình laptop gập mở hướng về phía người dùng (bên trái)
+            ctx.move_to(148, 54)
+            ctx.line_to(172, 4)
+            ctx.line_to(184, 8)
+            ctx.line_to(160, 56)
             ctx.close_path()
-            _fill_and_outline(ctx, (0.18, 0.22, 0.28), 3.4)
-            ctx.move_to(217, 15)
-            ctx.line_to(265, 18)
-            ctx.line_to(257, 45)
-            ctx.line_to(209, 42)
+            _fill_and_outline(ctx, (0.22, 0.26, 0.33), 3.4)
+            # Bề mặt màn hình nghiêng 3/4 hướng trái lộ rõ giao diện
+            ctx.move_to(146, 52)
+            ctx.line_to(168, 7)
+            ctx.line_to(156, 4)
+            ctx.line_to(136, 49)
             ctx.close_path()
-            _fill_and_outline(ctx, (0.58, 0.82, 0.96), 2.2)
+            _fill_and_outline(ctx, (0.58, 0.84, 0.98), 2.6)
+            ctx.set_source_rgba(1.0, 1.0, 1.0, 0.72)
+            ctx.set_line_width(2.2)
+            ctx.move_to(156, 17)
+            ctx.line_to(164, 19)
+            ctx.move_to(151, 26)
+            ctx.line_to(160, 28)
+            ctx.move_to(147, 35)
+            ctx.line_to(156, 37)
+            ctx.stroke()
             # Chồng sách gọn bên phải bàn
             _rounded_rect(ctx, 280, 48, 52, 14, 4)
             _fill_and_outline(ctx, (0.36, 0.58, 0.76), 2.8)
@@ -409,6 +446,67 @@ def render_vector_prop(
         _fill_and_outline(ctx, wood_light, 3.0)
         ctx.arc(154, 238, 10, 0, 6.2832)
         _fill_and_outline(ctx, (0.92, 0.75, 0.34), 3.0)
+
+    elif prop_kind == "vector_tv":
+        # Kệ TV phòng khách + TV màn hình nghiêng 3/4 hướng sang trái về phía sofa
+        ctx.save()
+        ctx.translate(120, 278)
+        ctx.scale(105, 10)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.28)
+        ctx.fill()
+        # Kệ gỗ TV
+        _rounded_rect(ctx, 26, 236, 14, 38, 4)
+        _fill_and_outline(ctx, wood_dark, 3.6)
+        _rounded_rect(ctx, 198, 236, 14, 38, 4)
+        _fill_and_outline(ctx, wood_dark, 3.6)
+        _rounded_rect(ctx, 14, 174, 212, 68, 10)
+        _fill_and_outline(ctx, wood_mid, 3.8)
+        _rounded_rect(ctx, 22, 186, 92, 44, 6)
+        _fill_and_outline(ctx, wood_light, 2.8)
+        _rounded_rect(ctx, 124, 186, 92, 44, 6)
+        _fill_and_outline(ctx, wood_light, 2.8)
+        # Chân đế TV + khung màn hình quay nhẹ sang trái
+        _rounded_rect(ctx, 88, 162, 64, 12, 4)
+        _fill_and_outline(ctx, (0.28, 0.32, 0.38), 3.0)
+        _rounded_rect(ctx, 110, 138, 20, 26, 3)
+        _fill_and_outline(ctx, (0.34, 0.38, 0.45), 3.0)
+        ctx.move_to(26, 32)
+        ctx.line_to(182, 18)
+        ctx.line_to(186, 144)
+        ctx.line_to(30, 152)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.14, 0.17, 0.22), 4.0)
+        ctx.move_to(36, 40)
+        ctx.line_to(172, 28)
+        ctx.line_to(175, 134)
+        ctx.line_to(39, 142)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.22, 0.56, 0.78), 2.4)
+        # Nội dung phát sóng sống động trên màn hình TV
+        _rounded_rect(ctx, 56, 62, 86, 44, 8)
+        _fill_and_outline(ctx, (0.98, 0.80, 0.34), 2.2)
+        ctx.arc(82, 84, 11, 0, 6.2832)
+        _fill_and_outline(ctx, (0.92, 0.38, 0.30), 2.0)
+
+    elif prop_kind == "vector_cup":
+        # Cốc sứ cartoon sạch sẽ có quai cầm và cà phê/nước bên trong
+        ctx.save()
+        ctx.translate(22, 44)
+        ctx.scale(15, 4)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.24)
+        ctx.fill()
+        ctx.arc(34, 24, 7.5, -1.45, 1.45)
+        ctx.set_source_rgb(0.10, 0.11, 0.14)
+        ctx.set_line_width(3.6)
+        ctx.stroke()
+        _rounded_rect(ctx, 8, 8, 25, 34, 6)
+        _fill_and_outline(ctx, (0.98, 0.97, 0.95), 3.2)
+        _rounded_rect(ctx, 11, 11, 19, 6, 3)
+        _fill_and_outline(ctx, (0.50, 0.31, 0.19), 2.0)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)

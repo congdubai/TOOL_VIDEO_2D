@@ -49,11 +49,62 @@ CORE_20_POSE_LIBRARY: dict[str, PoseDefinition] = {
         angles={"torso": -2.0, "head": 3.0, "l_arm": -18.0, "l_elbow": 16.0, "r_arm": 132.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
         l_hand="relaxed_hand", r_hand="waving", contact_anchor="ground", gaze="front",
     ),
+    # 1b. Các góc nhìn & tư thế bổ sung V9.5
+    "facing_front": PoseDefinition(
+        name="facing_front", category="standing",
+        angles={"torso": 0.0, "head": 0.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="front",
+    ),
+    "three_quarter_left": PoseDefinition(
+        name="three_quarter_left", category="standing",
+        angles={"torso": -2.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 22.0, "r_arm": 20.0, "r_elbow": 26.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 7.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
+    ),
+    "three_quarter_right": PoseDefinition(
+        name="three_quarter_right", category="standing",
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -20.0, "l_elbow": 26.0, "r_arm": 18.0, "r_elbow": 22.0, "l_leg": -7.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
+    ),
+    "side_left": PoseDefinition(
+        name="side_left", category="standing",
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
+    ),
+    "side_right": PoseDefinition(
+        name="side_right", category="standing",
+        angles={"torso": 2.0, "head": -2.0, "l_arm": -10.0, "l_elbow": 16.0, "r_arm": 12.0, "r_elbow": 18.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="target",
+    ),
+    "facing_back": PoseDefinition(
+        name="facing_back", category="standing",
+        angles={"torso": 0.0, "head": 0.0, "l_arm": -22.0, "l_elbow": 16.0, "r_arm": 22.0, "r_elbow": -16.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="ground", gaze="back",
+    ),
+    "leaning_forward": PoseDefinition(
+        name="leaning_forward", category="acting",
+        angles={"torso": 32.0, "head": -12.0, "l_arm": -14.0, "l_elbow": 22.0, "r_arm": 18.0, "r_elbow": 28.0, "l_leg": -12.0, "l_knee": -14.0, "r_leg": 8.0, "r_knee": -10.0},
+        l_hand="relaxed_hand", r_hand="open_hand", contact_anchor="ground", gaze="target", cog_offset=(6.0, 0.0),
+    ),
+    "reaching": PoseDefinition(
+        name="reaching", category="acting",
+        angles={"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
+        l_hand="relaxed_hand", r_hand="open_hand", contact_anchor="ground", gaze="target", cog_offset=(4.0, 0.0),
+    ),
     # 2. Ngồi
     "sitting": PoseDefinition(
         name="sitting", category="sitting",
-        angles={"torso": -4.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 38.0, "r_arm": 52.0, "r_elbow": 84.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
-        l_hand="relaxed_hand", r_hand="open_hand", contact_anchor="seat_anchor", gaze="front",
+        angles={"torso": -4.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 38.0, "r_arm": 28.0, "r_elbow": 54.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
+        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="seat_anchor", gaze="front",
+    ),
+    "sitting_work": PoseDefinition(
+        name="sitting_work", category="sitting",
+        angles={"torso": 7.0, "head": 9.0, "l_arm": 44.0, "l_elbow": 56.0, "r_arm": 52.0, "r_elbow": 60.0, "l_leg": 80.0, "l_knee": -80.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
+        l_hand="resting_on_table", r_hand="resting_on_table", contact_anchor="seat_anchor", limb_order="far_arm_behind", gaze="screen", cog_offset=(4.0, 0.0),
+    ),
+    "sitting_relaxed": PoseDefinition(
+        name="sitting_relaxed", category="sitting",
+        angles={"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
+        l_hand="relaxed_hand", r_hand="resting_on_table", contact_anchor="seat_anchor", limb_order="far_arm_behind", gaze="target", cog_offset=(-4.0, 0.0),
     ),
     "sitting_talk": PoseDefinition(
         name="sitting_talk", category="sitting",
@@ -68,18 +119,18 @@ CORE_20_POSE_LIBRARY: dict[str, PoseDefinition] = {
     "using_mouse": PoseDefinition(
         name="using_mouse", category="sitting",
         angles={"torso": 7.0, "head": 10.0, "l_arm": 24.0, "l_elbow": 46.0, "r_arm": 48.0, "r_elbow": 66.0, "l_leg": 78.0, "l_knee": -78.0, "r_leg": 74.0, "r_knee": -74.0, "sit": True},
-        l_hand="relaxed_hand", r_hand="touching", contact_anchor="mouse_anchor", limb_order="far_arm_behind", gaze="screen", cog_offset=(4.0, 0.0),
+        l_hand="resting_on_table", r_hand="using_mouse", contact_anchor="mouse_anchor", limb_order="far_arm_behind", gaze="screen", cog_offset=(4.0, 0.0),
     ),
     # 3. Nằm & Giường / Sofa
     "sleeping_on_back": PoseDefinition(
         name="sleeping_on_back", category="lying",
-        angles={"torso": -84.0, "head": 7.0, "l_arm": 148.0, "l_elbow": 24.0, "r_arm": 172.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -2.0, "r_leg": 86.0, "r_knee": -4.0},
+        angles={"torso": -84.0, "head": 9.0, "l_arm": 162.0, "l_elbow": 18.0, "r_arm": 140.0, "r_elbow": 32.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 86.0, "r_knee": -6.0},
         l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="mattress_surface", limb_order="under_blanket", gaze="closed", bed_lying=True,
     ),
     "sleeping_on_side": PoseDefinition(
         name="sleeping_on_side", category="lying",
-        angles={"torso": -84.0, "head": 10.0, "l_arm": 132.0, "l_elbow": 42.0, "r_arm": 138.0, "r_elbow": 38.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
-        l_hand="relaxed_hand", r_hand="relaxed_hand", contact_anchor="mattress_surface", limb_order="under_blanket", gaze="closed", bed_lying=True,
+        angles={"torso": -82.0, "head": 12.0, "l_arm": 134.0, "l_elbow": 46.0, "r_arm": 128.0, "r_elbow": 48.0, "l_leg": 72.0, "l_knee": -32.0, "r_leg": 66.0, "r_knee": -36.0},
+        l_hand="resting_hand", r_hand="resting_hand", contact_anchor="mattress_surface", limb_order="under_blanket", gaze="closed", bed_lying=True,
     ),
     "lying_on_stomach": PoseDefinition(
         name="lying_on_stomach", category="lying",

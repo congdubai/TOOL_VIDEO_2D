@@ -128,6 +128,7 @@ def draw_main_character(
     r_hand_gesture: str | None = None,
     limb_visibility: dict[str, Any] | None = None,
     hand_lod: str = "auto",
+    gaze_vector: tuple[float, float] | None = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ Main Character vector rig đầy đủ khớp nối FK, trả về (PIL.Image RGBA, local_anchors)."""
     del speaking
@@ -171,9 +172,40 @@ def draw_main_character(
     is_locomotion = pose in _walk_set
     c_style = normalize_clothing_style(clothing_style or colors.get("clothing_style", "tshirt"))
     b_spec = get_body_shape("standard", c_style)
-    render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
+
+    eff_facing = str(facing or "front").strip().lower()
+    if pose == "facing_back":
+        eff_facing = "back"
+    elif pose == "facing_front":
+        eff_facing = "front"
+    elif pose == "three_quarter_left":
+        eff_facing = "three_quarter_left"
+    elif pose == "three_quarter_right":
+        eff_facing = "three_quarter_right"
+    elif pose == "side_left":
+        eff_facing = "left"
+    elif pose == "side_right":
+        eff_facing = "right"
+
+    is_left_flip = eff_facing in ("left", "three_quarter_left", "side_left")
+    if eff_facing in ("three_quarter", "three_quarter_left", "three_quarter_right"):
+        render_facing = "three_quarter"
+    elif eff_facing in ("left", "right", "side_left", "side_right"):
+        render_facing = "right"
+    elif is_locomotion and eff_facing == "front":
+        render_facing = "three_quarter"
+    else:
+        render_facing = eff_facing
+
     is_profile_view = render_facing in ("right", "three_quarter")
-    profile_shoulder_dx = (10.0 * s) if (is_locomotion and is_profile_view) else (b_spec.shoulder_dx * s)
+    if is_locomotion and is_profile_view:
+        profile_shoulder_dx = 10.0 * s
+    elif render_facing == "right":
+        profile_shoulder_dx = b_spec.shoulder_dx * 0.58 * s
+    elif render_facing == "three_quarter":
+        profile_shoulder_dx = b_spec.shoulder_dx * 0.80 * s
+    else:
+        profile_shoulder_dx = b_spec.shoulder_dx * s
     dims = SkeletonDimensions(
         torso_len=94.0 * s,
         shoulder_dx=profile_shoulder_dx,
@@ -206,8 +238,6 @@ def draw_main_character(
         ik_targets=ik_targets,
         hold=hold,
     )
-
-    render_facing = "three_quarter" if (is_locomotion and facing == "front") else ("right" if facing == "left" else facing)
 
     # 1. Bóng đổ dưới chân (bỏ qua khi đang nằm trên giường để tránh bóng loang trên gối/đệm)
     from v5.skeleton import _BED_LYING_POSES
@@ -305,7 +335,8 @@ def draw_main_character(
     def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
         scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose in ("lying_with_phone", "lying_with_phone_two_hands") and not is_static) else 0.0
-        typing_tap = (math.sin(t * 7.2 + (0.0 if side_sign < 0 else math.pi * 0.92)) * 10.0) if (pose == "typing" and not is_static) else 0.0
+        typing_tap = (math.sin(t * (6.8 if side_sign < 0 else 7.9) + (0.0 if side_sign < 0 else 1.85)) * 11.0) if (pose == "typing" and not is_static) else 0.0
+        mouse_rock = (math.sin(t * 2.4) * 4.0) if (side_sign > 0 and pose == "using_mouse" and not is_static) else 0.0
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
         draw_vector_hand_v2(
             ctx,
@@ -315,14 +346,19 @@ def draw_main_character(
             gesture or "relaxed_hand",
             side_sign=side_sign,
             view=hand_view,
-            wrist_rotation_deg=wrist_deg + scroll_micro + typing_tap,
+            wrist_rotation_deg=wrist_deg + scroll_micro + typing_tap + mouse_rock,
             hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,
         )
 
-    # 3. Nếu đang đi/chạy/ngồi nghiêng phải, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
-    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in ("typing", "using_mouse", "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach", "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up"))
+    # 3. Nếu đang đi/chạy/ngồi nghiêng hoặc 3/4, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
+    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in (
+        "typing", "using_mouse", "sitting_work", "sitting_relaxed", "sofa_relax",
+        "reaching", "reaching_forward", "leaning_forward", "bending_down",
+        "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach",
+        "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up",
+    ))
     if draw_far_arm_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
@@ -399,8 +435,15 @@ def draw_main_character(
     # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
     if render_facing != "back":
         ep = expressions.get(expression, expressions.get("neutral", {}))
-        view_shift = (22.0 if is_locomotion else 15.0) if render_facing == "right" else (14.0 if render_facing == "three_quarter" else 0.0)
-        eye_spread = 30.0 if view_shift >= 18.0 else 35.0
+        if render_facing == "right":
+            view_shift = 28.0
+            eye_spread = 24.0
+        elif render_facing == "three_quarter":
+            view_shift = 20.0
+            eye_spread = 28.0
+        else:
+            view_shift = 0.0
+            eye_spread = 35.0
 
         is_sleeping_pose = pose in ("sleeping", "sleeping_on_back", "sleeping_on_side")
         is_blinking = is_sleeping_pose
@@ -412,6 +455,12 @@ def draw_main_character(
         eye_ry = 1.5 if is_blinking else float(ep.get("eye_ry", 13.0))
         eye_dx = float(ep.get("eye_dx", 0.0)) + (5.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
         eye_dy = float(ep.get("eye_dy", 0.0)) + (-2.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
+        if gaze_vector is not None:
+            gx_raw = float(gaze_vector[0])
+            gy_raw = float(gaze_vector[1])
+            gx_local = -gx_raw if is_left_flip else gx_raw
+            eye_dx += max(-9.0, min(11.0, gx_local * 9.5))
+            eye_dy += max(-6.5, min(8.5, gy_raw * 7.5))
         brow_y = float(ep.get("brow_y", 0.0))
         brow_tilt = float(ep.get("brow_tilt", 0.0))
         cheek_alpha = float(ep.get("cheek_alpha", 0.9))
@@ -422,18 +471,19 @@ def draw_main_character(
         ctx.scale(hs, hs)
 
         for side in (-1.0, 1.0):
+            ca = cheek_alpha * (0.20 if (view_shift >= 24.0 and side < 0) else 1.0)
             ctx.save()
-            ctx.translate(view_shift + side * 55.0, 25.0)
+            ctx.translate(view_shift * 0.8 + side * (46.0 if view_shift >= 20.0 else 55.0), 25.0)
             ctx.scale(10.0, 6.0)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
-            ctx.set_source_rgba(*cheek_rgb, cheek_alpha)
+            ctx.set_source_rgba(*cheek_rgb, ca)
             ctx.fill()
 
         for side in (-1.0, 1.0):
             ex = view_shift + side * eye_spread + eye_dx
             ey = 5.0 + eye_dy
-            rx_side = eye_rx * (0.82 if (view_shift >= 18.0 and side > 0) else 1.0)
+            rx_side = eye_rx * (0.76 if (view_shift >= 24.0 and side > 0) else (0.86 if (view_shift >= 18.0 and side > 0) else 1.0))
             ctx.save()
             ctx.translate(ex, ey)
             ctx.scale(rx_side, eye_ry)
@@ -445,8 +495,8 @@ def draw_main_character(
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(5.2)
         for side in (-1.0, 1.0):
-            bx = view_shift + side * (eye_spread + 1.0)
-            by = -18.0 + brow_y
+            bx = view_shift + side * (eye_spread + 1.0) + eye_dx * 0.45
+            by = -18.0 + brow_y + eye_dy * 0.35
             tilt_rad = math.radians(brow_tilt * side)
             dx = 12.0 * math.cos(tilt_rad)
             dy = 12.0 * math.sin(tilt_rad)
@@ -545,8 +595,9 @@ def draw_main_character(
         "foot": (cx, ground_y),
     }
 
-    if facing == "left":
+    if is_left_flip:
         img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         anchors = {k: (w - v[0], v[1]) for k, v in anchors.items()}
 
+    img.info["joint_angles"] = {k: round(float(v), 1) for k, v in skel.angles.items() if isinstance(v, (int, float))}
     return img, anchors

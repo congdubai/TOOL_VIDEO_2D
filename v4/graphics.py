@@ -212,13 +212,14 @@ def draw_v4_object(
         part = str(obj.get("part") or "full")
         flip_x = bool(obj.get("flip_x", False))
         b_cov = str(obj.get("blanket_coverage") or "cover_waist")
+        show_cup = bool(obj.get("show_cup", True))
         meta = get_vector_prop_metadata(pkind)
         tw = max(16, int(round(to_px(float(obj.get("width", meta["width"])), out_w) * sx)))
         th = max(16, int(round(to_px(float(obj.get("height", meta["height"])), out_h) * sy)))
-        ckey = f"vprop:{pkind}:{tw}x{th}:{part}:{int(flip_x)}:{b_cov}"
+        ckey = f"vprop:{pkind}:{tw}x{th}:{part}:{int(flip_x)}:{b_cov}:{int(show_cup)}"
         patch = _IMAGE_LAYER_CACHE.get(ckey)
         if patch is None:
-            patch = render_vector_prop(pkind, tw, th, part=part, flip_x=flip_x, blanket_coverage=b_cov)
+            patch = render_vector_prop(pkind, tw, th, part=part, flip_x=flip_x, blanket_coverage=b_cov, show_cup=show_cup)
             _IMAGE_LAYER_CACHE[ckey] = patch
         patch = patch.copy()
         if abs(rot) > 0.1:
@@ -288,13 +289,14 @@ def draw_v4_object(
         part = str(obj.get("part") or "full")
         flip_x = bool(obj.get("flip_x", False))
         b_cov = str(obj.get("blanket_coverage") or "cover_waist")
+        show_cup = bool(obj.get("show_cup", True))
         meta = get_vector_prop_metadata(pkind)
         tw = max(16, int(round(to_px(float(obj.get("width", meta["width"])), out_w) * sx)))
         th = max(16, int(round(to_px(float(obj.get("height", meta["height"])), out_h) * sy)))
-        ckey = f"vprop:{pkind}:{tw}x{th}:{part}:{int(flip_x)}:{b_cov}"
+        ckey = f"vprop:{pkind}:{tw}x{th}:{part}:{int(flip_x)}:{b_cov}:{int(show_cup)}"
         patch = _IMAGE_LAYER_CACHE.get(ckey)
         if patch is None:
-            patch = render_vector_prop(pkind, tw, th, part=part, flip_x=flip_x, blanket_coverage=b_cov)
+            patch = render_vector_prop(pkind, tw, th, part=part, flip_x=flip_x, blanket_coverage=b_cov, show_cup=show_cup)
             _IMAGE_LAYER_CACHE[ckey] = patch
         patch = patch.copy()
         if abs(rot) > 0.1:

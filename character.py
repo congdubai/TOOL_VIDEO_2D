@@ -759,6 +759,7 @@ def draw_character(
     r_hand_gesture: str | None = None,
     limb_visibility: dict[str, Any] | None = None,
     hand_lod: str = "auto",
+    gaze_vector: tuple[float, float] | None = None,
 ) -> Image.Image:
     """Vẽ nhân vật V3/V5: HERO ('main_character'), Dynamic Code-Defined ('design'), và NPC ('npc_*')."""
     del mode, allow_draft_placeholder
@@ -766,7 +767,9 @@ def draw_character(
 
     _DYNAMIC_TIME_POSES = {
         "walking", "running", "jumping", "standing_up", "waving", "hand_waving",
-        "talking", "standing_talk", "sitting_talk", "typing", "writing", "looking_around",
+        "talking", "standing_talk", "sitting_talk", "typing", "using_mouse", "writing",
+        "looking_around", "sitting_relaxed", "sofa_relax", "sleeping", "sleeping_on_back",
+        "sleeping_on_side", "drinking",
     }
     icfg = idle_config or {}
     is_static = (pose == "static") or (icfg.get("idle_enabled") is False)
@@ -793,6 +796,7 @@ def draw_character(
                 stable_hash(npc_config), stable_hash(design),
                 l_hand_gesture, r_hand_gesture,
                 stable_hash(limb_visibility), hand_lod,
+                tuple(round(float(v), 2) for v in gaze_vector) if gaze_vector else None,
             )
             cached = CHARACTER_FRAME_CACHE.get(cache_key)
             if cached is not None:
@@ -867,6 +871,7 @@ def draw_character(
             r_hand_gesture=r_hand_gesture,
             limb_visibility=limb_visibility,
             hand_lod=hand_lod,
+            gaze_vector=gaze_vector,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

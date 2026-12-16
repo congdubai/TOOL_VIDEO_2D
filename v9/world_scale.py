@@ -38,6 +38,10 @@ WORLD_SCALE_RATIOS: dict[str, dict[str, ScaleBand]] = {
         "width": ScaleBand(0.52, 0.66, 0.58),
         "height": ScaleBand(1.20, 1.40, 1.31),
     },
+    "vector_tv": {
+        "width": ScaleBand(0.58, 0.78, 0.67),
+        "height": ScaleBand(0.72, 0.90, 0.81),
+    },
     "vector_table": {
         "width": ScaleBand(0.60, 0.85, 0.70),
         "height": ScaleBand(0.50, 0.60, 0.55),

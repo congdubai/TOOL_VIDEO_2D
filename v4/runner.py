@@ -53,6 +53,8 @@ def _infer_excluded_bg_props(sc: dict[str, Any], template: str) -> list[str]:
         excluded.update({"chair", "office_chair"})
         if template == "classroom":
             excluded.update({"school_desk", "book"})
+    if "tv" in tokens:
+        excluded.update({"tv_stand"})
     return sorted(excluded)
 
 
@@ -61,7 +63,10 @@ def _build_v4_backgrounds(v4_doc: dict[str, Any], out_w: int, out_h: int, regen:
     for idx, sc in enumerate(v4_doc.get("scenes", [])):
         bg = sc.get("background")
         if isinstance(bg, dict) and bg.get("template"):
-            ex_props = _infer_excluded_bg_props(sc, str(bg["template"]))
+            ex_props = set(_infer_excluded_bg_props(sc, str(bg["template"])))
+            if isinstance(bg.get("exclude_props"), list):
+                ex_props.update(str(p) for p in bg["exclude_props"])
+            ex_list = sorted(ex_props)
             results[idx] = scene_builder.build_scene(
                 template=bg["template"],
                 width=out_w,
@@ -71,7 +76,7 @@ def _build_v4_backgrounds(v4_doc: dict[str, Any], out_w: int, out_h: int, regen:
                 weather=bg.get("weather", "clear"),
                 mood=bg.get("mood", "warm"),
                 props=bg.get("props"),
-                exclude_props=ex_props or None,
+                exclude_props=ex_list or None,
                 seed=int(bg.get("seed", 0)),
                 regen=regen,
             )
