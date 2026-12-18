@@ -1,0 +1,247 @@
+{
+  "schema_version": "9.13",
+  "title": "v9_13_quality_test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "s01_sofa_relaxed_sitting",
+      "start": 0.0,
+      "end": 5.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day",
+        "props": ["window_city", "wall_chart", "rug", "potted_plant"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.48,
+        "y": 0.72,
+        "zoom": 1.38
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 15
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sitting_relaxed",
+          "facing": "three_quarter_right",
+          "interact_with": "sofa_1",
+          "interaction": "sit_on_sofa"
+        }
+      ]
+    },
+    {
+      "id": "s02_sofa_armrest_recline",
+      "start": 5.0,
+      "end": 10.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day",
+        "props": ["window_city", "wall_chart", "rug", "potted_plant"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.46,
+        "y": 0.72,
+        "zoom": 1.42
+      },
+      "objects": [
+        {
+          "id": "sofa_2",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 15
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sofa_recline",
+          "facing": "three_quarter_right",
+          "interact_with": "sofa_2",
+          "interaction": "sit_on_sofa",
+          "x": 0.435
+        }
+      ]
+    },
+    {
+      "id": "s03_bed_sleeping_no_blanket",
+      "start": 10.0,
+      "end": 15.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night",
+        "props": ["window_city", "wall_chart", "rug"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.74,
+        "zoom": 1.38
+      },
+      "objects": [
+        {
+          "id": "bed_no_blanket",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20,
+          "blanket_coverage": "no_blanket"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "facing": "right",
+          "interact_with": "bed_no_blanket",
+          "interaction": "lie_on_bed",
+          "expression": "sleepy"
+        }
+      ]
+    },
+    {
+      "id": "s04_bed_sleeping_with_blanket",
+      "start": 15.0,
+      "end": 20.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night",
+        "props": ["window_city", "wall_chart", "rug"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.74,
+        "zoom": 1.38
+      },
+      "objects": [
+        {
+          "id": "bed_blanket",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "facing": "right",
+          "interact_with": "bed_blanket",
+          "interaction": "lie_on_bed",
+          "expression": "sleepy"
+        }
+      ]
+    },
+    {
+      "id": "s05_bed_lying_with_phone",
+      "start": 20.0,
+      "end": 25.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night",
+        "props": ["window_city", "wall_chart", "rug"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.49,
+        "y": 0.73,
+        "zoom": 1.45
+      },
+      "objects": [
+        {
+          "id": "bed_phone",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20,
+          "blanket_coverage": "cover_waist"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "facing": "right",
+          "interact_with": "bed_phone",
+          "interaction": "lie_on_bed",
+          "hold": {
+            "right": "phone",
+            "hand": "right"
+          },
+          "r_hand_gesture": "phone_grip"
+        }
+      ]
+    },
+    {
+      "id": "s06_sitting_and_lying_transitions",
+      "start": 25.0,
+      "end": 30.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day",
+        "props": ["window_city", "wall_chart", "rug"]
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.74,
+        "zoom": 1.34
+      },
+      "objects": [
+        {
+          "id": "bed_trans",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20,
+          "blanket_coverage": "cover_legs"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "facing": "right",
+          "interact_with": "bed_trans",
+          "interaction": "lie_on_bed",
+          "actions": [
+            {"t": 0.0, "pose": "sleeping_on_back"},
+            {"t": 1.6, "pose": "waking_up"},
+            {"t": 3.2, "pose": "lying_with_phone"}
+          ],
+          "hold": {
+            "right": "phone",
+            "hand": "right"
+          }
+        }
+      ]
+    }
+  ]
+}
+

@@ -40,7 +40,7 @@ class TestV96ActingPrecision(unittest.TestCase):
         cup_meta = get_vector_prop_metadata("vector_cup")
         self.assertIn("rim_anchor", cup_meta)
         self.assertIn("handle_anchor", cup_meta)
-        self.assertEqual(get_vector_prop_metadata("vector_bed")["width"], 500)
+        self.assertEqual(get_vector_prop_metadata("vector_bed")["width"], 680)
 
         demo = json.loads((Path(__file__).resolve().parent.parent / "demos" / "v9_6_natural_acting_test.json").read_text(encoding="utf-8"))
         rep = validate_v4_document(demo)

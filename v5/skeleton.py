@@ -34,10 +34,14 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "reaching": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "reaching_forward": {"torso": 12.0, "head": 4.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 74.0, "r_elbow": 14.0, "l_leg": -8.0, "l_knee": -4.0, "r_leg": 10.0, "r_knee": -6.0},
     "hands_on_hips": {"torso": 0.0, "head": 0.0, "l_arm": -44.0, "l_elbow": 82.0, "r_arm": 44.0, "r_elbow": -82.0, "l_leg": -8.0, "l_knee": 0.0, "r_leg": 8.0, "r_knee": 0.0},
-    "sitting": {"torso": -3.0, "head": 2.0, "l_arm": 18.0, "l_elbow": 52.0, "r_arm": 24.0, "r_elbow": 54.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
-    "sitting_work": {"torso": 6.0, "head": 8.0, "l_arm": 32.0, "l_elbow": 68.0, "r_arm": 38.0, "r_elbow": 72.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
-    "sitting_relaxed": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
-    "sofa_relax": {"torso": -11.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 46.0, "r_arm": 8.0, "r_elbow": 36.0, "l_leg": 68.0, "l_knee": -62.0, "r_leg": 62.0, "r_knee": -56.0, "sit": True},
+    "sitting": {"torso": -3.0, "head": 2.0, "l_arm": 4.0, "l_elbow": 48.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
+    "sitting_work": {"torso": 6.0, "head": 8.0, "l_arm": 36.0, "l_elbow": 68.0, "r_arm": 32.0, "r_elbow": 72.0, "l_leg": 76.0, "l_knee": -74.0, "r_leg": 72.0, "r_knee": -70.0, "sit": True},
+    "sitting_relaxed": {"torso": -6.0, "head": 4.0, "l_arm": -8.0, "l_elbow": 32.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
+    "sofa_relax": {"torso": -6.0, "head": 4.0, "l_arm": -8.0, "l_elbow": 32.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
+    "sofa_watch_tv": {"torso": -8.0, "head": 5.0, "l_arm": 6.0, "l_elbow": 48.0, "r_arm": 24.0, "r_elbow": 28.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
+    "sofa_recline": {"torso": -12.0, "head": 6.0, "l_arm": -28.0, "l_elbow": 62.0, "r_arm": 18.0, "r_elbow": 52.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
+    "sofa_phone": {"torso": -4.0, "head": 10.0, "l_arm": 22.0, "l_elbow": 84.0, "r_arm": 36.0, "r_elbow": 96.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
+    "sitting_phone": {"torso": -4.0, "head": 10.0, "l_arm": 22.0, "l_elbow": 84.0, "r_arm": 36.0, "r_elbow": 96.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
     "sitting_down": {"torso": 12.0, "head": 4.0, "l_arm": 10.0, "l_elbow": 30.0, "r_arm": 16.0, "r_elbow": 34.0, "l_leg": 56.0, "l_knee": -56.0, "r_leg": 52.0, "r_knee": -52.0, "sit": True},
     "sitting_talk": {"torso": -3.0, "head": 2.0, "l_arm": -24.0, "l_elbow": 46.0, "r_arm": 64.0, "r_elbow": 72.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
     "standing_talk": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
@@ -72,15 +76,15 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "looking_down": {"torso": 6.0, "head": 16.0, "l_arm": -42.0, "l_elbow": 78.0, "r_arm": 42.0, "r_elbow": -78.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "sleeping": {"torso": -84.0, "head": 9.0, "l_arm": 162.0, "l_elbow": 18.0, "r_arm": 132.0, "r_elbow": 38.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 86.0, "r_knee": -6.0},
     "lying": {"torso": -83.0, "head": 9.0, "l_arm": 160.0, "l_elbow": 18.0, "r_arm": 132.0, "r_elbow": 36.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 84.0, "r_knee": -8.0},
-    "sleeping_on_back": {"torso": -84.0, "head": 9.0, "l_arm": 162.0, "l_elbow": 18.0, "r_arm": 132.0, "r_elbow": 38.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 86.0, "r_knee": -6.0},
-    "sleeping_on_side": {"torso": -82.0, "head": 12.0, "l_arm": 134.0, "l_elbow": 46.0, "r_arm": 128.0, "r_elbow": 48.0, "l_leg": 72.0, "l_knee": -32.0, "r_leg": 66.0, "r_knee": -36.0},
-    "lying_on_back": {"torso": -83.0, "head": 9.0, "l_arm": 160.0, "l_elbow": 18.0, "r_arm": 140.0, "r_elbow": 30.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
-    "lying_on_side": {"torso": -82.0, "head": 12.0, "l_arm": 135.0, "l_elbow": 42.0, "r_arm": 130.0, "r_elbow": 44.0, "l_leg": 74.0, "l_knee": -28.0, "r_leg": 68.0, "r_knee": -32.0},
-    "lying_with_phone": {"torso": -76.0, "head": 16.0, "l_arm": 132.0, "l_elbow": 46.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
-    "lying_with_phone_two_hands": {"torso": -74.0, "head": 18.0, "l_arm": 108.0, "l_elbow": 132.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -14.0},
-    "resting_on_bed": {"torso": -68.0, "head": 14.0, "l_arm": 16.0, "l_elbow": 22.0, "r_arm": 24.0, "r_elbow": 30.0, "l_leg": 82.0, "l_knee": -14.0, "r_leg": 78.0, "r_knee": -18.0},
+    "sleeping_on_back": {"torso": -84.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 118.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "sleeping_on_side": {"torso": -82.0, "head": 12.0, "l_arm": 88.0, "l_elbow": 42.0, "r_arm": 112.0, "r_elbow": 56.0, "l_leg": 70.0, "l_knee": -36.0, "r_leg": 62.0, "r_knee": -42.0},
+    "lying_on_back": {"torso": -83.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 118.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "lying_on_side": {"torso": -82.0, "head": 12.0, "l_arm": 88.0, "l_elbow": 42.0, "r_arm": 112.0, "r_elbow": 56.0, "l_leg": 70.0, "l_knee": -36.0, "r_leg": 62.0, "r_knee": -42.0},
+    "lying_with_phone": {"torso": -84.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 158.0, "r_elbow": 118.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "lying_with_phone_two_hands": {"torso": -40.0, "head": 14.0, "l_arm": 100.0, "l_elbow": 65.0, "r_arm": 84.0, "r_elbow": 134.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 82.0, "r_knee": -12.0},
+    "resting_on_bed": {"torso": -84.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 118.0, "r_elbow": 22.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
     "sitting_on_bed": {"torso": -6.0, "head": 4.0, "l_arm": -14.0, "l_elbow": 22.0, "r_arm": 14.0, "r_elbow": 22.0, "l_leg": 72.0, "l_knee": -72.0, "r_leg": 68.0, "r_knee": -68.0, "sit": True},
-    "waking_up": {"torso": -42.0, "head": 10.0, "l_arm": -22.0, "l_elbow": 44.0, "r_arm": 32.0, "r_elbow": 64.0, "l_leg": 82.0, "l_knee": -18.0, "r_leg": 76.0, "r_knee": -24.0},
+    "waking_up": {"torso": -84.0, "head": 10.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 128.0, "r_elbow": 48.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
     "stretching_in_bed": {"torso": -58.0, "head": -8.0, "l_arm": 122.0, "l_elbow": 16.0, "r_arm": 128.0, "r_elbow": 16.0, "l_leg": 86.0, "l_knee": -4.0, "r_leg": 82.0, "r_knee": -6.0},
     "getting_out_of_bed": {"torso": -12.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 22.0, "r_elbow": 28.0, "l_leg": 38.0, "l_knee": -42.0, "r_leg": 18.0, "r_knee": -18.0},
     "lying_on_stomach": {"torso": -85.0, "head": 12.0, "l_arm": 108.0, "l_elbow": 68.0, "r_arm": 116.0, "r_elbow": 64.0, "l_leg": 90.0, "l_knee": -14.0, "r_leg": 86.0, "r_knee": -18.0},
@@ -408,10 +412,10 @@ def _resolve_single_pose_angles(
         elif pose in ("reading", "holding_book"):
             ang["r_elbow"] += math.sin(2.0 * math.pi * 0.9 * t) * 3.5
         elif pose in ("lying_with_phone", "lying_with_phone_two_hands"):
-            ang["r_arm"] += math.sin(2.0 * math.pi * 0.7 * t) * 3.0
-            ang["r_elbow"] += math.sin(2.0 * math.pi * 1.8 * t) * 7.5
-            if pose == "lying_with_phone_two_hands":
-                ang["l_elbow"] += math.cos(2.0 * math.pi * 1.8 * t) * 5.0
+            breath = math.sin(2.0 * math.pi * 0.32 * t)
+            ang["torso"] += breath * 0.9
+            ang["r_arm"] += math.sin(2.0 * math.pi * 0.45 * t) * 1.4
+            ang["r_elbow"] += math.sin(2.0 * math.pi * 0.90 * t) * 2.0
         elif pose == "looking_around":
             ang["head"] += math.sin(2.0 * math.pi * 0.45 * t) * 10.0
 
@@ -534,14 +538,17 @@ def solve_skeleton(
         elif not is_static and pose == "using_mouse" and "r_hand" in eff_ik:
             rx, ry = eff_ik["r_hand"]
             eff_ik["r_hand"] = (rx + 7.5 * scale * math.sin(t * 1.9), ry - 2.5 * scale * (0.5 + 0.5 * math.cos(t * 3.1)))
+        elif not is_static and pose == "writing" and "r_hand" in eff_ik:
+            rx, ry = eff_ik["r_hand"]
+            eff_ik["r_hand"] = (rx + 3.6 * scale * math.sin(t * 5.2), ry + 1.6 * scale * math.sin(t * 8.4))
 
         if "l_hand" in eff_ik:
-            l_bend = 1.0 if eff_ik["l_hand"][0] >= l_shoulder[0] else -1.0
+            l_bend = 1.0 if eff_ik["l_hand"][0] >= (l_shoulder[0] - 2.0 * scale) else -1.0
             a1, a2 = _solve_2bone_ik(l_shoulder, eff_ik["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=l_bend)
             ang["l_arm"] = a1 - ang["torso"]
             ang["l_elbow"] = a2
         if "r_hand" in eff_ik:
-            r_bend = 1.0 if eff_ik["r_hand"][0] >= r_shoulder[0] else -1.0
+            r_bend = 1.0 if eff_ik["r_hand"][0] >= (r_shoulder[0] - 2.0 * scale) else -1.0
             a1, a2 = _solve_2bone_ik(r_shoulder, eff_ik["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=r_bend)
             ang["r_arm"] = a1 - ang["torso"]
             ang["r_elbow"] = a2
@@ -563,13 +570,21 @@ def solve_skeleton(
         neck[1] - dims.head_offset * math.cos(head_rad),
     )
 
-    l_arm_ang = ang["torso"] + ang["l_arm"]
-    l_elbow = _bone_down(l_shoulder, dims.upper_arm_len, l_arm_ang)
-    l_hand = _bone_down(l_elbow, dims.forearm_len, l_arm_ang + ang["l_elbow"])
-
     r_arm_ang = ang["torso"] + ang["r_arm"]
     r_elbow = _bone_down(r_shoulder, dims.upper_arm_len, r_arm_ang)
     r_hand = _bone_down(r_elbow, dims.forearm_len, r_arm_ang + ang["r_elbow"])
+
+    if pose == "lying_with_phone_two_hands" and not (ik_targets and "l_hand" in ik_targets):
+        swipe_dy = (math.sin(2.0 * math.pi * 1.6 * t) * 8.0 * scale) if not is_static else 0.0
+        swipe_tgt = (r_hand[0] - 4.0 * scale, r_hand[1] + 5.0 * scale + swipe_dy)
+        la1, la2 = _solve_2bone_ik(l_shoulder, swipe_tgt, dims.upper_arm_len, dims.forearm_len, bend_sign=1.0)
+        ang["l_arm"] = la1 - ang["torso"]
+        ang["l_elbow"] = la2
+        ang = clamp_angles(ang)
+
+    l_arm_ang = ang["torso"] + ang["l_arm"]
+    l_elbow = _bone_down(l_shoulder, dims.upper_arm_len, l_arm_ang)
+    l_hand = _bone_down(l_elbow, dims.forearm_len, l_arm_ang + ang["l_elbow"])
 
     l_knee = (hip_origin[0] + l_knee_off[0], hip_origin[1] + l_knee_off[1])
     l_foot = (hip_origin[0] + l_foot_off[0], hip_origin[1] + l_foot_off[1])

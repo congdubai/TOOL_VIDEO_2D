@@ -15,18 +15,19 @@ class TestV94WorldScaleAndTyping(unittest.TestCase):
         wsm = WorldScaleManager(1.0)
         self.assertGreater(wsm.hero_h_px, 300.0)
         for pk, expected_min_h, expected_max_h in (
-            ("vector_bed", 1.20, 1.40),
-            ("vector_desk", 0.70, 1.00),
-            ("vector_sofa", 1.30, 1.60),
-            ("vector_door", 0.52, 0.66),
+            ("vector_bed", 1.60, 2.00),
+            ("vector_desk", 0.95, 1.30),
+            ("vector_sofa", 1.25, 1.60),
+            ("vector_sofa_3seat", 1.50, 1.85),
+            ("vector_door", 0.55, 0.75),
         ):
             w_px, h_px = wsm.resolve_prop_size_px(pk)
             self.assertGreaterEqual(wsm.to_h(w_px), expected_min_h - 0.02)
             self.assertLessEqual(wsm.to_h(w_px), expected_max_h + 0.02)
 
         door_meta = get_vector_prop_metadata("vector_door")
-        self.assertGreaterEqual(wsm.to_h(door_meta["height"]), 1.20)
-        self.assertLessEqual(wsm.to_h(door_meta["height"]), 1.40)
+        self.assertGreaterEqual(wsm.to_h(door_meta["height"]), 1.30)
+        self.assertLessEqual(wsm.to_h(door_meta["height"]), 1.55)
         im_door = render_vector_prop("vector_door", 210, 470)
         self.assertEqual(im_door.size, (210, 470))
 

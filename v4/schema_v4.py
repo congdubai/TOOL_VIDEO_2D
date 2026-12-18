@@ -279,6 +279,24 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
                     "Import SRT/timeline.json hoặc thêm trường subtitles / scene.subtitle."
                 )
             )
+    # V9.13: Kiểm tra bố trí nội thất (chồng lấn ghế/tủ TV, cửa lơ lửng)
+    for sc in scenes:
+        if not isinstance(sc, dict):
+            continue
+        sid = str(sc.get("id") or "")
+        objs = [o for o in (sc.get("objects") or []) if isinstance(o, dict) and o.get("prop_kind")]
+        for i, a in enumerate(objs):
+            ak = str(a.get("prop_kind", ""))
+            ax = float(a.get("x", 0.5))
+            ay = float(a.get("y", 0.85))
+            if ak == "vector_door" and ay < 0.78:
+                rep.warnings.append(ValidationIssue("warning", sid, str(a.get("id")), "furniture.door_floor", "$.scenes[].objects[]", ay, "Cửa đang đặt cao hơn mặt sàn.", "Đặt y gần mặt sàn (0.85)."))
+            for b in objs[i + 1:]:
+                bk = str(b.get("prop_kind", ""))
+                bx = float(b.get("x", 0.5))
+                by = float(b.get("y", 0.85))
+                if {ak, bk} == {"vector_chair", "vector_tv"} and abs(ax - bx) < 0.14 and abs(ay - by) < 0.06:
+                    rep.warnings.append(ValidationIssue("warning", sid, str(a.get("id")), "furniture.overlap", "$.scenes[].objects[]", [ax, bx], "Ghế và tủ TV chồng lấn nhau.", "Tách tọa độ x của ghế và TV."))
     return rep
 
 

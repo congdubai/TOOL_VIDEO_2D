@@ -643,6 +643,8 @@ def _draw_held_prop(
     prop_name: str,
     char_scale: float,
     st: style_lib.StyleContext,
+    tilt_rad: float | None = None,
+    thumb_swipe: float | None = None,
 ) -> Image.Image:
     """Vẽ đồ vật cầm tay (phone, coffee_mug/cup, pizza_slice, book, bag, pen, mic) bám theo tọa độ bàn tay."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
@@ -655,13 +657,28 @@ def _draw_held_prop(
         pw, ph = 20.0 * s, 34.0 * s
         ctx.save()
         ctx.translate(hx, hy - 6.0 * s)
-        ctx.rotate(-0.18)
+        ctx.rotate(tilt_rad if tilt_rad is not None else -0.18)
         style_lib.draw_filled_outlined_rect(ctx, -pw * 0.5, -ph * 0.55, pw, ph, (56, 62, 74), st, radius=4.5 * s, detail=True, shadow_strip=None)
         style_lib.draw_filled_outlined_rect(ctx, -pw * 0.36, -ph * 0.44, pw * 0.72, ph * 0.76, (164, 214, 246), st, radius=2.2 * s, detail=False, shadow_strip=None)
-        ctx.set_source_rgba(255 / 255.0, 255 / 255.0, 255 / 255.0, 0.75)
-        ctx.rectangle(-pw * 0.24, -ph * 0.30, pw * 0.48, 3.0 * s)
-        ctx.rectangle(-pw * 0.24, -ph * 0.14, pw * 0.38, 3.0 * s)
+        sw_off = float(thumb_swipe) * 2.4 * s if thumb_swipe is not None else 0.0
+        ctx.set_source_rgba(255 / 255.0, 255 / 255.0, 255 / 255.0, 0.78)
+        ctx.rectangle(-pw * 0.24, -ph * 0.30 + sw_off * 0.5, pw * 0.48, 3.0 * s)
+        ctx.rectangle(-pw * 0.24, -ph * 0.14 + sw_off * 0.5, pw * 0.38, 3.0 * s)
         ctx.fill()
+        if thumb_swipe is not None:
+            # Ngón cái lướt nhẹ trên màn hình khi cầm điện thoại bằng một tay
+            ty = 2.0 * s + float(thumb_swipe) * 4.2 * s
+            ctx.save()
+            ctx.translate(-pw * 0.06, ty)
+            ctx.rotate(-0.35)
+            ctx.scale(5.2 * s, 3.0 * s)
+            ctx.arc(0, 0, 1.0, 0, 6.2832)
+            ctx.restore()
+            ctx.set_source_rgb(1.0, 1.0, 1.0)
+            ctx.fill_preserve()
+            style_lib.set_outline_source(ctx, st)
+            ctx.set_line_width(max(1.6, 2.2 * s))
+            ctx.stroke()
         ctx.restore()
     elif pname in ("coffee_mug", "cup", "mug", "tea_cup"):
         mw, mh = 22.0 * s, 24.0 * s

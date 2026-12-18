@@ -103,12 +103,15 @@ def resolve_character_interaction(
             prop_obj.get("ground_contact") or meta.get("ground_contact"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
-        # Đặt hông ngồi khớp chính xác lên mặt ghế/giường (shin_len+sole ≈ 66*scale) để không lơ lửng
+        # Đặt hông ngồi khớp lên mặt ghế/giường và bàn chân chạm sàn (shin+sole ≈ 76.6*scale) để không lơ lửng
         seat_height = max(50.0, ground_pt[1] - seat_pt[1])
-        auto_scale = max(0.75, min(1.25, seat_height / 78.0))
+        auto_scale = max(0.75, min(1.25, seat_height / 76.6))
         eff_scale = float(char_obj.get("scale", auto_scale if char_obj.get("auto_scale_from_prop", False) else 1.0))
         out["x"] = seat_pt[0]
-        out["y"] = seat_pt[1] + 66.0 * eff_scale
+        if 64.0 * eff_scale <= seat_height <= 96.0 * eff_scale:
+            out["y"] = ground_pt[1]
+        else:
+            out["y"] = seat_pt[1] + 76.6 * eff_scale
         out["is_sitting"] = True
         if char_obj.get("auto_scale_from_prop", False):
             out["scale"] = round(auto_scale, 3)
@@ -120,10 +123,10 @@ def resolve_character_interaction(
             prop_obj.get("hip_rest_anchor") or prop_obj.get("mattress_surface") or prop_obj.get("surface_anchor") or meta.get("hip_rest_anchor") or meta.get("surface_anchor"),
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
-        bed_scale = max(0.75, min(1.35, raw_w / 440.0))
+        bed_scale = max(0.75, min(1.35, raw_w / 680.0))
         eff_bed_scale = float(char_obj.get("scale", bed_scale if char_obj.get("auto_scale_from_prop", False) else 1.0))
         out["x"] = surf_pt[0]
-        out["y"] = surf_pt[1] + 6.0 * eff_bed_scale
+        out["y"] = surf_pt[1]
         if char_obj.get("auto_scale_from_prop", False):
             out["scale"] = round(bed_scale, 3)
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 1

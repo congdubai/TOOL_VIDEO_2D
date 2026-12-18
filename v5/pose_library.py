@@ -139,8 +139,8 @@ CORE_20_POSE_LIBRARY: dict[str, PoseDefinition] = {
     ),
     "lying_with_phone": PoseDefinition(
         name="lying_with_phone", category="lying",
-        angles={"torso": -76.0, "head": 16.0, "l_arm": 132.0, "l_elbow": 46.0, "r_arm": 108.0, "r_elbow": 136.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 80.0, "r_knee": -16.0},
-        l_hand="relaxed_hand", r_hand="holding_phone", contact_anchor="pillow_anchor", limb_order="under_blanket", gaze="phone", bed_lying=True,
+        angles={"torso": -84.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 158.0, "r_elbow": 118.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+        l_hand="relaxed_hand", r_hand="phone_grip", contact_anchor="pillow_anchor", limb_order="under_blanket", gaze="phone", bed_lying=True,
     ),
     "lying_with_book": PoseDefinition(
         name="lying_with_book", category="lying",

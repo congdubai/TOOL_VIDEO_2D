@@ -1,0 +1,266 @@
+{
+  "schema_version": "9.12",
+  "title": "v9_12_world_scale_test",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_settings": {
+    "preset": "standard"
+  },
+  "subtitle_style": {
+    "enabled": false,
+    "burn_in": false
+  },
+  "scenes": [
+    {
+      "id": "s01_hero_npc_door_chair_scale",
+      "start": 0.0,
+      "end": 4.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "door_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_door",
+          "x": 0.22,
+          "y": 0.85,
+          "z_index": 8
+        },
+        {
+          "id": "chair_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.72,
+          "y": 0.85,
+          "z_index": 15
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "standing",
+          "facing": "front",
+          "x": 0.42,
+          "y": 0.85,
+          "l_hand_gesture": "relaxed_hand",
+          "r_hand_gesture": "relaxed_hand"
+        },
+        {
+          "id": "npc_1",
+          "type": "npc",
+          "shirt_color": "#3B82F6",
+          "pose": "standing",
+          "facing": "front",
+          "x": 0.56,
+          "y": 0.85,
+          "scale": 0.98,
+          "l_hand_gesture": "relaxed_hand",
+          "r_hand_gesture": "relaxed_hand"
+        }
+      ]
+    },
+    {
+      "id": "s02_sit_at_desk_typing",
+      "start": 4.0,
+      "end": 9.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.54,
+        "y": 0.73,
+        "zoom": 1.32
+      },
+      "objects": [
+        {
+          "id": "chair_desk",
+          "type": "vector_prop",
+          "prop_kind": "vector_chair",
+          "x": 0.465,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "desk_work",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.56,
+          "y": 0.85,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "facing": "three_quarter_right",
+          "interact_with": "desk_work",
+          "interaction": "use_computer",
+          "focus_target": "desk_work",
+          "l_hand_gesture": "keyboard_rest",
+          "r_hand_gesture": "keyboard_press"
+        }
+      ]
+    },
+    {
+      "id": "s03_sit_on_sofa_watch_tv",
+      "start": 9.0,
+      "end": 14.0,
+      "background": {
+        "template": "living_room",
+        "time_of_day": "day"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.72,
+        "zoom": 1.20
+      },
+      "objects": [
+        {
+          "id": "sofa_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_sofa",
+          "x": 0.36,
+          "y": 0.85,
+          "z_index": 15
+        },
+        {
+          "id": "tv_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_tv",
+          "x": 0.76,
+          "y": 0.85,
+          "z_index": 18
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sitting_relaxed",
+          "facing": "three_quarter_right",
+          "interact_with": "sofa_1",
+          "interaction": "sit_on_sofa",
+          "focus_target": "tv_1"
+        }
+      ]
+    },
+    {
+      "id": "s04_sleep_under_blanket",
+      "start": 14.0,
+      "end": 19.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.74,
+        "zoom": 1.28
+      },
+      "objects": [
+        {
+          "id": "bed_sleep",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sleeping_on_back",
+          "facing": "right",
+          "interact_with": "bed_sleep",
+          "interaction": "lie_on_bed",
+          "expression": "sleepy"
+        }
+      ]
+    },
+    {
+      "id": "s05_lie_with_phone_on_bed",
+      "start": 19.0,
+      "end": 24.0,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "night"
+      },
+      "camera_effects": {
+        "mode": "dynamic_focus",
+        "x": 0.50,
+        "y": 0.74,
+        "zoom": 1.32
+      },
+      "objects": [
+        {
+          "id": "bed_phone",
+          "type": "vector_prop",
+          "prop_kind": "vector_bed",
+          "x": 0.50,
+          "y": 0.85,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "lying_with_phone",
+          "facing": "right",
+          "interact_with": "bed_phone",
+          "interaction": "lie_on_bed",
+          "hold": {
+            "right": "phone",
+            "hand": "right"
+          },
+          "r_hand_gesture": "phone_grip"
+        }
+      ]
+    },
+    {
+      "id": "s06_walk_across_room",
+      "start": 24.0,
+      "end": 29.0,
+      "background": {
+        "template": "office",
+        "time_of_day": "day"
+      },
+      "objects": [
+        {
+          "id": "door_exit",
+          "type": "vector_prop",
+          "prop_kind": "vector_door",
+          "x": 0.18,
+          "y": 0.85,
+          "z_index": 8
+        },
+        {
+          "id": "desk_walk",
+          "type": "vector_prop",
+          "prop_kind": "vector_desk",
+          "x": 0.68,
+          "y": 0.85,
+          "z_index": 18
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "facing": "right",
+          "x": 0.25,
+          "y": 0.85,
+          "move_to": [0.80, 0.85],
+          "walk_speed": 1.35,
+          "z_index": 30
+        }
+      ]
+    }
+  ]
+}

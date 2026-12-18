@@ -407,3 +407,27 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 
 ### 13.2. Cartoon Hand System (`v5/hands.py`)
 - Thiết kế đường Bezier liền khối (`Simple Cartoon Glove`) với 3 cấp LOD (`simple`, `mitten`, `expressive`) và 14 gesture chuẩn (`relaxed_hand`, `open_palm`, `closed_fist`, `pointing`, `thumbs_up`, `waving`, `gripping`, `holding_phone`, `holding_book`, `holding_cup`, `holding_pen`, `typing`, `touching`, `supporting_head`).
+
+---
+
+## 14. V9.11 – V9.13 World Scale, Cartoon Hands & Furniture Pose Refinement
+
+### 14.1. Minimal Cartoon Hand Library (`v5/cartoon_hands_v911.py`)
+- 18 tư thế bàn tay chuẩn (`relaxed_hand`, `open_palm`, `loose_fist`, `closed_fist`, `pointing`, `thumbs_up`, `waving`, `grip`, `keyboard_rest`, `keyboard_press`, `mouse_grip`, `writing_grip`, `phone_grip`, `phone_tap`, `cup_grip`, `book_grip`, `supporting_hand`, `talking_gesture`), đường nét trắng viền đen kích thước cố định đã duyệt.
+
+### 14.2. Unified World Scale (`v9/world_scale.py`, `v6/vector_props.py`, `v4/scene_graph.py`)
+- Chiều cao đứng chuẩn hóa `H = 1.00` (`scale = 1.0` mặc định, `360 px`), đồng bộ kích thước nội thất `vector_prop`:
+  - `vector_bed`: `680 × 295 px` (`1.89 × 0.82H`, lòng đệm `1.38H`)
+  - `vector_sofa`: `500 × 230 px` (`1.39 × 0.64H`)
+  - `vector_desk`: `410 × 235 px` (`1.14 × 0.65H`)
+  - `vector_chair`: `165 × 215 px` (`0.46 × 0.60H`)
+  - `vector_door`: `235 × 520 px` (`0.65 × 1.44H`)
+  - `vector_tv`: `290 × 320 px` (`0.81 × 0.89H`)
+  - `vector_table`: `320 × 210 px` (`0.89 × 0.58H`)
+  - `vector_laptop`: `115 × 80 px` (`0.32 × 0.22H`), `vector_desktop`: `165 × 115 px` (`0.46 × 0.32H`)
+
+### 14.3. Sofa Arm Rigging & Bed Blanket/Phone Layering (V9.13)
+- **Sofa poses**: `sitting_relaxed`, `sofa_relax`, `sofa_watch_tv`, `sofa_recline`, `sofa_phone`, `sitting_phone` giữ hai vai gắn đúng 2 mép trái/phải của thân áo và chân chạm sàn.
+- **Lying with phone**: khi nhân vật dùng `lying_with_phone`, `lying_with_phone_two_hands` hoặc `lying_with_book` trên `vector_bed` có chăn (`blanket_coverage` khác `no_blanket`), engine tự tách cánh tay giơ lên + bàn tay + vật cầm sang lớp trên chăn (`z_index = 108`) trong khi thân và chân nằm gọn dưới chăn (`z_index = 50 < 105`).
+- **Furniture validation**: `v4/schema_v4.py` tự cảnh báo nếu `vector_chair` chồng lấn `vector_tv` hoặc `vector_door` đặt lơ lửng cao hơn sàn.
+

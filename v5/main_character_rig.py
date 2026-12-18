@@ -15,7 +15,9 @@ import character as v4_char
 import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
-from v5.minimal_hands import draw_minimal_hand
+from v5.cartoon_hands_v911 import HAND_LIBRARY_VERSION as _HAND_LIB_VER, draw_cartoon_hand_v911
+
+RENDERER_VERSION = "V9.11"
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
 
 _CHAR_DIR = config.ASSETS_DIR / "characters" / "main_character"
@@ -200,10 +202,6 @@ def draw_main_character(
     is_profile_view = render_facing in ("right", "three_quarter")
     if is_locomotion and is_profile_view:
         profile_shoulder_dx = 10.0 * s
-    elif render_facing == "right":
-        profile_shoulder_dx = b_spec.shoulder_dx * 0.58 * s
-    elif render_facing == "three_quarter":
-        profile_shoulder_dx = b_spec.shoulder_dx * 0.80 * s
     else:
         profile_shoulder_dx = b_spec.shoulder_dx * s
     dims = SkeletonDimensions(
@@ -239,9 +237,14 @@ def draw_main_character(
         hold=hold,
     )
 
+    lv = limb_visibility or {}
+    def _vis(key: str) -> bool:
+        val = lv.get(key, True)
+        return val is not False and str(val).lower() != "hidden"
+
     # 1. Bóng đổ dưới chân (bỏ qua khi đang nằm trên giường để tránh bóng loang trên gối/đệm)
     from v5.skeleton import _BED_LYING_POSES
-    if pose not in _BED_LYING_POSES:
+    if pose not in _BED_LYING_POSES and _vis("shadow"):
         sh_scale = max(0.35, 1.0 - 0.55 * skel.jump_norm)
         ctx.save()
         ctx.translate(cx, ground_y + 4 * s)
@@ -254,7 +257,6 @@ def draw_main_character(
     # 2. Chân stickman đen đặc trưng của HERO + Giày thể thao đen đế trắng
     outline_w = 3.6 * s
 
-    lv = limb_visibility or {}
     is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying", "lying_on_back", "lying_on_side", "lying_on_stomach", "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book", "resting_on_bed", "reclining_on_bed"))
 
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float, show_foot: bool = True) -> tuple[float, float]:
@@ -308,11 +310,6 @@ def draw_main_character(
                 ctx.restore()
         return (foot_pt[0], foot_pt[1] + dims.shoe_sole_offset)
 
-    lv = limb_visibility or {}
-    def _vis(key: str) -> bool:
-        val = lv.get(key, True)
-        return val is not False and str(val).lower() != "hidden"
-
     l_shoe_dir = -1.0 if render_facing == "front" else 1.0
     r_shoe_dir = 1.0
     l_foot_pt = _draw_leg(skel.l_hip, skel.l_knee, skel.l_foot, l_shoe_dir, show_foot=_vis("left_foot")) if _vis("left_leg") else skel.l_foot
@@ -332,9 +329,9 @@ def draw_main_character(
         ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
         ctx.stroke()
 
-    def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0) -> None:
+    def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0, target_ctx: cairo.Context | None = None) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
-        scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose in ("lying_with_phone", "lying_with_phone_two_hands") and not is_static) else 0.0
+        scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose == "lying_with_phone_two_hands" and not is_static) else 0.0
         eff_gest = gesture or "relaxed_hand"
         typing_tap = 0.0
         if pose == "typing" and not is_static:
@@ -347,23 +344,28 @@ def draw_main_character(
         hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
         # Các dáng đặt phẳng lên bề mặt (gõ phím, cầm chuột, chống tay) chỉ chuyển động nhẹ cổ tay
         is_surface_hand = eff_gest in ("typing", "keyboard_rest", "keyboard_press", "mouse_grip", "supporting_hand", "using_mouse", "resting_on_table", "resting_hand")
-        if is_locomotion and eff_gest not in ("grip", "phone_grip", "holding_phone", "cup_grip", "holding_cup", "book_grip", "holding_book", "pointing"):
-            eff_gest = "relaxed"
+        if is_locomotion and eff_gest not in ("grip", "phone_grip", "holding_phone", "cup_grip", "holding_cup", "book_grip", "holding_book", "pointing", "loose_fist", "relaxed_hand"):
+            eff_gest = "relaxed_hand"
         eff_rot = (typing_tap * 0.5 + mouse_rock * 0.5) if is_surface_hand else (wrist_deg + scroll_micro + typing_tap * 0.5 + mouse_rock * 0.5)
         eff_side = 1.0 if is_surface_hand else side_sign
-        draw_minimal_hand(
-            ctx,
+        draw_cartoon_hand_v911(
+            target_ctx or ctx,
             ha_pt[0],
             ha_pt[1],
             s * 1.0,
             eff_gest,
             side_sign=eff_side,
-            view=hand_view,
             wrist_rotation_deg=eff_rot,
-            hand_lod=hand_lod,
             outline_rgb=outline_rgb,
             skin_rgb=skin_rgb,
         )
+
+    _swipe_hand_over_phone = bool(
+        hold
+        and pose in ("lying_with_phone", "lying_with_phone_two_hands")
+        and _vis("left_hand")
+        and _vis("left_arm")
+    )
 
     # 3. Nếu đang đi/chạy/ngồi nghiêng hoặc 3/4, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
     draw_far_arm_behind = is_profile_view and (is_locomotion or pose in (
@@ -375,23 +377,24 @@ def draw_main_character(
     if draw_far_arm_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-        if _vis("left_hand") and _vis("left_arm"):
+        if _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
             _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
 
     # Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
-    torso_rad = math.radians(skel.angles["torso"])
-    draw_torso_with_clothing(
-        ctx,
-        neck_xy=skel.neck,
-        torso_rad=torso_rad,
-        s=s,
-        torso_len_units=94.0,
-        body_shape="standard",
-        clothing_style=c_style,
-        primary_rgb=shirt_rgb,
-        outline_rgb=outline_rgb,
-        outline_w=4.2,
-    )
+    if _vis("torso"):
+        torso_rad = math.radians(skel.angles["torso"])
+        draw_torso_with_clothing(
+            ctx,
+            neck_xy=skel.neck,
+            torso_rad=torso_rad,
+            s=s,
+            torso_len_units=94.0,
+            body_shape="standard",
+            clothing_style=c_style,
+            primary_rgb=shirt_rgb,
+            outline_rgb=outline_rgb,
+            outline_w=4.2,
+        )
 
     # 4. Cánh tay & bàn tay gần vẽ trên áo (hoặc cả hai nếu góc chính diện)
     if not draw_far_arm_behind:
@@ -399,7 +402,7 @@ def draw_main_character(
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
     if _vis("right_arm"):
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    if not draw_far_arm_behind and _vis("left_hand") and _vis("left_arm"):
+    if not draw_far_arm_behind and _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
         _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
     if _vis("right_hand") and _vis("right_arm"):
         _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
@@ -408,173 +411,175 @@ def draw_main_character(
     head_cx, head_cy = skel.head_center
     head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
     hs = s * 0.78
+    view_shift = 0.0
 
-    ctx.save()
-    ctx.translate(head_cx, head_cy)
-    ctx.rotate(head_rot_rad)
-    ctx.scale(88 * hs, 81 * hs)
-    ctx.arc(0, 0, 1.0, 0, 6.2832)
-    ctx.restore()
-    ctx.set_source_rgb(*skin_rgb)
-    ctx.fill_preserve()
+    if _vis("head"):
+        ctx.save()
+        ctx.translate(head_cx, head_cy)
+        ctx.rotate(head_rot_rad)
+        ctx.scale(88 * hs, 81 * hs)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgb(*skin_rgb)
+        ctx.fill_preserve()
 
-    ctx.save()
-    ctx.clip()
-    ctx.save()
-    ctx.translate(head_cx, head_cy)
-    ctx.rotate(head_rot_rad)
-    ctx.scale(hs, hs)
-    ctx.move_to(-84, -6)
-    ctx.curve_to(-84, 65, -6, 75, -6, 75)
-    ctx.curve_to(-60, 51, -72, -16, -72, -16)
-    ctx.close_path()
-    ctx.set_source_rgb(*shadow_face_rgb)
-    ctx.fill()
-    ctx.restore()
-    ctx.restore()
-
-    ctx.save()
-    ctx.translate(head_cx, head_cy)
-    ctx.rotate(head_rot_rad)
-    ctx.scale(88 * hs, 81 * hs)
-    ctx.arc(0, 0, 1.0, 0, 6.2832)
-    ctx.restore()
-    ctx.set_source_rgb(*outline_rgb)
-    ctx.set_line_width(4.8 * s)
-    ctx.stroke()
-
-    _draw_main_hair(ctx, head_cx, head_cy, hs, head_rot_rad, hair_rgb, hair_hi_rgb, outline_rgb, render_facing)
-
-    # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
-    if render_facing != "back":
-        ep = expressions.get(expression, expressions.get("neutral", {}))
-        if render_facing == "right":
-            view_shift = 28.0
-            eye_spread = 24.0
-        elif render_facing == "three_quarter":
-            view_shift = 20.0
-            eye_spread = 28.0
-        else:
-            view_shift = 0.0
-            eye_spread = 35.0
-
-        is_sleeping_pose = pose in ("sleeping", "sleeping_on_back", "sleeping_on_side")
-        is_blinking = is_sleeping_pose
-        if not is_sleeping_pose and blink_enabled:
-            b_cycle = t % max(0.5, blink_interval)
-            is_blinking = b_cycle >= max(0.0, blink_interval - 0.14)
-
-        eye_rx = float(ep.get("eye_rx", 8.0))
-        eye_ry = 1.5 if is_blinking else float(ep.get("eye_ry", 13.0))
-        eye_dx = float(ep.get("eye_dx", 0.0)) + (5.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
-        eye_dy = float(ep.get("eye_dy", 0.0)) + (-2.5 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
-        if gaze_vector is not None:
-            gx_raw = float(gaze_vector[0])
-            gy_raw = float(gaze_vector[1])
-            gx_local = -gx_raw if is_left_flip else gx_raw
-            eye_dx += max(-9.0, min(11.0, gx_local * 9.5))
-            eye_dy += max(-6.5, min(8.5, gy_raw * 7.5))
-        brow_y = float(ep.get("brow_y", 0.0))
-        brow_tilt = float(ep.get("brow_tilt", 0.0))
-        cheek_alpha = float(ep.get("cheek_alpha", 0.9))
-
+        ctx.save()
+        ctx.clip()
         ctx.save()
         ctx.translate(head_cx, head_cy)
         ctx.rotate(head_rot_rad)
         ctx.scale(hs, hs)
-
-        for side in (-1.0, 1.0):
-            ca = cheek_alpha * (0.20 if (view_shift >= 24.0 and side < 0) else 1.0)
-            ctx.save()
-            ctx.translate(view_shift * 0.8 + side * (46.0 if view_shift >= 20.0 else 55.0), 25.0)
-            ctx.scale(10.0, 6.0)
-            ctx.arc(0, 0, 1.0, 0, 6.2832)
-            ctx.restore()
-            ctx.set_source_rgba(*cheek_rgb, ca)
-            ctx.fill()
-
-        for side in (-1.0, 1.0):
-            ex = view_shift + side * eye_spread + eye_dx
-            ey = 5.0 + eye_dy
-            rx_side = eye_rx * (0.76 if (view_shift >= 24.0 and side > 0) else (0.86 if (view_shift >= 18.0 and side > 0) else 1.0))
-            ctx.save()
-            ctx.translate(ex, ey)
-            ctx.scale(rx_side, eye_ry)
-            ctx.arc(0, 0, 1.0, 0, 6.2832)
-            ctx.restore()
-            ctx.set_source_rgb(*outline_rgb)
-            ctx.fill()
-
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2)
-        for side in (-1.0, 1.0):
-            bx = view_shift + side * (eye_spread + 1.0) + eye_dx * 0.45
-            by = -18.0 + brow_y + eye_dy * 0.35
-            tilt_rad = math.radians(brow_tilt * side)
-            dx = 12.0 * math.cos(tilt_rad)
-            dy = 12.0 * math.sin(tilt_rad)
-            ctx.move_to(bx - dx, by - dy)
-            ctx.curve_to(bx, by - 8.0, bx + dx * 0.5, by + dy * 0.5 - 4.0, bx + dx, by + dy)
-            ctx.stroke()
-
-        mx = view_shift
-        my = 33.0
-        mouth_kind = ep.get("mouth", "smile_gentle")
-        if mouth_open_override is not None and mouth_open_override > 0.08 and not is_static:
-            mouth_kind = "talk"
-        elif expression == "talking" and not is_static:
-            mouth_kind = "talk"
-
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(5.2)
-        if mouth_kind in ("smile_gentle", "smile_wide"):
-            w_m = 18.0 if mouth_kind == "smile_wide" else 14.0
-            d_m = 18.0 if mouth_kind == "smile_wide" else 13.0
-            ctx.move_to(mx - w_m, my)
-            ctx.curve_to(mx - w_m * 0.3, my + d_m, mx + w_m * 0.3, my + d_m, mx + w_m, my)
-            ctx.stroke()
-        elif mouth_kind in ("frown", "frown_small", "frown_firm"):
-            w_m = 14.0 if mouth_kind != "frown_small" else 10.0
-            ctx.move_to(mx - w_m, my + 8.0)
-            ctx.curve_to(mx - w_m * 0.3, my - 6.0, mx + w_m * 0.3, my - 6.0, mx + w_m, my + 8.0)
-            ctx.stroke()
-        elif mouth_kind in ("open_o", "open_wide_o", "small_o"):
-            rx_o = 11.0 if mouth_kind == "open_wide_o" else (8.0 if mouth_kind == "open_o" else 5.0)
-            ry_o = 14.0 if mouth_kind == "open_wide_o" else (10.0 if mouth_kind == "open_o" else 6.0)
-            ctx.save()
-            ctx.translate(mx, my + 4.0)
-            ctx.scale(rx_o, ry_o)
-            ctx.arc(0, 0, 1.0, 0, 6.2832)
-            ctx.restore()
-            ctx.fill()
-        elif mouth_kind == "laugh_open":
-            ctx.move_to(mx - 18.0, my - 2.0)
-            ctx.line_to(mx + 18.0, my - 2.0)
-            ctx.curve_to(mx + 14.0, my + 20.0, mx - 14.0, my + 20.0, mx - 18.0, my - 2.0)
-            ctx.close_path()
-            ctx.fill()
-        elif mouth_kind == "talk":
-            open_amt = mouth_open_override if mouth_open_override is not None else (0.3 + 0.6 * abs(math.sin(2.0 * math.pi * 3.8 * t)))
-            ctx.save()
-            ctx.translate(mx, my + 3.0)
-            ctx.scale(11.0, max(3.0, 12.0 * open_amt))
-            ctx.arc(0, 0, 1.0, 0, 6.2832)
-            ctx.restore()
-            ctx.fill()
-        elif mouth_kind in ("wavy", "wavy_open"):
-            ctx.move_to(mx - 14.0, my + 3.0)
-            ctx.curve_to(mx - 6.0, my - 4.0, mx + 6.0, my + 10.0, mx + 14.0, my + 3.0)
-            ctx.stroke()
-        elif mouth_kind == "smirk":
-            ctx.move_to(mx - 10.0, my + 4.0)
-            ctx.curve_to(mx, my + 6.0, mx + 10.0, my + 2.0, mx + 16.0, my - 5.0)
-            ctx.stroke()
-        else:
-            ctx.move_to(mx - 12.0, my + 3.0)
-            ctx.line_to(mx + 12.0, my + 3.0)
-            ctx.stroke()
-
+        ctx.move_to(-84, -6)
+        ctx.curve_to(-84, 65, -6, 75, -6, 75)
+        ctx.curve_to(-60, 51, -72, -16, -72, -16)
+        ctx.close_path()
+        ctx.set_source_rgb(*shadow_face_rgb)
+        ctx.fill()
         ctx.restore()
+        ctx.restore()
+
+        ctx.save()
+        ctx.translate(head_cx, head_cy)
+        ctx.rotate(head_rot_rad)
+        ctx.scale(88 * hs, 81 * hs)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(4.8 * s)
+        ctx.stroke()
+
+        _draw_main_hair(ctx, head_cx, head_cy, hs, head_rot_rad, hair_rgb, hair_hi_rgb, outline_rgb, render_facing)
+
+        # 6. Khuôn mặt theo biểu cảm (vẽ trong hệ tọa độ xoay theo đầu)
+        if render_facing != "back":
+            ep = expressions.get(expression, expressions.get("neutral", {}))
+            if render_facing == "right":
+                view_shift = 28.0
+                eye_spread = 24.0
+            elif render_facing == "three_quarter":
+                view_shift = 20.0
+                eye_spread = 28.0
+            else:
+                view_shift = 0.0
+                eye_spread = 35.0
+
+            is_sleeping_pose = pose in ("sleeping", "sleeping_on_back", "sleeping_on_side")
+            is_blinking = is_sleeping_pose
+            if not is_sleeping_pose and blink_enabled:
+                b_cycle = t % max(0.5, blink_interval)
+                is_blinking = b_cycle >= max(0.0, blink_interval - 0.14)
+
+            eye_rx = float(ep.get("eye_rx", 8.0))
+            eye_ry = 1.5 if is_blinking else float(ep.get("eye_ry", 13.0))
+            eye_dx = float(ep.get("eye_dx", 0.0)) + (6.0 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
+            eye_dy = float(ep.get("eye_dy", 0.0)) + (4.0 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else 0.0)
+            if gaze_vector is not None:
+                gx_raw = float(gaze_vector[0])
+                gy_raw = float(gaze_vector[1])
+                gx_local = -gx_raw if is_left_flip else gx_raw
+                eye_dx += max(-9.0, min(11.0, gx_local * 9.5))
+                eye_dy += max(-6.5, min(8.5, gy_raw * 7.5))
+            brow_y = float(ep.get("brow_y", 0.0))
+            brow_tilt = float(ep.get("brow_tilt", 0.0))
+            cheek_alpha = float(ep.get("cheek_alpha", 0.9))
+
+            ctx.save()
+            ctx.translate(head_cx, head_cy)
+            ctx.rotate(head_rot_rad)
+            ctx.scale(hs, hs)
+
+            for side in (-1.0, 1.0):
+                ca = cheek_alpha * (0.20 if (view_shift >= 24.0 and side < 0) else 1.0)
+                ctx.save()
+                ctx.translate(view_shift * 0.8 + side * (46.0 if view_shift >= 20.0 else 55.0), 25.0)
+                ctx.scale(10.0, 6.0)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgba(*cheek_rgb, ca)
+                ctx.fill()
+
+            for side in (-1.0, 1.0):
+                ex = view_shift + side * eye_spread + eye_dx
+                ey = 5.0 + eye_dy
+                rx_side = eye_rx * (0.76 if (view_shift >= 24.0 and side > 0) else (0.86 if (view_shift >= 18.0 and side > 0) else 1.0))
+                ctx.save()
+                ctx.translate(ex, ey)
+                ctx.scale(rx_side, eye_ry)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgb(*outline_rgb)
+                ctx.fill()
+
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(5.2)
+            for side in (-1.0, 1.0):
+                bx = view_shift + side * (eye_spread + 1.0) + eye_dx * 0.45
+                by = -18.0 + brow_y + eye_dy * 0.35
+                tilt_rad = math.radians(brow_tilt * side)
+                dx = 12.0 * math.cos(tilt_rad)
+                dy = 12.0 * math.sin(tilt_rad)
+                ctx.move_to(bx - dx, by - dy)
+                ctx.curve_to(bx, by - 8.0, bx + dx * 0.5, by + dy * 0.5 - 4.0, bx + dx, by + dy)
+                ctx.stroke()
+
+            mx = view_shift
+            my = 33.0
+            mouth_kind = ep.get("mouth", "smile_gentle")
+            if mouth_open_override is not None and mouth_open_override > 0.08 and not is_static:
+                mouth_kind = "talk"
+            elif expression == "talking" and not is_static:
+                mouth_kind = "talk"
+
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(5.2)
+            if mouth_kind in ("smile_gentle", "smile_wide"):
+                w_m = 18.0 if mouth_kind == "smile_wide" else 14.0
+                d_m = 18.0 if mouth_kind == "smile_wide" else 13.0
+                ctx.move_to(mx - w_m, my)
+                ctx.curve_to(mx - w_m * 0.3, my + d_m, mx + w_m * 0.3, my + d_m, mx + w_m, my)
+                ctx.stroke()
+            elif mouth_kind in ("frown", "frown_small", "frown_firm"):
+                w_m = 14.0 if mouth_kind != "frown_small" else 10.0
+                ctx.move_to(mx - w_m, my + 8.0)
+                ctx.curve_to(mx - w_m * 0.3, my - 6.0, mx + w_m * 0.3, my - 6.0, mx + w_m, my + 8.0)
+                ctx.stroke()
+            elif mouth_kind in ("open_o", "open_wide_o", "small_o"):
+                rx_o = 11.0 if mouth_kind == "open_wide_o" else (8.0 if mouth_kind == "open_o" else 5.0)
+                ry_o = 14.0 if mouth_kind == "open_wide_o" else (10.0 if mouth_kind == "open_o" else 6.0)
+                ctx.save()
+                ctx.translate(mx, my + 4.0)
+                ctx.scale(rx_o, ry_o)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.fill()
+            elif mouth_kind == "laugh_open":
+                ctx.move_to(mx - 18.0, my - 2.0)
+                ctx.line_to(mx + 18.0, my - 2.0)
+                ctx.curve_to(mx + 14.0, my + 20.0, mx - 14.0, my + 20.0, mx - 18.0, my - 2.0)
+                ctx.close_path()
+                ctx.fill()
+            elif mouth_kind == "talk":
+                open_amt = mouth_open_override if mouth_open_override is not None else (0.3 + 0.6 * abs(math.sin(2.0 * math.pi * 3.8 * t)))
+                ctx.save()
+                ctx.translate(mx, my + 3.0)
+                ctx.scale(11.0, max(3.0, 12.0 * open_amt))
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.fill()
+            elif mouth_kind in ("wavy", "wavy_open"):
+                ctx.move_to(mx - 14.0, my + 3.0)
+                ctx.curve_to(mx - 6.0, my - 4.0, mx + 6.0, my + 10.0, mx + 14.0, my + 3.0)
+                ctx.stroke()
+            elif mouth_kind == "smirk":
+                ctx.move_to(mx - 10.0, my + 4.0)
+                ctx.curve_to(mx, my + 6.0, mx + 10.0, my + 2.0, mx + 16.0, my - 5.0)
+                ctx.stroke()
+            else:
+                ctx.move_to(mx - 12.0, my + 3.0)
+                ctx.line_to(mx + 12.0, my + 3.0)
+                ctx.stroke()
+
+            ctx.restore()
 
     if debug_skeleton:
         draw_skeleton_debug_overlay(ctx, skel, s)
@@ -594,8 +599,19 @@ def draw_main_character(
                 if hold.get("right"):
                     held_items.append((skel.r_hand, str(hold["right"])))
         for hand_pt, prop_nm in held_items:
-            prop_layer = v4_char._draw_held_prop(w, h, hand_pt, prop_nm, scale, st_loaded)
+            _phone_tilt = (-0.46 if pose in ("lying_with_phone", "lying_with_phone_two_hands") else None)
+            _thumb_sw = ((0.0 if is_static else math.sin(2.0 * math.pi * 1.15 * t)) if pose == "lying_with_phone" else None)
+            prop_layer = v4_char._draw_held_prop(w, h, hand_pt, prop_nm, scale, st_loaded, tilt_rad=_phone_tilt, thumb_swipe=_thumb_sw)
             img.alpha_composite(prop_layer)
+
+    if _swipe_hand_over_phone:
+        # Vẽ bàn tay lướt (trái) lên trên màn hình điện thoại để thấy rõ ngón tay chạm và vuốt
+        over_surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        over_ctx = cairo.Context(over_surf)
+        over_ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        over_ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture or "phone_tap", -1.0, target_ctx=over_ctx)
+        img.alpha_composite(style_lib.surface_to_pil(over_surf))
 
     lip_xy = (head_cx, head_cy + 26.0 * hs)
     if render_facing != "back":
@@ -612,6 +628,11 @@ def draw_main_character(
         "head": skel.head_center,
         "lip": lip_xy,
         "hip": skel.hip_origin,
+        "neck": skel.neck,
+        "r_shoulder": skel.r_shoulder,
+        "r_elbow": skel.r_elbow,
+        "l_knee": skel.l_knee,
+        "r_knee": skel.r_knee,
         "torso": (skel.neck[0], (skel.neck[1] + skel.hip_origin[1]) * 0.5),
         "l_foot": l_foot_pt,
         "r_foot": r_foot_pt,

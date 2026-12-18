@@ -309,7 +309,8 @@ def compile_v4_scene(
         if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not o.get("part"):
             raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
             if o.get("prop_kind") == "vector_bed" and str(o.get("id", "")) in _bed_lying_targets:
-                raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "manual", "z_index": 105})
+                # Chăn vector_bed có nhân vật nằm được dựng động theo mốc cơ thể và nhịp thở ở bước compositing (z_index=105)
+                pass
             else:
                 raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
         elif (
@@ -325,6 +326,9 @@ def compile_v4_scene(
             if m_bl and m_svg:
                 bl_elem = m_bl.group(1)
                 rear_svg = o["svg"].replace(bl_elem, "", 1)
+                # Nâng nhẹ mép chăn SVG lên gần cổ để phủ kín vai áo khi nằm
+                if "900 430" in m_svg.group(1) and "x='390'" in bl_elem and "y='138'" in bl_elem:
+                    bl_elem = bl_elem.replace("x='390'", "x='352'").replace("y='138'", "y='114'").replace("width='480'", "width='518'").replace("height='175'", "height='199'")
                 front_svg = f"{m_svg.group(1)}{bl_elem}</svg>"
                 raw_objs.append({**o, "svg": rear_svg})
                 raw_objs.append({
@@ -590,9 +594,9 @@ def render_v4_scene_frame(
                         float(p_px["height"]),
                         p_meta.get("pivot"),
                     )
-                    eff_sc = float(ch.get("scale", 0.86))
+                    eff_sc = float(ch.get("scale", 1.0))
                     interaction_res["x"] = sa[0]
-                    interaction_res["y"] = sa[1] + 66.0 * eff_sc
+                    interaction_res["y"] = sa[1] + 76.6 * eff_sc
 
         # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
         prev_pose = ov.get("_prev_pose")
@@ -632,7 +636,7 @@ def render_v4_scene_frame(
                     if skf.get("r_hand_gesture"):
                         seq_r_gest = str(skf["r_hand_gesture"])
 
-        scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 0.86))))
+        scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
         travel_dx = 0.0
 
@@ -808,6 +812,54 @@ def render_v4_scene_frame(
             travel_dx=travel_dx,
             is_static=_is_stat_ch,
         )
+        base_lv = dict(ov.get("limb_visibility") or ch.get("limb_visibility") or {})
+        _bed_target_obj = scene_props_by_id.get(str(ch.get("interact_with") or ""), {}) if ch.get("interact_with") else {}
+        _bed_has_blanket = (
+            isinstance(_bed_target_obj, dict)
+            and _bed_target_obj.get("prop_kind") == "vector_bed"
+            and str(_bed_target_obj.get("blanket_coverage", "cover_waist")).strip().lower() not in ("no_blanket", "none", "off")
+        )
+        _any_scene_bed_blanket = any(
+            isinstance(oo, dict)
+            and ("bed" in str(oo.get("id", "")).lower() or oo.get("prop_kind") == "vector_bed")
+            and str(oo.get("blanket_coverage", "cover_waist")).strip().lower() not in ("no_blanket", "none", "off")
+            for oo in scene_props_by_id.values()
+        )
+        _is_bed_lying_pose = pose in (
+            "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
+            "lying_on_back", "lying_on_side", "lying_on_stomach",
+            "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book",
+            "resting_on_bed", "reclining_on_bed", "waking_up", "stretching_in_bed",
+        )
+        _has_bed_blanket = _bed_has_blanket or _any_scene_bed_blanket
+        _raised_bed_poses = ("lying_with_phone", "lying_with_phone_two_hands", "lying_with_book")
+        _raised_active = (
+            (pose in _raised_bed_poses and (prev_pose not in _BED_LYING_POSES if False else True) and (prev_pose is None or prev_pose == pose or prev_pose in _raised_bed_poses or pose_blend >= 0.30))
+            or (prev_pose in _raised_bed_poses and pose not in _raised_bed_poses and pose_blend < 0.70)
+        )
+        _split_bed_layers = _has_bed_blanket and _is_bed_lying_pose and not base_lv
+        _split_above_blanket = _split_bed_layers and _raised_active
+        _two_hand_above = (pose in ("lying_with_phone_two_hands", "lying_with_book")) or (
+            prev_pose in ("lying_with_phone_two_hands", "lying_with_book") and pose not in _raised_bed_poses and pose_blend < 0.70
+        )
+        # Khi nằm dưới chăn (ngủ / thức giấc / nghỉ), ẩn vật cầm tay nếu chưa đưa tay ra khỏi chăn
+        _effective_hold = None if (_split_bed_layers and not _split_above_blanket) else resolved_hold
+        _under_lv = (
+            {
+                "head": False,
+                **(
+                    {
+                        "right_arm": False,
+                        "right_hand": False,
+                        **({"left_arm": False, "left_hand": False} if _two_hand_above else {}),
+                    }
+                    if _split_above_blanket
+                    else {}
+                ),
+            }
+            if _split_bed_layers
+            else (base_lv or None)
+        )
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -820,8 +872,8 @@ def render_v4_scene_frame(
             scene_u=u,
             prev_pose=prev_pose,
             pose_blend=pose_blend,
-            speaking=bool(ch.get("speaking", False)),
-            hold=resolved_hold,
+            speaking=False if _split_bed_layers else bool(ch.get("speaking", False)),
+            hold=None if _split_bed_layers else _effective_hold,
             is_sitting=is_sitting_char,
             idle_config=ch.get("idle_config"),
             joint_overrides=merged_joints or None,
@@ -834,7 +886,7 @@ def render_v4_scene_frame(
             ik_targets=ik_local or None,
             l_hand_gesture=str(l_gest) if l_gest else None,
             r_hand_gesture=str(r_gest) if r_gest else None,
-            limb_visibility=ov.get("limb_visibility") or ch.get("limb_visibility"),
+            limb_visibility=_under_lv,
             hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
             debug_skeleton=bool(v4_doc.get("debug_skeleton") or scene.get("debug_skeleton")),
             gaze_vector=focus_res.gaze_vec,
@@ -875,6 +927,165 @@ def render_v4_scene_frame(
             "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))),
             "is_sitting": is_sitting_char,
         })
+        if _split_bed_layers:
+            if isinstance(_bed_target_obj, dict) and _bed_target_obj.get("prop_kind") == "vector_bed":
+                from v6.blanket_renderer import render_blanket_world_patch
+                from v6.vector_props import get_vector_prop_metadata
+                _bmeta = get_vector_prop_metadata("vector_bed")
+                _bw_px = max(32, int(round(to_px(float(_bed_target_obj.get("width", _bmeta.get("width", 680))), out_w))))
+                _bh_px = max(32, int(round(to_px(float(_bed_target_obj.get("height", _bmeta.get("height", 295))), out_h))))
+                _bcx = to_px(float(_bed_target_obj.get("x", 0.5)), out_w)
+                _bby = to_px(float(_bed_target_obj.get("y", ground_y_norm)), out_h)
+                _bpiv = _bed_target_obj.get("pivot") or _bmeta.get("pivot") or [0.5, 1.0]
+                _bx0 = _bcx - _bw_px * float(_bpiv[0])
+                _by0 = _bby - _bh_px * float(_bpiv[1])
+                _ca = char_anchors[key_id]
+                _blm: dict[str, tuple[float, float]] = {}
+                for _lk in ("neck", "hip", "torso"):
+                    if _lk in _ca:
+                        _blm[_lk] = (_ca[_lk][0] - _bx0, _ca[_lk][1] - _by0)
+                if "l_knee" in _ca and "r_knee" in _ca:
+                    _blm["knee"] = (
+                        (_ca["l_knee"][0] + _ca["r_knee"][0]) * 0.5 - _bx0,
+                        (_ca["l_knee"][1] + _ca["r_knee"][1]) * 0.5 - _by0,
+                    )
+                _arm_exit = None
+                if _split_above_blanket and "r_elbow" in _ca:
+                    _arm_exit = (_ca["r_elbow"][0] - _bx0, _ca["r_elbow"][1] - _by0)
+                _blanket_cov = str(_bed_target_obj.get("blanket_coverage", "cover_waist"))
+                _blanket_img = render_blanket_world_patch(
+                    _bw_px,
+                    _bh_px,
+                    flip_x=bool(_bed_target_obj.get("flip_x", False)),
+                    coverage=_blanket_cov,
+                    body_landmarks=_blm,
+                    breath_phase=(0.0 if _is_stat_ch else 2.0 * math.pi * 0.32 * local_t),
+                    arm_out=_split_above_blanket,
+                    arm_exit_xy=_arm_exit,
+                )
+                _blanket_img.info["anchor"] = (_bw_px * float(_bpiv[0]), _bh_px * float(_bpiv[1]))
+                char_depth_meta.append({
+                    "id": f"{key_id}__draped_blanket",
+                    "rgba": _blanket_img,
+                    "foot_xy": (_bcx, _bby),
+                    "depth_y": ch_depth_y + 100.0,
+                    "depth_mode": "manual",
+                    "z_index": 105,
+                    "is_sitting": False,
+                })
+
+            # Lớp 4 (z=106): Đầu & cổ nhìn thấy được nằm trên gối và mép chăn, tránh bị chăn che mặt
+            _head_over_lv = {
+                "shadow": False,
+                "torso": False,
+                "head": True,
+                "left_leg": False,
+                "right_leg": False,
+                "left_foot": False,
+                "right_foot": False,
+                "shoes": False,
+                "left_arm": False,
+                "left_hand": False,
+                "right_arm": False,
+                "right_hand": False,
+            }
+            char_head_rgba = character.draw_character(
+                char_id=cid,
+                pose=pose,
+                t=local_t,
+                position=(fx, fy),
+                scale=scale,
+                facing=facing,
+                expression=expr,
+                distance_px=dist_px,
+                scene_u=u,
+                prev_pose=prev_pose,
+                pose_blend=pose_blend,
+                speaking=bool(ch.get("speaking", False)),
+                hold=None,
+                is_sitting=is_sitting_char,
+                idle_config=ch.get("idle_config"),
+                joint_overrides=merged_joints or None,
+                shirt_color_override=ch.get("shirt_color"),
+                npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+                role=ch.get("role"),
+                clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+                design=resolved_design if isinstance(resolved_design, dict) else None,
+                walk_speed=walk_speed,
+                ik_targets=ik_local or None,
+                l_hand_gesture=str(l_gest) if l_gest else None,
+                r_hand_gesture=str(r_gest) if r_gest else None,
+                limb_visibility=_head_over_lv,
+                hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
+                debug_skeleton=False,
+                gaze_vector=focus_res.gaze_vec,
+            )
+            char_depth_meta.append({
+                "id": f"{key_id}__head_over_blanket",
+                "rgba": char_head_rgba,
+                "foot_xy": (fx, fy),
+                "depth_y": ch_depth_y + 110.0,
+                "depth_mode": "manual",
+                "z_index": 106,
+                "is_sitting": False,
+            })
+
+        if _split_above_blanket:
+            # Lớp 5 (z=108): Chỉ cánh tay đưa ra khỏi chăn + bàn tay + điện thoại
+            _over_lv = {
+                "shadow": False,
+                "torso": False,
+                "head": False,
+                "left_leg": False,
+                "right_leg": False,
+                "left_foot": False,
+                "right_foot": False,
+                "shoes": False,
+                "left_arm": _two_hand_above,
+                "left_hand": _two_hand_above,
+                "right_arm": True,
+                "right_hand": True,
+            }
+            char_over_rgba = character.draw_character(
+                char_id=cid,
+                pose=pose,
+                t=local_t,
+                position=(fx, fy),
+                scale=scale,
+                facing=facing,
+                expression=expr,
+                distance_px=dist_px,
+                scene_u=u,
+                prev_pose=prev_pose,
+                pose_blend=pose_blend,
+                speaking=False,
+                hold=_effective_hold,
+                is_sitting=is_sitting_char,
+                idle_config=ch.get("idle_config"),
+                joint_overrides=merged_joints or None,
+                shirt_color_override=ch.get("shirt_color"),
+                npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+                role=ch.get("role"),
+                clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+                design=resolved_design if isinstance(resolved_design, dict) else None,
+                walk_speed=walk_speed,
+                ik_targets=ik_local or None,
+                l_hand_gesture=str(l_gest) if l_gest else None,
+                r_hand_gesture=str(r_gest) if r_gest else None,
+                limb_visibility=_over_lv,
+                hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
+                debug_skeleton=False,
+                gaze_vector=focus_res.gaze_vec,
+            )
+            char_depth_meta.append({
+                "id": f"{key_id}__above_blanket",
+                "rgba": char_over_rgba,
+                "foot_xy": (fx, fy),
+                "depth_y": ch_depth_y + 120.0,
+                "depth_mode": "manual",
+                "z_index": 108,
+                "is_sitting": False,
+            })
 
     from v7.depth_sort import DepthEntity, draw_depth_debug_overlay, resolve_object_depth_y, sort_depth_entities
     dyn_all = compiled.dynamic_under_objs + compiled.dynamic_over_objs
@@ -1109,7 +1320,7 @@ def render_v4_scene_frame(
             pending_objs.clear()
 
         for ent in ordered_entities:
-            if not static_over_drawn and (ent.depth_mode == "foreground" or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y > tpl_ground_y + 4.0)):
+            if not static_over_drawn and (ent.depth_mode == "foreground" or ent.z_index >= 106 or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y >= tpl_ground_y - 2.0)):
                 _flush_gpu_objs()
                 dst_rgb = gpu_compositor.alpha_over_rgb_gpu(dst_rgb, compiled.static_over_gpu)
                 static_over_drawn = True
@@ -1219,7 +1430,7 @@ def render_v4_scene_frame(
                     canvas_rgba.alpha_composite(ef_layer)
     static_over_drawn_cpu = compiled.static_over_rgba is None
     for ent in ordered_entities:
-        if not static_over_drawn_cpu and (ent.depth_mode == "foreground" or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y > tpl_ground_y + 4.0)):
+        if not static_over_drawn_cpu and (ent.depth_mode == "foreground" or ent.z_index >= 106 or (ent.kind == "character" and not ent.payload["is_sitting"] and ent.depth_y >= tpl_ground_y - 2.0)):
             canvas_rgba = Image.alpha_composite(canvas_rgba, compiled.static_over_rgba)
             static_over_drawn_cpu = True
         if ent.kind == "object":

@@ -11,53 +11,53 @@ import style as style_lib
 
 VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
     "vector_bed": {
-        "width": 500,
-        "height": 260,
+        "width": 680,
+        "height": 295,
         "pivot": [0.5, 1.0],
         "seat_anchor": [0.46, 0.54],
         "seat_surface": [0.48, 0.54],
         "pelvis_contact": [0.54, 0.54],
         "backrest_contact": [0.18, 0.40],
         "foot_ground": [0.50, 0.96],
-        "surface_anchor": [0.52, 0.54],
-        "mattress_surface": [0.50, 0.54],
+        "surface_anchor": [0.50, 0.52],
+        "mattress_surface": [0.50, 0.52],
         "pillow_anchor": [0.21, 0.44],
         "head_rest_anchor": [0.22, 0.44],
-        "torso_rest_anchor": [0.40, 0.54],
-        "hip_rest_anchor": [0.54, 0.54],
+        "torso_rest_anchor": [0.40, 0.52],
+        "hip_rest_anchor": [0.53, 0.52],
         "blanket_start": [0.42, 0.52],
         "bed_edge": [0.90, 0.54],
         "foot_contact": [0.84, 0.54],
         "ground_contact": [0.5, 0.96],
         "front_direction": "left",
-        "suggested_scale": 1.15,
+        "suggested_scale": 1.0,
     },
     "vector_chair": {
-        "width": 170,
-        "height": 220,
+        "width": 165,
+        "height": 215,
         "pivot": [0.5, 1.0],
-        "seat_anchor": [0.54, 0.54],
-        "seat_surface": [0.54, 0.52],
-        "pelvis_contact": [0.54, 0.52],
+        "seat_anchor": [0.54, 0.58],
+        "seat_surface": [0.54, 0.56],
+        "pelvis_contact": [0.54, 0.56],
         "backrest_contact": [0.26, 0.36],
         "foot_ground": [0.54, 0.96],
         "ground_contact": [0.5, 0.96],
         "front_direction": "right",
     },
     "vector_table": {
-        "width": 250,
-        "height": 200,
+        "width": 320,
+        "height": 210,
         "pivot": [0.5, 1.0],
         "surface_anchor": [0.5, 0.30],
         "ground_contact": [0.5, 0.96],
     },
     "vector_sofa": {
-        "width": 440,
+        "width": 500,
         "height": 230,
         "pivot": [0.5, 1.0],
-        "seat_anchor": [0.50, 0.60],
-        "seat_surface": [0.50, 0.58],
-        "pelvis_contact": [0.46, 0.58],
+        "seat_anchor": [0.46, 0.60],
+        "seat_surface": [0.50, 0.60],
+        "pelvis_contact": [0.46, 0.60],
         "backrest_contact": [0.46, 0.36],
         "armrest_contact": [0.14, 0.48],
         "foot_ground": [0.50, 0.96],
@@ -65,8 +65,8 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "front_direction": "front",
     },
     "vector_desk": {
-        "width": 360,
-        "height": 240,
+        "width": 410,
+        "height": 235,
         "pivot": [0.5, 1.0],
         "surface_anchor": [0.36, 0.25],
         "keyboard_anchor": [0.32, 0.230],
@@ -79,8 +79,8 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "front_direction": "left",
     },
     "vector_laptop": {
-        "width": 124,
-        "height": 86,
+        "width": 115,
+        "height": 80,
         "pivot": [0.5, 1.0],
         "keyboard_anchor": [0.34, 0.78],
         "keyboard_region": [0.14, 0.68, 0.54, 0.88],
@@ -90,8 +90,8 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "front_direction": "left",
     },
     "vector_desktop": {
-        "width": 180,
-        "height": 122,
+        "width": 165,
+        "height": 115,
         "pivot": [0.5, 1.0],
         "keyboard_anchor": [0.26, 0.84],
         "keyboard_region": [0.12, 0.76, 0.42, 0.92],
@@ -101,28 +101,28 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "front_direction": "left",
     },
     "vector_plant": {
-        "width": 140,
-        "height": 240,
+        "width": 155,
+        "height": 260,
         "pivot": [0.5, 1.0],
         "ground_contact": [0.50, 0.96],
     },
     "vector_door": {
-        "width": 210,
-        "height": 470,
+        "width": 235,
+        "height": 520,
         "pivot": [0.5, 1.0],
         "ground_contact": [0.50, 0.98],
     },
     "vector_tv": {
-        "width": 240,
-        "height": 290,
+        "width": 290,
+        "height": 320,
         "pivot": [0.5, 1.0],
         "screen_focus_anchor": [0.38, 0.34],
         "ground_contact": [0.50, 0.96],
         "front_direction": "left",
     },
     "vector_cup": {
-        "width": 44,
-        "height": 48,
+        "width": 24,
+        "height": 26,
         "pivot": [0.5, 1.0],
         "grip_anchor": [0.50, 0.48],
         "handle_anchor": [0.84, 0.52],
@@ -250,6 +250,21 @@ def _draw_desktop_v2(ctx: cairo.Context, x0: float, y_base: float, scale: float 
     ctx.restore()
 
 
+_DRAW_VIEWBOX: dict[str, tuple[float, float]] = {
+    "vector_bed": (500.0, 260.0),
+    "vector_chair": (170.0, 220.0),
+    "vector_table": (250.0, 200.0),
+    "vector_sofa": (440.0, 230.0),
+    "vector_desk": (360.0, 240.0),
+    "vector_laptop": (124.0, 86.0),
+    "vector_desktop": (180.0, 122.0),
+    "vector_plant": (140.0, 240.0),
+    "vector_door": (210.0, 470.0),
+    "vector_tv": (240.0, 290.0),
+    "vector_cup": (44.0, 48.0),
+}
+
+
 def render_vector_prop(
     prop_kind: str,
     width_px: int,
@@ -270,7 +285,7 @@ def render_vector_prop(
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
 
     base = VECTOR_PROP_DEFAULTS.get(prop_kind, VECTOR_PROP_DEFAULTS["vector_chair"])
-    bw, bh = float(base["width"]), float(base["height"])
+    bw, bh = _DRAW_VIEWBOX.get(prop_kind, (float(base["width"]), float(base["height"])))
     ctx.save()
     if flip_x:
         ctx.translate(w, 0)
@@ -316,27 +331,13 @@ def render_vector_prop(
             _fill_and_outline(ctx, wood_light, 4.2)
 
         if part in ("full", "front"):
-            cov = str(blanket_coverage or "cover_waist").strip().lower()
-            if cov not in ("no_blanket", "none", "off"):
-                if cov == "cover_legs":
-                    bx, bw = 248, 171
-                elif cov == "cover_chest":
-                    bx, bw = 148, 271
-                else:
-                    bx, bw = 185, 234
-                # Lớp chăn phồng có đường lượn theo dáng cơ thể nằm trên đệm (y=96..188)
-                ctx.move_to(bx + 12, 102)
-                ctx.curve_to(bx + bw * 0.25, 95, bx + bw * 0.65, 97, bx + bw - 14, 106)
-                ctx.curve_to(bx + bw, 110, bx + bw, 178, bx + bw - 12, 186)
-                ctx.line_to(bx + 14, 188)
-                ctx.curve_to(bx, 188, bx, 108, bx + 12, 102)
-                ctx.close_path()
-                _fill_and_outline(ctx, blanket, 3.8)
-                _rounded_rect(ctx, bx + 12, 108, max(24, bw - 28), 11, 5)
-                ctx.set_source_rgba(1.0, 0.88, 0.80, 0.45)
-                ctx.fill()
-                _rounded_rect(ctx, bx, 100, 28, 88, 10)
-                _fill_and_outline(ctx, blanket_dark, 3.4)
+            from v6.blanket_renderer import draw_draped_blanket
+            draw_draped_blanket(
+                ctx,
+                view_w=500.0,
+                view_h=260.0,
+                coverage=str(blanket_coverage or "cover_waist"),
+            )
 
     elif prop_kind == "vector_chair":
         # Bóng tiếp xúc sàn
