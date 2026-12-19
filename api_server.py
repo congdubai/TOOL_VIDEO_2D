@@ -1309,6 +1309,31 @@ class SegmentedImportRequest(BaseModel):
     segment_json: dict[str, Any]
 
 
+class SegmentedAddSegmentRequest(BaseModel):
+    segment_json: dict[str, Any] | None = None
+    segment_id: str | None = None
+
+
+def _sync_segment_bounds_from_json(proj: Any, seg: Any, seg_doc: dict[str, Any]) -> None:
+    """Cập nhật start/end/frame cho segment thêm thủ công dựa trên scenes trong JSON."""
+    from pipeline.models import time_to_frame_range
+    scenes = [s for s in (seg_doc.get("scenes") or []) if isinstance(s, dict)]
+    if not scenes:
+        return
+    is_local = str(seg_doc.get("time_mode", "global")).strip().lower() == "segment_local"
+    if is_local:
+        prev_end = max((s.end for s in proj.segments if s.segment_id != seg.segment_id and s.order < seg.order), default=0.0)
+        max_end = max(float(s.get("end", 0.0)) for s in scenes)
+        seg.start = round(prev_end, 6)
+        seg.end = round(prev_end + max(0.0, max_end), 6)
+    else:
+        seg.start = round(min(float(s.get("start", 0.0)) for s in scenes), 6)
+        seg.end = round(max(float(s.get("end", 0.0)) for s in scenes), 6)
+    seg.start_frame, seg.end_frame = time_to_frame_range(seg.start, seg.end, proj.fps)
+    if seg.end > float(proj.total_duration or 0.0):
+        proj.total_duration = seg.end
+
+
 def _seg_proj_to_dict(proj: Any) -> dict[str, Any]:
     return {
         "project_id": proj.project_id,
@@ -1447,6 +1472,71 @@ def api_segmented_context(pid: str, sid: str) -> dict[str, Any]:
     return {"ok": True, "context_package": pkg, "prompt_markdown": format_context_prompt_markdown(pkg)}
 
 
+@app.post("/api/segmented/projects/{pid}/segments/add")
+def api_segmented_add_segment(pid: str, req: SegmentedAddSegmentRequest) -> dict[str, Any]:
+    from pipeline.continuity import extract_continuity_state
+    from pipeline.models import ContinuityState, SegmentMetadata, SegmentStatus, SegmentedProject, time_to_frame_range
+    from pipeline.validator import validate_segment_json
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    next_order = max((s.order for s in proj.segments), default=0) + 1
+    sid = (req.segment_id or f"part_{next_order:03d}").strip()
+    existing_ids = {s.segment_id for s in proj.segments}
+    while sid in existing_ids:
+        next_order += 1
+        sid = f"part_{next_order:03d}"
+
+    prev_end = max((s.end for s in proj.segments), default=0.0)
+    sf, ef = time_to_frame_range(prev_end, prev_end, proj.fps)
+    seg = SegmentMetadata(
+        segment_id=sid,
+        order=next_order,
+        start=round(prev_end, 6),
+        end=round(prev_end, 6),
+        start_frame=sf,
+        end_frame=ef,
+    )
+    proj.segments.append(seg)
+
+    if req.segment_json is not None:
+        _sync_segment_bounds_from_json(proj, seg, req.segment_json)
+        rel_path = f"segments/{sid}.json"
+        (proj.project_dir / rel_path).write_text(json.dumps(req.segment_json, indent=2, ensure_ascii=False), encoding="utf-8")
+        seg.json_path = rel_path
+        seg.scene_count = len(req.segment_json.get("scenes") or [])
+        rep = validate_segment_json(proj, sid, req.segment_json)
+        seg.validation_errors = rep.errors
+        seg.validation_warnings = rep.warnings
+        seg.validation_info = rep.info
+        seg.status = SegmentStatus.VALIDATED.value if rep.ok else SegmentStatus.VALIDATION_FAILED.value
+        seg.continuity_out = ContinuityState.from_dict(extract_continuity_state(req.segment_json))
+        proj.save()
+        return {"ok": rep.ok, "segment_id": sid, "validation": rep.to_dict(), "project": _seg_proj_to_dict(proj)}
+
+    proj.save()
+    return {"ok": True, "segment_id": sid, "project": _seg_proj_to_dict(proj)}
+
+
+@app.delete("/api/segmented/projects/{pid}/segments/{sid}")
+def api_segmented_delete_segment(pid: str, sid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    before = len(proj.segments)
+    proj.segments = [s for s in proj.segments if s.segment_id != sid]
+    if len(proj.segments) == before:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy segment '{sid}'.")
+    for idx, s in enumerate(proj.segments, start=1):
+        s.order = idx
+    proj.save()
+    return {"ok": True, "project": _seg_proj_to_dict(proj)}
+
+
 @app.post("/api/segmented/projects/{pid}/segments/{sid}/import")
 def api_segmented_import_json(pid: str, sid: str, req: SegmentedImportRequest) -> dict[str, Any]:
     from pipeline.continuity import extract_continuity_state
@@ -1457,6 +1547,9 @@ def api_segmented_import_json(pid: str, sid: str, req: SegmentedImportRequest) -
         seg = proj.get_segment(sid)
     except (FileNotFoundError, KeyError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    if seg.end <= seg.start:
+        _sync_segment_bounds_from_json(proj, seg, req.segment_json)
 
     rel_path = f"segments/{sid}.json"
     (proj.project_dir / rel_path).write_text(json.dumps(req.segment_json, indent=2, ensure_ascii=False), encoding="utf-8")

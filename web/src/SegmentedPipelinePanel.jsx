@@ -216,6 +216,83 @@ export default function SegmentedPipelinePanel({ onLoadMasterJson }) {
     }
   };
 
+  const handleAddEmptySegment = async () => {
+    if (!project) return;
+    setBusy(true);
+    setErrMsg('');
+    try {
+      const r = await fetch(`/api/segmented/projects/${encodeURIComponent(project.project_id)}/segments/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Add segment failed');
+      setProject(d.project);
+      setSelectedSegId(d.segment_id);
+      setStatusMsg(`Đã thêm dòng mới '${d.segment_id}' — bấm Import JSON trên dòng để nạp file.`);
+    } catch (e) {
+      setErrMsg(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImportMultipleFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !project) return;
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+    setBusy(true);
+    setErrMsg('');
+    let okCount = 0;
+    let lastProj = null;
+    let lastSid = '';
+    try {
+      for (const file of files) {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        const r = await fetch(`/api/segmented/projects/${encodeURIComponent(project.project_id)}/segments/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ segment_json: parsed }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(`${file.name}: ${d.detail || 'Import failed'}`);
+        lastProj = d.project;
+        lastSid = d.segment_id;
+        okCount += 1;
+      }
+      if (lastProj) setProject(lastProj);
+      if (lastSid) setSelectedSegId(lastSid);
+      setStatusMsg(`Đã thêm & import ${okCount}/${files.length} file JSON thành công.`);
+    } catch (ex) {
+      setErrMsg(String(ex.message || ex));
+    } finally {
+      setBusy(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteSegment = async (sid) => {
+    if (!project || !sid) return;
+    setBusy(true);
+    setErrMsg('');
+    try {
+      const r = await fetch(`/api/segmented/projects/${encodeURIComponent(project.project_id)}/segments/${encodeURIComponent(sid)}`, {
+        method: 'DELETE',
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Delete segment failed');
+      setProject(d.project);
+      if (selectedSegId === sid) setSelectedSegId('');
+      setStatusMsg(`Đã xóa dòng '${sid}'.`);
+    } catch (e) {
+      setErrMsg(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleMergeAll = async (exportDownload = false) => {
     if (!project) return;
     setBusy(true);
@@ -294,7 +371,12 @@ export default function SegmentedPipelinePanel({ onLoadMasterJson }) {
             {splitMode === 'manual' && (
               <input value={manualCuts} onChange={(e) => setManualCuts(e.target.value)} placeholder="Mốc cắt (vd: 120, 240, 360)" style={{ width: 170, padding: '4px 8px', background: '#0f131c', color: '#fff', border: '1px solid #2d3748', borderRadius: 6 }} />
             )}
-            <button className="btn btn-blue" disabled={busy} onClick={() => handleGeneratePlan()}>Generate Segment Plan</button>
+            <button className="btn btn-blue" disabled={busy} onClick={handleAddEmptySegment}>+ Thêm dòng</button>
+            <label className="btn btn-blue" style={{ cursor: 'pointer' }}>
+              + Import nhiều JSON
+              <input type="file" multiple accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportMultipleFiles} />
+            </label>
+            <button className="btn" disabled={busy} onClick={() => handleGeneratePlan()}>Generate Segment Plan</button>
             <button className="btn" disabled={busy} onClick={() => handleGeneratePlan('smart')}>Smart Split</button>
             <button className="btn" disabled={busy} onClick={() => handleMergeAll(false)}>Merge All Segments & Load</button>
             <button className="btn" disabled={busy} onClick={() => handleMergeAll(true)}>Export Master JSON</button>
@@ -337,6 +419,7 @@ export default function SegmentedPipelinePanel({ onLoadMasterJson }) {
                       <button className="btn" onClick={() => handleSegAction(seg.segment_id, 'preview')}>Preview</button>
                       <button className="btn" onClick={() => handleSegAction(seg.segment_id, 'approve')}>Approve</button>
                       <button className="btn" onClick={() => handleSegAction(seg.segment_id, 'render')}>Render</button>
+                      <button className="btn" style={{ color: '#f87171' }} onClick={() => handleDeleteSegment(seg.segment_id)}>Xóa</button>
                     </td>
                   </tr>
                 ))}
