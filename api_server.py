@@ -1279,6 +1279,312 @@ def api_v6_clear_cache(asset_id: str | None = None) -> dict[str, Any]:
     return {"ok": True, "removed": removed}
 
 
+# ---------------------------------------------------------------------------
+# Segmented JSON Generation & Project Pipeline API
+# ---------------------------------------------------------------------------
+class SegmentedCreateRequest(BaseModel):
+    project_id: str
+    title: str
+    resolution: str = config.DEFAULT_RESOLUTION
+    fps: int = config.DEFAULT_FPS
+    audio_path: str = ""
+    schema_version: str = "8.0"
+
+
+class SegmentedTimelineRequest(BaseModel):
+    timeline: Any
+    audio_path: str | None = None
+    total_duration: float | None = None
+
+
+class SegmentedPlanRequest(BaseModel):
+    mode: str = "smart"  # smart | manual | fixed
+    target_duration: float = 120.0
+    min_duration: float = 15.0
+    max_duration: float = 240.0
+    cut_points: list[float] | None = None
+
+
+class SegmentedImportRequest(BaseModel):
+    segment_json: dict[str, Any]
+
+
+def _seg_proj_to_dict(proj: Any) -> dict[str, Any]:
+    return {
+        "project_id": proj.project_id,
+        "title": proj.title,
+        "engine_version": proj.engine_version,
+        "schema_version": proj.schema_version,
+        "resolution": proj.resolution,
+        "fps": proj.fps,
+        "audio_path": proj.audio_path,
+        "total_duration": proj.total_duration,
+        "master_timeline": [c.to_dict() for c in proj.master_timeline],
+        "storyboard": proj.storyboard.to_dict(),
+        "character_registry": proj.character_registry,
+        "shared_assets": proj.shared_assets,
+        "segments": [s.to_dict() for s in proj.segments],
+        "updated_at": proj.updated_at,
+    }
+
+
+@app.get("/api/segmented/projects")
+def api_segmented_list() -> dict[str, Any]:
+    from pipeline.models import SegmentedProject, segmented_projects_root
+    items = []
+    for d in sorted(segmented_projects_root().iterdir()):
+        if d.is_dir() and (d / "project.json").exists():
+            try:
+                pr = SegmentedProject.load(d.name)
+                items.append({
+                    "project_id": pr.project_id,
+                    "title": pr.title,
+                    "total_duration": pr.total_duration,
+                    "segment_count": len(pr.segments),
+                    "updated_at": pr.updated_at,
+                })
+            except Exception:  # noqa: BLE001
+                continue
+    return {"projects": items}
+
+
+@app.post("/api/segmented/projects")
+def api_segmented_create(req: SegmentedCreateRequest) -> dict[str, Any]:
+    from pipeline.continuity import default_character_registry
+    from pipeline.models import SegmentedProject
+    safe_id = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in req.project_id.strip()) or "project_01"
+    proj = SegmentedProject(
+        project_id=safe_id,
+        title=req.title.strip() or safe_id,
+        resolution=req.resolution,
+        fps=int(req.fps),
+        audio_path=req.audio_path,
+        schema_version=req.schema_version,
+        character_registry=default_character_registry(),
+    )
+    proj.save()
+    return {"ok": True, "project": _seg_proj_to_dict(proj)}
+
+
+@app.get("/api/segmented/projects/{pid}")
+def api_segmented_get(pid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"ok": True, "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/timeline")
+def api_segmented_import_timeline(pid: str, req: SegmentedTimelineRequest) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    from pipeline.planner import parse_master_timeline
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    cues, total_dur = parse_master_timeline(req.timeline)
+    if req.total_duration and req.total_duration > total_dur:
+        total_dur = float(req.total_duration)
+    proj.master_timeline = cues
+    proj.total_duration = total_dur
+    if req.audio_path is not None:
+        proj.audio_path = req.audio_path
+    proj.save()
+    return {"ok": True, "cue_count": len(cues), "total_duration": total_dur, "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/plan")
+def api_segmented_plan(pid: str, req: SegmentedPlanRequest) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    from pipeline.planner import plan_segments
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    segs = plan_segments(
+        proj.master_timeline,
+        total_duration=proj.total_duration,
+        mode=req.mode,
+        target_duration=req.target_duration,
+        min_duration=req.min_duration,
+        max_duration=req.max_duration,
+        cut_points=req.cut_points,
+        fps=proj.fps,
+    )
+    proj.segments = segs
+    proj.save()
+    return {"ok": True, "segment_count": len(segs), "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/storyboard")
+def api_segmented_storyboard(pid: str, payload: dict[str, Any]) -> dict[str, Any]:
+    from pipeline.models import GlobalStoryboard, SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if isinstance(payload.get("storyboard"), dict):
+        proj.storyboard = GlobalStoryboard.from_dict(payload["storyboard"])
+    if isinstance(payload.get("character_registry"), dict):
+        proj.character_registry.update(payload["character_registry"])
+    if isinstance(payload.get("shared_assets"), dict):
+        proj.shared_assets.update(payload["shared_assets"])
+    proj.save()
+    return {"ok": True, "project": _seg_proj_to_dict(proj)}
+
+
+@app.get("/api/segmented/projects/{pid}/segments/{sid}/context")
+def api_segmented_context(pid: str, sid: str) -> dict[str, Any]:
+    from pipeline.context_package import build_segment_context_package, format_context_prompt_markdown
+    from pipeline.models import SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+        pkg = build_segment_context_package(proj, sid)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"ok": True, "context_package": pkg, "prompt_markdown": format_context_prompt_markdown(pkg)}
+
+
+@app.post("/api/segmented/projects/{pid}/segments/{sid}/import")
+def api_segmented_import_json(pid: str, sid: str, req: SegmentedImportRequest) -> dict[str, Any]:
+    from pipeline.continuity import extract_continuity_state
+    from pipeline.models import ContinuityState, SegmentStatus, SegmentedProject
+    from pipeline.validator import validate_segment_json
+    try:
+        proj = SegmentedProject.load(pid)
+        seg = proj.get_segment(sid)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    rel_path = f"segments/{sid}.json"
+    (proj.project_dir / rel_path).write_text(json.dumps(req.segment_json, indent=2, ensure_ascii=False), encoding="utf-8")
+    seg.json_path = rel_path
+    seg.scene_count = len(req.segment_json.get("scenes") or [])
+    seg.status = SegmentStatus.IMPORTED.value
+
+    rep = validate_segment_json(proj, sid, req.segment_json)
+    seg.validation_errors = rep.errors
+    seg.validation_warnings = rep.warnings
+    seg.validation_info = rep.info
+    seg.status = SegmentStatus.VALIDATED.value if rep.ok else SegmentStatus.VALIDATION_FAILED.value
+    seg.continuity_out = ContinuityState.from_dict(extract_continuity_state(req.segment_json))
+    proj.save()
+    return {"ok": rep.ok, "validation": rep.to_dict(), "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/segments/{sid}/validate")
+def api_segmented_validate(pid: str, sid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentStatus, SegmentedProject
+    from pipeline.validator import validate_segment_json
+    try:
+        proj = SegmentedProject.load(pid)
+        seg = proj.get_segment(sid)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not seg.json_path or not (proj.project_dir / seg.json_path).exists():
+        raise HTTPException(status_code=400, detail=f"Segment '{sid}' chưa import JSON.")
+    seg_doc = json.loads((proj.project_dir / seg.json_path).read_text(encoding="utf-8"))
+    rep = validate_segment_json(proj, sid, seg_doc)
+    seg.validation_errors = rep.errors
+    seg.validation_warnings = rep.warnings
+    seg.validation_info = rep.info
+    seg.status = SegmentStatus.VALIDATED.value if rep.ok else SegmentStatus.VALIDATION_FAILED.value
+    proj.save()
+    return {"ok": rep.ok, "validation": rep.to_dict(), "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/segments/{sid}/preview")
+def api_segmented_preview(pid: str, sid: str) -> dict[str, Any]:
+    import numpy as np
+    from pipeline.models import SegmentStatus, SegmentedProject
+    from v4.runner import _build_v4_backgrounds
+    from v4.scene_graph import render_v4_scene_frame
+    try:
+        proj = SegmentedProject.load(pid)
+        seg = proj.get_segment(sid)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not seg.json_path or not (proj.project_dir / seg.json_path).exists():
+        raise HTTPException(status_code=400, detail=f"Segment '{sid}' chưa import JSON.")
+    seg_doc = json.loads((proj.project_dir / seg.json_path).read_text(encoding="utf-8"))
+    scenes = seg_doc.get("scenes") or []
+    if not scenes:
+        raise HTTPException(status_code=400, detail="Segment không có scene nào.")
+    doc_full = {
+        "schema_version": seg_doc.get("schema_version", proj.schema_version),
+        "title": proj.title,
+        "resolution": "960x540",
+        "fps": proj.fps,
+        "assets": {**proj.shared_assets, **(seg_doc.get("assets") or {})},
+        "scenes": scenes,
+    }
+    bg_map = _build_v4_backgrounds(doc_full, 960, 540, regen=False)
+    sc0 = scenes[0]
+    dur = max(0.05, float(sc0.get("end", 1.0)) - float(sc0.get("start", 0.0)))
+    rng = np.random.default_rng(42)
+    fr = render_v4_scene_frame(doc_full, sc0, bg_map.get(0), 960, 540, dur * 0.5, float(sc0.get("start", 0.0)) + dur * 0.5, 0.5, rng)
+    buf = io.BytesIO()
+    Image.fromarray(fr).save(buf, format="PNG")
+    b64 = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    if seg.status in (SegmentStatus.IMPORTED.value, SegmentStatus.VALIDATED.value):
+        seg.status = SegmentStatus.PREVIEWED.value
+        proj.save()
+    return {"ok": True, "image_base64": b64, "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/segments/{sid}/approve")
+def api_segmented_approve(pid: str, sid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentStatus, SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+        seg = proj.get_segment(sid)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if seg.validation_errors:
+        raise HTTPException(status_code=400, detail="Không thể phê duyệt segment còn lỗi ERROR.")
+    seg.status = SegmentStatus.APPROVED.value
+    proj.save()
+    return {"ok": True, "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/segments/{sid}/render")
+def api_segmented_render_one(pid: str, sid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    from pipeline.segment_renderer import render_single_segment
+    try:
+        proj = SegmentedProject.load(pid)
+        mp4 = render_single_segment(proj, sid, force=True)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "render_path": str(mp4), "project": _seg_proj_to_dict(proj)}
+
+
+@app.post("/api/segmented/projects/{pid}/merge")
+def api_segmented_merge(pid: str, strict: bool = True) -> dict[str, Any]:
+    from pipeline.merger import MergeError, merge_project_segments
+    from pipeline.models import SegmentedProject
+    try:
+        proj = SegmentedProject.load(pid)
+        master_doc = merge_project_segments(proj, strict=strict)
+    except (FileNotFoundError, MergeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "master_json": master_doc, "master_path": str(proj.project_dir / "master_merged.json")}
+
+
+@app.post("/api/segmented/projects/{pid}/assemble")
+def api_segmented_assemble(pid: str) -> dict[str, Any]:
+    from pipeline.models import SegmentedProject
+    from pipeline.segment_renderer import assemble_rendered_segments
+    try:
+        proj = SegmentedProject.load(pid)
+        out = assemble_rendered_segments(proj)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "output_path": str(out)}
+
+
 # Phục vụ bản build React (web/dist) nếu đã build
 _WEB_DIST = config.BASE_DIR / "web" / "dist"
 if _WEB_DIST.exists():

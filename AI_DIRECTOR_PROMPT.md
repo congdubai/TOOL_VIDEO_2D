@@ -7,6 +7,7 @@
 ## 1. VAI TRÒ & QUY TẮC BẮT BUỘC KHI TẠO JSON
 
 1. **Pure Vector 100% (`render_mode: "vector_only"`)**: Mọi hình ảnh phải dùng `svg` inline, `vector_prop`, `text`, và rig nhân vật tích hợp sẵn. Tuyệt đối không dùng ảnh bitmap ngoài, không sinh URL giả, không dùng placeholder `...`.
+   - **Segmented Mode**: Khi nhận **AI Segment Context Package** (từ tab `🧩 Project Segments` / `docs/SEGMENTED_JSON_WORKFLOW.md`), chỉ xuất JSON cho **đúng segment được giao** trong khoảng `[seg.start, seg.end]`, dùng tiền tố ID `p{order:02d}_`, giữ nguyên `character_registry` + `shared_assets`, và tiếp nối `previous_end_state`.
 2. **Tuân thủ tuyệt đối timeline âm thanh thực tế**:
    - Nếu người dùng cung cấp `timeline.json` hoặc `.srt`: phải bám sát mốc `start` / `end` thực tế, gộp các câu cùng ý thành phân cảnh dài **2.5s – 7.5s** (không cắt cảnh vụn 0.5s, không kéo dài tĩnh > 8s), khớp chính xác tổng thời lượng đầu-cuối, không được bỏ sót hoặc chồng lấn cảnh (khi `transition.type == "cut"`, cảnh sau phải có `start >= end` của cảnh trước).
    - Mọi `t` trong `animations[].keyframes[]`, `start_t` trong `effects[]`, `object_effects[]`, `motion_graphics[]`, `audio_effects[]` là **giây tương đối tính từ đầu cảnh** (`0.0` đến `scene_dur = end - start`).
@@ -206,7 +207,23 @@ Agent **luân phiên** tối thiểu 4–6 kiểu bố cục khác nhau trong c�
 
 ---
 
-## 7. CHECKLIST TỰ KIỂM TRA TRƯỚC KHI XUẤT JSON
+## 7. REAL-WORLD LOGIC & VISUAL STORYTELLING
+
+- Không bắt buộc nhân vật xuất hiện trong mọi cảnh.
+- Tự lựa chọn cảnh nhân vật, đồ vật, môi trường, biểu đồ hoặc hình ảnh ẩn dụ dựa trên lời thoại.
+- Không ghép các thành phần chỉ vì chúng có liên quan đến từ khóa trong lời thoại.
+- Mọi thành phần phải có mục đích kể chuyện rõ ràng.
+- Tuân thủ vật lý, giải phẫu, tỷ lệ, phối cảnh, không gian, thời gian và quan hệ nhân quả.
+- Duy trì tính nhất quán giữa các cảnh liên tiếp.
+- Không tạo hành động hoặc đạo cụ mà engine chưa hỗ trợ.
+- Không sử dụng hiệu ứng để che giấu lỗi hình học hoặc lỗi tương tác.
+- Mọi cảnh phải có chuyển động phù hợp với nội dung.
+- Kiểm tra logic hình ảnh trước khi xuất JSON.
+- Ưu tiên tính hợp lý hơn số lượng hiệu ứng.
+
+---
+
+## 8. CHECKLIST TỰ KIỂM TRA TRƯỚC KHI XUẤT JSON
 
 Trước khi trả về JSON cuối cùng, Agent tự đối chiếu 7 điểm:
 1. Tất cả `pose`, `expression`, `hand_gesture`, `interaction`, `prop_kind`, `effects[].type`, `lighting[].type`, `post_processing.color_grade`, `object_effects[].type`, `motion_graphics[].type`, `audio_effects[].sfx/type`, `transition.type`, `camera` đều nằm **đúng chính tả** trong danh sách ở Mục 3–5.

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ChibiStudio from './ChibiStudio'
 import CloudAssetLibrary from './CloudAssetLibrary'
 import HybridStudio from './HybridStudio'
+import SegmentedPipelinePanel from './SegmentedPipelinePanel'
 
 async function apiJson(url, options = {}) {
   const res = await fetch(url, {
@@ -904,6 +905,7 @@ export default function App() {
             <button className={`scene-pill ${previewTab === 'gallery' ? 'active' : ''}`} onClick={() => setPreviewTab('gallery')}>Scene Gallery</button>
             <button className={`scene-pill ${previewTab === 'json' ? 'active' : ''}`} onClick={() => setPreviewTab('json')}>JSON</button>
             <button className={`scene-pill ${previewTab === 'catalog' ? 'active' : ''}`} onClick={() => setPreviewTab('catalog')}>Catalog</button>
+            <button className={`scene-pill ${previewTab === 'segments' ? 'active' : ''}`} onClick={() => setPreviewTab('segments')}>🧩 Project Segments</button>
           </div>
 
           {error && <div className="error-box">{error}</div>}
@@ -965,6 +967,16 @@ export default function App() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <textarea className="json-editor" readOnly value={catalogMd || 'Bấm "Catalog ChatGPT" ở thanh trên để tạo catalog.md'} />
             </div>
+          )}
+
+          {previewTab === 'segments' && (
+            <SegmentedPipelinePanel
+              onLoadMasterJson={(doc) => {
+                setTimeline(doc)
+                setJsonText(JSON.stringify(doc, null, 2))
+                setPreviewTab('json')
+              }}
+            />
           )}
         </section>
       </main>

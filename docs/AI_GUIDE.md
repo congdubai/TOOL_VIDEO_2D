@@ -431,3 +431,13 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 - **Lying with phone**: khi nhân vật dùng `lying_with_phone`, `lying_with_phone_two_hands` hoặc `lying_with_book` trên `vector_bed` có chăn (`blanket_coverage` khác `no_blanket`), engine tự tách cánh tay giơ lên + bàn tay + vật cầm sang lớp trên chăn (`z_index = 108`) trong khi thân và chân nằm gọn dưới chăn (`z_index = 50 < 105`).
 - **Furniture validation**: `v4/schema_v4.py` tự cảnh báo nếu `vector_chair` chồng lấn `vector_tv` hoặc `vector_door` đặt lơ lửng cao hơn sàn.
 
+---
+
+## 15. Segmented JSON Generation & Project Pipeline (Video dài 8–60 phút)
+
+- Tài liệu quy trình đầy đủ: [SEGMENTED_JSON_WORKFLOW.md](file:///D:/TOOL_VIDEO_2D/docs/SEGMENTED_JSON_WORKFLOW.md) và `MASTER_PROMPT.md` (Mục 17).
+- Package backend `pipeline/`: `models.py` (`SegmentedProject`, `SegmentMetadata`, `GlobalStoryboard`, `ContinuityState`), `planner.py` (`parse_master_timeline`, `plan_segments`), `continuity.py`, `context_package.py`, `validator.py`, `merger.py`, `segment_renderer.py`.
+- UI: Tab **🎬 Vector Animation** → **🧩 Project Segments** (`web/src/SegmentedPipelinePanel.jsx`).
+- Quy tắc cốt lõi: `Master Timeline` là nguồn thời gian duy nhất; mặc định mỗi segment dùng thời gian tuyệt đối `[seg.start, seg.end]` (hoặc `time_mode: "segment_local"` được cộng offset đúng 1 lần khi merge), tiền tố ID `p{order:02d}_`, hợp nhất deterministic qua `merge_project_segments`.
+
+
