@@ -134,3 +134,54 @@ def run_v9_spatial_validation(data: dict[str, Any], rep: Any, issue_cls: Any) ->
             repeat_streak = 0
             prev_sig = None
 
+        # 5. Visual Quality & Performance Budget Heuristic Checks (chỉ Warning / Suggestion)
+        from v9.performance_budget import estimate_scene_budget
+        assets_dict = data.get("assets") if isinstance(data.get("assets"), dict) else {}
+        budget = estimate_scene_budget(sc, assets=assets_dict)
+        if budget["fps_risk"]:
+            rep.warnings.append(issue_cls(
+                "warning", sid, None, "performance.budget_risk",
+                spath, budget["estimated_render_ms"],
+                f"Cảnh '{sid}' có độ phức tạp cao (~{budget['estimated_render_ms']}ms/frame, grade={budget['budget_grade']}), có nguy cơ giảm FPS.",
+                "Giảm số particle/blur hoặc gom các SVG tĩnh thành asset dùng chung.",
+            ))
+        if budget["active_object_count"] > 18:
+            rep.warnings.append(issue_cls(
+                "warning", sid, None, "visual.excessive_objects",
+                f"{spath}.objects", budget["active_object_count"],
+                f"Cảnh '{sid}' có {budget['active_object_count']} đối tượng cùng lúc (>18), dễ gây rối bố cục.",
+                "Tách thành 2 phân cảnh hoặc gom nhóm đối tượng nền.",
+            ))
+
+        dur = float(sc.get("end", 0.0) or 0.0) - float(sc.get("start", 0.0) or 0.0)
+        has_cam_move = bool(sc.get("camera_effects") or (sc.get("camera") and sc.get("camera") != "static"))
+        if dur > 9.0 and budget["animated_object_count"] == 0 and not has_cam_move and budget["effect_count"] == 0:
+            rep.suggestions.append(issue_cls(
+                "suggestion", sid, None, "visual.prolonged_static_scene",
+                spath, round(dur, 2),
+                f"Cảnh '{sid}' kéo dài {dur:.1f}s nhưng hoàn toàn tĩnh (không animation, camera hoặc FX).",
+                "Thêm slow_zoom_in, motion_graphics hoặc hành động nhân vật.",
+            ))
+
+        cam_fx = sc.get("camera_effects") if isinstance(sc.get("camera_effects"), dict) else {}
+        if str(cam_fx.get("mode", "")).lower() == "camera_shake" and float(cam_fx.get("intensity", 1.0)) > 1.8:
+            rep.warnings.append(issue_cls(
+                "warning", sid, None, "camera.excessive_shake",
+                f"{spath}.camera_effects.intensity", cam_fx.get("intensity"),
+                "Cường độ rung camera > 1.8 có thể gây khó chịu cho người xem.",
+                "Giữ intensity trong khoảng 0.4..1.4.",
+            ))
+
+        for o_idx, obj in enumerate(objs):
+            if not isinstance(obj, dict) or obj.get("motion_path"):
+                continue
+            ox, oy = obj.get("x"), obj.get("y")
+            if isinstance(ox, (int, float)) and isinstance(oy, (int, float)):
+                if float(ox) < -0.10 or float(ox) > 1.10 or float(oy) < -0.10 or float(oy) > 1.10:
+                    rep.warnings.append(issue_cls(
+                        "warning", sid, str(obj.get("id", f"obj_{o_idx}")), "visual.out_of_frame",
+                        f"{spath}.objects[{o_idx}]", [ox, oy],
+                        f"Đối tượng '{obj.get('id')}' nằm ngoài khung hình chuẩn [0..1].",
+                        "Đưa x, y vào trong [0.05..0.95] nếu không dùng motion_path.",
+                    ))
+

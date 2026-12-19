@@ -1,0 +1,161 @@
+{
+  "schema_version": "8.0",
+  "title": "V10 Cinematic Morning Alarm Demo",
+  "render_mode": "vector_only",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_preset": "standard",
+  "scenes": [
+    {
+      "id": "s01_morning_alarm_ring",
+      "start": 0.0,
+      "end": 4.5,
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day",
+        "props": ["rug", "wall_chart"]
+      },
+      "objects": [
+        {"id": "win_01", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "plant_01", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.88, "y": 0.85, "z_index": 15},
+        {"id": "nightstand_01", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_01", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_01", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {"id": "main_character", "pose": "sleeping_on_back", "facing": "right", "interact_with": "bed_01", "interaction": "lie_on_bed", "expression": "sleepy"}
+      ],
+      "object_effects": [
+        {"target_id": "clock_01", "type": "shaking", "start_t": 1.6, "duration": 2.4}
+      ],
+      "effects": [
+        {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.65, "z_index": 80},
+        {"type": "dust", "region": [0.55, 0.15, 0.92, 0.65], "opacity": 0.45, "z_index": 82}
+      ],
+      "motion_graphics": [
+        {"type": "pop_label", "text": "RENG RENG!", "start_t": 1.7, "duration": 1.8, "x": 0.22, "y": 0.56}
+      ],
+      "audio_effects": [
+        {"type": "notification", "t": 1.6, "volume": 0.15}
+      ],
+      "camera_effects": {"mode": "slow_zoom_in", "zoom_to": 1.16}
+    },
+    {
+      "id": "s02_wake_and_yawn",
+      "start": 4.5,
+      "end": 9.5,
+      "transition": "cut",
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day",
+        "props": ["rug", "wall_chart"]
+      },
+      "objects": [
+        {"id": "win_02", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "plant_02", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.88, "y": 0.85, "z_index": 15},
+        {"id": "nightstand_02", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_02", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_02", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "waking_up",
+          "facing": "right",
+          "interact_with": "bed_02",
+          "interaction": "lie_on_bed",
+          "actions": [
+            {"t": 0.0, "pose": "waking_up", "expression": "tired"},
+            {"t": 1.5, "pose": "yawning", "expression": "surprised"},
+            {"t": 3.5, "pose": "waking_up", "expression": "tired"}
+          ]
+        }
+      ],
+      "effects": [
+        {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.75, "z_index": 80}
+      ],
+      "camera_effects": {"mode": "medium_shot", "x": 0.45, "y": 0.72, "zoom": 1.32}
+    },
+    {
+      "id": "s03_check_phone_dismiss",
+      "start": 9.5,
+      "end": 13.5,
+      "transition": "cut",
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day",
+        "props": ["rug", "wall_chart"]
+      },
+      "objects": [
+        {"id": "win_03", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "nightstand_03", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_03", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_03", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "checking_phone",
+          "facing": "right",
+          "interact_with": "bed_03",
+          "interaction": "lie_on_bed",
+          "clip": "check_and_dismiss_phone",
+          "hold": {"right": "phone", "hand": "right"}
+        }
+      ],
+      "motion_graphics": [
+        {"type": "thought_bubble", "text": "Ngủ thêm 5 phút...", "start_t": 1.4, "duration": 2.2, "x": 0.42, "y": 0.44}
+      ],
+      "audio_effects": [
+        {"type": "tap", "t": 1.8, "volume": 0.14}
+      ],
+      "camera_effects": {"mode": "dynamic_focus", "x": 0.44, "y": 0.72, "zoom": 1.42}
+    },
+    {
+      "id": "s04_timelapse_five_minutes",
+      "start": 13.5,
+      "end": 18.0,
+      "transition": {"type": "crossfade", "duration": 0.35},
+      "background": {
+        "template": "bedroom",
+        "time_of_day": "day",
+        "props": ["rug", "wall_chart"]
+      },
+      "objects": [
+        {"id": "win_04", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "plant_04", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.88, "y": 0.85, "z_index": 15},
+        {"id": "nightstand_04", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_04", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.72, "z_index": 22},
+        {"id": "bed_04", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {"id": "main_character", "pose": "sleeping_on_back", "facing": "right", "interact_with": "bed_04", "interaction": "lie_on_bed", "expression": "sleepy"}
+      ],
+      "animations": [
+        {
+          "target_id": "clock_04",
+          "property": "rotation",
+          "easing": "linear",
+          "keyframes": [
+            {"t": 0.0, "value": 0},
+            {"t": 4.5, "value": 360}
+          ]
+        }
+      ],
+      "effects": [
+        {"type": "day_night_cycle", "opacity": 0.45, "z_index": 78},
+        {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.85, "speed": 1.8, "z_index": 80}
+      ],
+      "motion_graphics": [
+        {"type": "time_card", "text": "5 phút sau...", "start_t": 0.8, "duration": 2.8, "x": 0.26, "y": 0.06}
+      ],
+      "audio_effects": [
+        {"type": "tick", "t": 0.4, "volume": 0.14},
+        {"type": "tick", "t": 1.4, "volume": 0.14},
+        {"type": "tick", "t": 2.4, "volume": 0.14}
+      ],
+      "camera_effects": {"mode": "slow_zoom_out", "zoom_from": 1.25}
+    }
+  ]
+}
+

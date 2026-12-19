@@ -440,4 +440,18 @@ V8 nâng cấp tab Vector Animation thành hệ thống dựng phim tài liệu 
 - UI: Tab **🎬 Vector Animation** → **🧩 Project Segments** (`web/src/SegmentedPipelinePanel.jsx`).
 - Quy tắc cốt lõi: `Master Timeline` là nguồn thời gian duy nhất; mặc định mỗi segment dùng thời gian tuyệt đối `[seg.start, seg.end]` (hoặc `time_mode: "segment_local"` được cộng offset đúng 1 lần khi merge), tiền tố ID `p{order:02d}_`, hợp nhất deterministic qua `merge_project_segments`.
 
+---
+
+## 16. V10 Cinematic 2D Vector Storytelling Engine (Master Upgrade V2)
+
+- **Reusable Vector Props (`v6/vector_props.py`)**: Bổ sung `vector_clock`, `vector_window`, `vector_bedside_table`, `vector_phone`, `vector_book` (đồng bộ World Scale & surface anchor).
+- **Expressive Poses & Reusable Clips (`v5/skeleton.py`, `v4/scene_graph.py`)**:
+  - Poses mới: `yawning`, `stretching`, `checking_phone`, `dismiss_alarm`, `nodding`, `head_shake`, `leaning_back`.
+  - `REUSABLE_ANIMATION_CLIPS` (gắn qua `character.clip`): `morning_wake_yawn`, `check_and_dismiss_phone`, `idle_breathe_blink`, `walk_and_stop`, `head_nod_agree`, `thinking_ponder`.
+- **Cinematic Camera Shots (`v8/camera_parallax.py`)**: `tilt_up`, `tilt_down`, `close_up`, `extreme_close_up`, `medium_shot`, `wide_shot`.
+- **Procedural Vector VFX (`v8/environment_fx.py`)**: `sunlight_rays`, `day_night_cycle`, `stress_scribble`, `inspiration_bulb`, `exhaustion_sweat`, `confusion_marks`.
+- **Render Optimization (`v6/blanket_renderer.py`, `v4/scene_graph.py`)**: Quantized LRU cache `_BLANKET_PATCH_CACHE` (24 bước/chu kỳ thở) và early visibility/off-screen culling trong `_flush_gpu_objs`.
+- **Performance Budget & Visual Quality Validator (`v9/performance_budget.py`, `v9/validator_v9.py`, `pipeline/context_package.py`)**: `estimate_scene_budget`, `estimate_document_budget` và heuristic warnings (`performance.budget_risk`, `visual.excessive_objects`, `visual.prolonged_static_scene`, `camera.excessive_shake`, `visual.out_of_frame`).
+- **Demo chuẩn**: [v10_morning_alarm_cinematic.json](file:///D:/TOOL_VIDEO_2D/demos/v10_morning_alarm_cinematic.json) (18s, 4 cảnh).
+
 

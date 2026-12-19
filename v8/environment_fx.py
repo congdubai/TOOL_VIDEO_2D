@@ -12,6 +12,8 @@ ENVIRONMENT_EFFECT_TYPES: tuple[str, ...] = (
     "stars", "sparkle", "lightning", "wind", "falling_leaves", "bubbles",
     "fireflies", "water_ripple", "water_splash", "embers", "confetti",
     "speed_lines", "shockwave", "floating_particles",
+    "sunlight_rays", "day_night_cycle", "stress_scribble",
+    "inspiration_bulb", "exhaustion_sweat", "confusion_marks",
 )
 
 _COLOR_PRESETS: dict[str, tuple[int, int, int]] = {
@@ -282,6 +284,38 @@ def render_environment_effect(
             a = int(220 * opacity * (1.0 - u_r))
             yr = rad * (0.42 if etype == "water_ripple" else 1.0)
             draw.ellipse([ox - rad, oy - yr, ox + rad, oy + yr], outline=(*rgb, a), width=max(2, int(5 * size_mul * (1.0 - u_r * 0.6))))
+
+    elif etype == "sunlight_rays":
+        # Tia nắng xiên buổi sáng quét nhẹ qua khung cửa sổ
+        shift_x = math.sin(t_eff * 0.6 * speed) * 28 * spread
+        for b in range(4):
+            x_top = rw * (0.15 + b * 0.16) + shift_x
+            w_b = rw * (0.09 + (b % 2) * 0.04)
+            poly = [(x_top, 0), (x_top + w_b, 0), (x_top + w_b + rh * 0.42, rh), (x_top + rh * 0.32, rh)]
+            draw.polygon(poly, fill=(255, 244, 198, int((48 - b * 6) * opacity)))
+
+    elif etype == "day_night_cycle":
+        u_prog = min(1.0, max(0.0, t_eff / max(0.1, float(scene_dur))))
+        u_cy = 0.5 * (1.0 - math.cos(u_prog * math.pi))
+        tint = (24, 38, 72, int(95 * (1.0 - u_cy) * opacity)) if u_cy < 0.5 else (255, 224, 168, int(45 * u_cy * opacity))
+        draw.rectangle([0, 0, rw, rh], fill=tint)
+
+    elif etype in ("stress_scribble", "confusion_marks", "exhaustion_sweat", "inspiration_bulb"):
+        ox, oy = cx - rx, cy - ry
+        pulse = 1.0 + 0.08 * math.sin(t_eff * 6.0 * speed)
+        if etype == "stress_scribble":
+            pts = [(ox + math.cos(k * 0.9 + t_eff * 4) * (14 + (k % 3) * 6) * size_mul, oy + math.sin(k * 1.1) * 10 * size_mul) for k in range(9)]
+            draw.line(pts, fill=(220, 48, 48, int(230 * opacity)), width=max(2, int(3 * size_mul)))
+        elif etype == "exhaustion_sweat":
+            dy_s = ((t_eff * 24 * speed) % 14) * size_mul
+            draw.polygon([(ox, oy - 8 * size_mul + dy_s), (ox - 6 * size_mul, oy + 4 * size_mul + dy_s), (ox + 6 * size_mul, oy + 4 * size_mul + dy_s)], fill=(125, 208, 255, int(225 * opacity)))
+        elif etype == "inspiration_bulb":
+            r_b = 14 * size_mul * pulse
+            draw.ellipse([ox - r_b, oy - r_b, ox + r_b, oy + r_b], fill=(255, 232, 92, int(225 * opacity)), outline=(34, 34, 38, int(230 * opacity)), width=2)
+        else:
+            r_c = 12 * size_mul * pulse
+            draw.arc([ox - r_c, oy - r_c, ox + r_c, oy + r_c], start=210, end=40, fill=(45, 55, 72, int(230 * opacity)), width=max(2, int(3 * size_mul)))
+            draw.ellipse([ox - 2, oy + r_c * 0.85, ox + 2, oy + r_c * 0.85 + 4], fill=(45, 55, 72, int(230 * opacity)))
 
     if rx == 0 and ry == 0 and rw == out_w and rh == out_h:
         return layer

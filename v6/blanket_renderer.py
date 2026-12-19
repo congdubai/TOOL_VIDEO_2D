@@ -264,6 +264,9 @@ def draw_draped_blanket(
     ctx.restore()
 
 
+_BLANKET_PATCH_CACHE: dict[tuple[Any, ...], Image.Image] = {}
+
+
 def render_blanket_world_patch(
     width_px: int,
     height_px: int,
@@ -275,9 +278,20 @@ def render_blanket_world_patch(
     arm_out: bool = False,
     arm_exit_xy: tuple[float, float] | None = None,
 ) -> Image.Image:
-    """Render ảnh RGBA của tấm chăn khớp kích thước prop giường (để composite ở z_index=105)."""
+    """Render ảnh RGBA của tấm chăn khớp kích thước prop giường (có cache lượng tử hóa nhịp thở)."""
     w = max(32, int(width_px))
     h = max(32, int(height_px))
+    q_breath = int(round((breath_phase % (2.0 * math.pi)) / (2.0 * math.pi) * 24.0)) % 24
+    lm_key = tuple(
+        (k, round(float(v[0]), 0), round(float(v[1]), 0))
+        for k, v in sorted((body_landmarks or {}).items())
+    )
+    arm_key = (round(float(arm_exit_xy[0]), 0), round(float(arm_exit_xy[1]), 0)) if arm_exit_xy is not None else None
+    ckey = (w, h, bool(flip_x), str(coverage), lm_key, q_breath, bool(arm_out), arm_key)
+    cached = _BLANKET_PATCH_CACHE.get(ckey)
+    if cached is not None:
+        return cached.copy()
+
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(surf)
     ctx.save()
@@ -313,4 +327,8 @@ def render_blanket_world_patch(
     )
     ctx.restore()
     buf = bytes(surf.get_data())
-    return Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", 0, 1).copy()
+    out_img = Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", 0, 1).copy()
+    if len(_BLANKET_PATCH_CACHE) > 128:
+        _BLANKET_PATCH_CACHE.clear()
+    _BLANKET_PATCH_CACHE[ckey] = out_img
+    return out_img.copy()

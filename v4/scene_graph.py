@@ -618,6 +618,11 @@ def render_v4_scene_frame(
         seq_l_gest: str | None = None
         seq_r_gest: str | None = None
         seq = ch.get("actions") or ch.get("pose_sequence")
+        if not seq and ch.get("clip"):
+            from v5.skeleton import REUSABLE_ANIMATION_CLIPS
+            _clip_pts = REUSABLE_ANIMATION_CLIPS.get(str(ch["clip"]).strip().lower())
+            if _clip_pts:
+                seq = [{"t": round(float(cp["u"]) * scene_dur, 4), **{k: v for k, v in cp.items() if k != "u"}} for cp in _clip_pts]
         if isinstance(seq, list) and seq and "pose" not in ov:
             p_res = evaluate_pose_track({"keyframes": seq}, local_t, global_t)
             if p_res is not None:
@@ -830,9 +835,10 @@ def render_v4_scene_frame(
             "lying_on_back", "lying_on_side", "lying_on_stomach",
             "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book",
             "resting_on_bed", "reclining_on_bed", "waking_up", "stretching_in_bed",
+            "yawning", "checking_phone", "dismiss_alarm",
         )
         _has_bed_blanket = _bed_has_blanket or _any_scene_bed_blanket
-        _raised_bed_poses = ("lying_with_phone", "lying_with_phone_two_hands", "lying_with_book")
+        _raised_bed_poses = ("lying_with_phone", "lying_with_phone_two_hands", "lying_with_book", "checking_phone", "dismiss_alarm")
         _raised_active = (
             (pose in _raised_bed_poses and (prev_pose not in _BED_LYING_POSES if False else True) and (prev_pose is None or prev_pose == pose or prev_pose in _raised_bed_poses or pose_blend >= 0.30))
             or (prev_pose in _raised_bed_poses and pose not in _raised_bed_poses and pose_blend < 0.70)
@@ -1276,6 +1282,14 @@ def render_v4_scene_frame(
                 return
             p: Image.Image | None = None
             for o_it, tf_it in pending_objs:
+                if isinstance(tf_it, dict) and (tf_it.get("visible") is False or float(tf_it.get("opacity", 1.0)) <= 0.004):
+                    continue
+                if isinstance(tf_it, dict) and str(o_it.get("type", "")).lower() not in ("group", "flow_particles", "line", "polyline", "arrow", "path"):
+                    tx_n = float(tf_it.get("x", 0.5))
+                    ty_n = float(tf_it.get("y", 0.5))
+                    tsc = max(float(tf_it.get("scale", 1.0)), float(tf_it.get("scale_x", 1.0)), float(tf_it.get("scale_y", 1.0)))
+                    if tsc <= 3.0 and (tx_n < -0.55 or tx_n > 1.55 or ty_n < -0.55 or ty_n > 1.55):
+                        continue
                 fx_st_patch = tf_it.get("_v8_fx_state") if isinstance(tf_it, dict) else None
                 if fx_st_patch is not None:
                     from v8.object_fx import apply_patch_object_fx

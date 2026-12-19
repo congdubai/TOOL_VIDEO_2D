@@ -93,13 +93,43 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "lying_on_sofa": {"torso": -78.0, "head": 12.0, "l_arm": 140.0, "l_elbow": 28.0, "r_arm": 162.0, "r_elbow": 24.0, "l_leg": 86.0, "l_knee": -8.0, "r_leg": 82.0, "r_knee": -12.0},
     "walk_with_phone": {"torso": 5.0, "head": 6.0, "l_arm": 22.0, "l_elbow": 24.0, "r_arm": 44.0, "r_elbow": 92.0, "l_leg": -22.0, "l_knee": -14.0, "r_leg": 25.0, "r_knee": -4.0},
     "holding_cup": {"torso": -2.0, "head": 2.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 56.0, "r_elbow": 92.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "yawning": {"torso": -82.0, "head": 14.0, "l_arm": 102.0, "l_elbow": 26.0, "r_arm": 142.0, "r_elbow": 128.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "stretching": {"torso": -4.0, "head": -8.0, "l_arm": -142.0, "l_elbow": -16.0, "r_arm": 142.0, "r_elbow": 16.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "checking_phone": {"torso": -84.0, "head": 8.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 158.0, "r_elbow": 118.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "dismiss_alarm": {"torso": -84.0, "head": 9.0, "l_arm": 96.0, "l_elbow": 18.0, "r_arm": 160.0, "r_elbow": 106.0, "l_leg": 88.0, "l_knee": -4.0, "r_leg": 85.0, "r_knee": -6.0},
+    "nodding": {"torso": 2.0, "head": 6.0, "l_arm": -14.0, "l_elbow": 20.0, "r_arm": 14.0, "r_elbow": 20.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "head_shake": {"torso": 0.0, "head": -6.0, "l_arm": -16.0, "l_elbow": 22.0, "r_arm": 16.0, "r_elbow": 22.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
+    "leaning_back": {"torso": -12.0, "head": 6.0, "l_arm": -18.0, "l_elbow": 24.0, "r_arm": 18.0, "r_elbow": 24.0, "l_leg": -6.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
 }
 POSE_PRESETS = _CANONICAL_POSES
+REUSABLE_ANIMATION_CLIPS: dict[str, list[dict[str, Any]]] = {
+    "morning_wake_yawn": [
+        {"u": 0.0, "pose": "sleeping_on_back", "expression": "sleepy"},
+        {"u": 0.35, "pose": "waking_up", "expression": "tired"},
+        {"u": 0.70, "pose": "yawning", "expression": "surprised"},
+        {"u": 1.0, "pose": "lying_with_phone", "expression": "neutral"},
+    ],
+    "check_and_dismiss_phone": [
+        {"u": 0.0, "pose": "checking_phone", "expression": "tired"},
+        {"u": 0.55, "pose": "dismiss_alarm", "expression": "neutral"},
+        {"u": 1.0, "pose": "sleeping_on_back", "expression": "sleepy"},
+    ],
+    "idle_breathe_blink": [{"u": 0.0, "pose": "idle", "expression": "neutral"}],
+    "walk_and_stop": [
+        {"u": 0.0, "pose": "start_walk"},
+        {"u": 0.25, "pose": "walking"},
+        {"u": 0.85, "pose": "stop_walk"},
+        {"u": 1.0, "pose": "idle"},
+    ],
+    "head_nod_agree": [{"u": 0.0, "pose": "nodding", "expression": "happy"}],
+    "thinking_ponder": [{"u": 0.0, "pose": "thinking", "expression": "neutral"}],
+}
 _BED_LYING_POSES: frozenset[str] = frozenset({
     "sleeping", "lying", "sleeping_on_back", "sleeping_on_side",
     "lying_on_back", "lying_on_side", "lying_on_stomach", "lying_with_phone",
     "lying_with_phone_two_hands", "lying_with_book", "resting_on_bed",
     "reclining_on_bed", "lying_on_sofa", "waking_up", "stretching_in_bed",
+    "yawning", "checking_phone", "dismiss_alarm",
 })
 
 _JOINT_LIMITS: dict[str, tuple[float, float]] = {

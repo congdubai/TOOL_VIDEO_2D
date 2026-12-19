@@ -5,10 +5,11 @@ import math
 from typing import Any
 
 CAMERA_MODES_V8: tuple[str, ...] = (
-    "slow_zoom_in", "slow_zoom_out", "pan", "dolly_in", "dolly_out",
-    "camera_shake", "handheld", "orbit_2d", "focus_pull", "dynamic_focus",
-    "follow_target", "smooth_tracking", "whip_pan", "multi_target_focus",
-    "cinematic_push_in",
+    "slow_zoom_in", "slow_zoom_out", "pan", "tilt_up", "tilt_down",
+    "dolly_in", "dolly_out", "camera_shake", "handheld", "orbit_2d",
+    "focus_pull", "dynamic_focus", "follow_target", "smooth_tracking",
+    "whip_pan", "multi_target_focus", "cinematic_push_in",
+    "close_up", "extreme_close_up", "medium_shot", "wide_shot",
 )
 
 
@@ -70,6 +71,19 @@ def compute_v8_camera_box(
         cx = out_w * (0.5 + 0.08 * math.sin(ang) * intensity)
         cy = out_h * (0.5 + 0.04 * (1.0 - math.cos(ang)) * intensity)
         zoom = max(zoom, 1.16)
+    elif mode in ("tilt_up", "tilt_down"):
+        y0 = float(cam_cfg.get("from_y", 0.58 if mode == "tilt_up" else 0.42)) * out_h
+        y1 = float(cam_cfg.get("to_y", 0.42 if mode == "tilt_up" else 0.58)) * out_h
+        cy = y0 + (y1 - y0) * u_smooth
+        zoom = max(zoom, 1.16)
+    elif mode == "close_up":
+        zoom = max(zoom, float(cam_cfg.get("zoom", 1.65)))
+    elif mode == "extreme_close_up":
+        zoom = max(zoom, float(cam_cfg.get("zoom", 2.20)))
+    elif mode == "medium_shot":
+        zoom = max(zoom, float(cam_cfg.get("zoom", 1.28)))
+    elif mode == "wide_shot":
+        zoom = 1.0
     elif mode in ("follow_target", "smooth_tracking", "dynamic_focus"):
         zoom = max(zoom, float(cam_cfg.get("zoom", 1.22)))
     elif mode == "multi_target_focus":

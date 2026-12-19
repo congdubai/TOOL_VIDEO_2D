@@ -114,6 +114,13 @@ def build_segment_context_package(project: SegmentedProject, segment_id: str) ->
             "used_ids_other_segments": _collect_used_ids_outside_segment(project, segment_id),
         },
         "engine_capabilities": _collect_supported_capabilities(),
+        "performance_budget": {
+            "target_fps": int(project.fps),
+            "target_frame_budget_ms": round(1000.0 / max(1, int(project.fps)), 2),
+            "recommended_max_active_objects_per_scene": 18,
+            "recommended_max_simultaneous_particles": 2,
+            "prefer_vector_fx_over_heavy_blur": True,
+        },
         "technical_constraints": [
             f"Mọi scene.start và scene.end phải nằm trong khoảng tuyệt đối [{seg.start}, {seg.end}] (tổng thời lượng {seg.duration}s).",
             "Keyframe animations[].keyframes[].t, motion_graphics[].start_t và audio_effects[].t dùng thời gian TƯƠNG ĐỐI trong scene [0, scene.end - scene.start].",

@@ -49,6 +49,10 @@
 - **`quality_settings.preset`**: `"draft"` | `"standard"` | `"high"` | `"ultra"`. Mặc định `"standard"`.
 - **`subtitle_style.enabled`**: đặt `false` nếu người dùng nạp SRT/Timeline đốt phụ đề Karaoke riêng trên UI; đặt `true` nếu muốn bật phụ đề ngay từ JSON.
 
+### 2.5. AI Director V2 & Performance Budget
+- Trước khi viết JSON, xác định rõ: ý nghĩa lời thoại, mục tiêu cảm xúc, visual metaphor, bố cục 3 lớp (Background / Midground / Foreground), hướng máy quay (`medium_shot`, `close_up`, `extreme_close_up`, `wide_shot`, `tilt_up`, `tilt_down`, `slow_zoom_in`, `dynamic_focus`), diễn xuất (`clip`: `morning_wake_yawn`, `check_and_dismiss_phone`, `walk_and_stop`, `idle_breathe_blink`), và `vector_prop` (`vector_bed`, `vector_bedside_table`, `vector_clock`, `vector_window`, `vector_sofa`, `vector_desk`, `vector_chair`, `vector_plant`, `vector_phone`, `vector_book`).
+- Giữ **Performance Budget** hợp lý (`<= 18` active objects/scene, ưu tiên vector FX như `sunlight_rays`, `day_night_cycle`, `stress_scribble`, `inspiration_bulb`, `exhaustion_sweat` thay vì lạm dụng blur/particles nặng).
+
 ---
 
 ## 3. HỆ THỐNG NHÂN VẬT (`characters[]` & `character_definitions`)

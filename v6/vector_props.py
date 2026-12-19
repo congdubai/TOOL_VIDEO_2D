@@ -129,6 +129,11 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "rim_anchor": [0.46, 0.20],
         "ground_contact": [0.50, 0.94],
     },
+    "vector_clock": {"width": 96, "height": 96, "pivot": [0.5, 0.5]},
+    "vector_window": {"width": 260, "height": 190, "pivot": [0.5, 0.5]},
+    "vector_bedside_table": {"width": 110, "height": 115, "pivot": [0.5, 1.0], "surface_anchor": [0.5, 0.14], "ground_contact": [0.5, 0.96]},
+    "vector_phone": {"width": 28, "height": 46, "pivot": [0.5, 0.5]},
+    "vector_book": {"width": 64, "height": 48, "pivot": [0.5, 0.5]},
 }
 
 
@@ -262,6 +267,11 @@ _DRAW_VIEWBOX: dict[str, tuple[float, float]] = {
     "vector_door": (210.0, 470.0),
     "vector_tv": (240.0, 290.0),
     "vector_cup": (44.0, 48.0),
+    "vector_clock": (96.0, 96.0),
+    "vector_window": (260.0, 190.0),
+    "vector_bedside_table": (110.0, 115.0),
+    "vector_phone": (28.0, 46.0),
+    "vector_book": (64.0, 48.0),
 }
 
 
@@ -620,6 +630,69 @@ def render_vector_prop(
         _fill_and_outline(ctx, (0.98, 0.97, 0.95), 3.2)
         _rounded_rect(ctx, 11, 11, 19, 6, 3)
         _fill_and_outline(ctx, (0.50, 0.31, 0.19), 2.0)
+
+    elif prop_kind == "vector_clock":
+        import math as _m
+        ctx.arc(48, 48, 40, 0, 6.2832)
+        _fill_and_outline(ctx, (0.20, 0.24, 0.32), 3.6)
+        ctx.arc(48, 48, 33, 0, 6.2832)
+        _fill_and_outline(ctx, (0.98, 0.97, 0.93), 2.2)
+        for tick in range(12):
+            ang = tick * _m.pi / 6.0
+            ctx.move_to(48 + 25 * _m.sin(ang), 48 - 25 * _m.cos(ang))
+            ctx.line_to(48 + 29 * _m.sin(ang), 48 - 29 * _m.cos(ang))
+        ctx.set_source_rgb(0.20, 0.22, 0.28)
+        ctx.set_line_width(2.2)
+        ctx.stroke()
+        ctx.move_to(48, 48)
+        ctx.line_to(48, 25)
+        ctx.move_to(48, 48)
+        ctx.line_to(65, 52)
+        ctx.set_line_width(3.0)
+        ctx.stroke()
+        ctx.arc(48, 48, 3.5, 0, 6.2832)
+        ctx.set_source_rgb(0.86, 0.24, 0.24)
+        ctx.fill()
+
+    elif prop_kind == "vector_window":
+        _rounded_rect(ctx, 14, 12, 232, 166, 6)
+        _fill_and_outline(ctx, (0.78, 0.88, 0.96), 4.0)
+        ctx.move_to(130, 14)
+        ctx.line_to(130, 176)
+        ctx.move_to(16, 95)
+        ctx.line_to(244, 95)
+        ctx.set_source_rgb(0.24, 0.28, 0.34)
+        ctx.set_line_width(3.2)
+        ctx.stroke()
+        _rounded_rect(ctx, 14, 12, 34, 166, 4)
+        _fill_and_outline(ctx, (0.36, 0.50, 0.64), 2.8)
+        _rounded_rect(ctx, 212, 12, 34, 166, 4)
+        _fill_and_outline(ctx, (0.36, 0.50, 0.64), 2.8)
+
+    elif prop_kind == "vector_bedside_table":
+        _rounded_rect(ctx, 16, 16, 78, 90, 5)
+        _fill_and_outline(ctx, wood_mid, 3.6)
+        _rounded_rect(ctx, 10, 10, 90, 14, 4)
+        _fill_and_outline(ctx, wood_light, 3.6)
+        _rounded_rect(ctx, 26, 36, 58, 24, 3)
+        _fill_and_outline(ctx, wood_light, 2.4)
+        _rounded_rect(ctx, 48, 46, 14, 4, 2)
+        ctx.set_source_rgb(0.22, 0.24, 0.28)
+        ctx.fill()
+
+    elif prop_kind == "vector_phone":
+        _rounded_rect(ctx, 3, 3, 22, 40, 5)
+        _fill_and_outline(ctx, (0.20, 0.23, 0.28), 2.8)
+        _rounded_rect(ctx, 6, 7, 16, 30, 2)
+        _fill_and_outline(ctx, (0.64, 0.84, 0.96), 1.8)
+
+    elif prop_kind == "vector_book":
+        _rounded_rect(ctx, 4, 6, 56, 36, 4)
+        _fill_and_outline(ctx, (0.27, 0.46, 0.68), 3.0)
+        _rounded_rect(ctx, 8, 9, 23, 30, 2)
+        _fill_and_outline(ctx, (0.97, 0.96, 0.92), 1.8)
+        _rounded_rect(ctx, 33, 9, 23, 30, 2)
+        _fill_and_outline(ctx, (0.95, 0.93, 0.89), 1.8)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)

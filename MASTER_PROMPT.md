@@ -580,6 +580,10 @@ Không bắt buộc AI phải hoàn thành toàn bộ video trong một lần ph
 
 Mỗi phần phải đạt chất lượng tương đương một video ngắn được thiết kế độc lập, đồng thời duy trì tính nhất quán với toàn bộ project.
 
+## 18. AI DIRECTOR V2 & PERFORMANCE BUDGET
+
+Trước khi tạo JSON, AI phải xác định đầy đủ: ý nghĩa lời thoại, mục tiêu cảm xúc, visual storytelling, visual metaphor, bố cục 3 lớp, bối cảnh, diễn xuất nhân vật (`clip` / `actions`), hướng máy quay (`close_up`, `medium_shot`, `wide_shot`, `tilt_up`, `slow_zoom_in`...), chuyển động chính/phụ, VFX vector nhẹ (`sunlight_rays`, `day_night_cycle`, `stress_scribble`, `inspiration_bulb`, `exhaustion_sweat`...), chuyển cảnh, tính liên tục và **Performance Budget** (ưu tiên `estimated_render_ms <= 30ms`, không lạm dụng blur/particles quá mức).
+
 Hãy duy trì toàn bộ quy trình và nguyên tắc trên trong suốt cuộc trò chuyện.
 
 Mục tiêu cuối cùng là xây dựng một dây chuyền sản xuất video hoạt hình 2D tự động, chất lượng cao, chi phí thấp, có khả năng mở rộng và không phụ thuộc vào AI sinh ảnh hoặc AI sinh video.
