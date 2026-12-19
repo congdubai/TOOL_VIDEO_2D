@@ -1,0 +1,197 @@
+{
+  "schema_version": "8.0",
+  "title": "V10 Director Visual Logic Demo",
+  "render_mode": "vector_only",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "quality_preset": "standard",
+  "scenes": [
+    {
+      "id": "s01_sleep_and_alarm",
+      "start": 0.0,
+      "end": 5.0,
+      "background": {"template": "bedroom", "time_of_day": "day", "props": ["rug", "wall_chart"]},
+      "objects": [
+        {"id": "win_01", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "plant_01", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.88, "y": 0.85, "z_index": 15},
+        {"id": "nightstand_01", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_01", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_01", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {"id": "main_character", "pose": "sleeping_on_back", "facing": "right", "interact_with": "bed_01", "interaction": "lie_on_bed", "expression": "tired"}
+      ],
+      "object_effects": [
+        {"target_id": "clock_01", "type": "shaking", "start_t": 1.8, "duration": 2.6}
+      ],
+      "lighting": [
+        {"type": "window_light", "x": 0.72, "y": 0.30, "radius": 0.55, "intensity": 0.45, "color": "#FFF6D6"}
+      ],
+      "effects": [
+        {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.60, "z_index": 80},
+        {"type": "dust", "region": [0.55, 0.15, 0.92, 0.65], "opacity": 0.40, "z_index": 82}
+      ],
+      "motion_graphics": [
+        {"type": "pop_label", "text": "RENG RENG!", "start_t": 1.9, "duration": 1.8, "x": 0.22, "y": 0.56}
+      ],
+      "audio_effects": [
+        {"type": "notification", "t": 1.8, "volume": 0.15}
+      ],
+      "camera_effects": {"mode": "slow_zoom_in", "zoom_to": 1.12}
+    },
+    {
+      "id": "s02_wake_and_phone",
+      "start": 5.0,
+      "end": 10.5,
+      "transition": "cut",
+      "background": {"template": "bedroom", "time_of_day": "day", "props": ["rug", "wall_chart"]},
+      "objects": [
+        {"id": "win_02", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "nightstand_02", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_02", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_02", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "checking_phone",
+          "facing": "right",
+          "interact_with": "bed_02",
+          "interaction": "lie_on_bed",
+          "clip": "check_and_dismiss_phone",
+          "hold": {"right": "phone", "hand": "right"}
+        }
+      ],
+      "effects": [
+        {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.65, "z_index": 80}
+      ],
+      "motion_graphics": [
+        {"type": "thought_bubble", "text": "Lướt 5 phút thôi...", "start_t": 1.6, "duration": 2.4, "x": 0.42, "y": 0.42}
+      ],
+      "audio_effects": [
+        {"type": "tap", "t": 2.0, "volume": 0.14}
+      ],
+      "camera_effects": {"mode": "medium_shot", "x": 0.45, "y": 0.72, "zoom": 1.32}
+    },
+    {
+      "id": "s03_clock_closeup",
+      "start": 10.5,
+      "end": 15.0,
+      "transition": {"type": "crossfade", "duration": 0.25},
+      "background": {"template": "bedroom", "time_of_day": "day", "props": ["rug", "wall_chart"]},
+      "objects": [
+        {"id": "win_03", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
+        {"id": "nightstand_03", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
+        {"id": "clock_03", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
+        {"id": "bed_03", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+      ],
+      "characters": [
+        {"id": "main_character", "pose": "sleeping_on_back", "facing": "right", "interact_with": "bed_03", "interaction": "lie_on_bed", "expression": "tired"}
+      ],
+      "animations": [
+        {"target_id": "clock_03", "property": "rotation", "easing": "linear", "keyframes": [{"t": 0.0, "value": 0}, {"t": 4.5, "value": 360}]}
+      ],
+      "effects": [
+        {"type": "day_night_cycle", "opacity": 0.35, "z_index": 78}
+      ],
+      "motion_graphics": [
+        {"type": "time_card", "text": "30 phút sau...", "start_t": 0.5, "duration": 2.6, "x": 0.24, "y": 0.08}
+      ],
+      "audio_effects": [
+        {"type": "tick", "t": 0.6, "volume": 0.14},
+        {"type": "tick", "t": 1.6, "volume": 0.14},
+        {"type": "tick", "t": 2.6, "volume": 0.14}
+      ],
+      "camera_effects": {"mode": "close_up", "x": 0.22, "y": 0.72, "zoom": 1.80}
+    },
+    {
+      "id": "s04_desk_procrastination",
+      "start": 15.0,
+      "end": 22.0,
+      "transition": {"type": "crossfade", "duration": 0.3},
+      "background": {"template": "office", "time_of_day": "day", "props": ["wall_chart"]},
+      "objects": [
+        {"id": "win_04", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.24, "y": 0.26, "z_index": 5},
+        {"id": "chair_04", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.30, "y": 0.85, "z_index": 16},
+        {"id": "desk_04", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.46, "y": 0.85, "z_index": 18},
+        {"id": "book_04", "type": "vector_prop", "prop_kind": "vector_book", "x": 0.48, "y": 0.67, "z_index": 22}
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sitting_work",
+          "facing": "right",
+          "interact_with": "chair_04",
+          "interaction": "sit_at_desk",
+          "expression": "tired",
+          "actions": [
+            {"t": 0.0, "pose": "sitting_work", "expression": "tired"},
+            {"t": 3.0, "pose": "sitting_phone", "expression": "neutral", "hold": {"right": "phone"}}
+          ]
+        }
+      ],
+      "motion_graphics": [
+        {"type": "pop_label", "text": "Ting! Tin nhắn mới", "start_t": 2.6, "duration": 2.0, "x": 0.46, "y": 0.38}
+      ],
+      "audio_effects": [
+        {"type": "notification", "t": 2.6, "volume": 0.15}
+      ],
+      "camera_effects": {"mode": "medium_shot", "x": 0.42, "y": 0.68, "zoom": 1.18}
+    },
+    {
+      "id": "s05_task_accumulation",
+      "start": 22.0,
+      "end": 29.0,
+      "transition": "cut",
+      "background": {"template": "office", "time_of_day": "day", "props": ["wall_chart"]},
+      "objects": [
+        {"id": "win_05", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.24, "y": 0.26, "z_index": 5},
+        {"id": "card_tasks_bg", "type": "rounded_rect", "x": 0.74, "y": 0.62, "width": 0.26, "height": 0.26, "fill": "#1E293B", "z_index": 25},
+        {"id": "chair_05", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.30, "y": 0.85, "z_index": 16},
+        {"id": "desk_05", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.46, "y": 0.85, "z_index": 18},
+        {"id": "book_05", "type": "vector_prop", "prop_kind": "vector_book", "x": 0.48, "y": 0.67, "z_index": 22}
+      ],
+      "characters": [
+        {"id": "main_character", "pose": "sitting_work", "facing": "right", "interact_with": "chair_05", "interaction": "sit_at_desk", "expression": "worried"}
+      ],
+      "effects": [
+        {"type": "stress_scribble", "region": [0.22, 0.22, 0.42, 0.46], "opacity": 0.75, "z_index": 88}
+      ],
+      "motion_graphics": [
+        {"type": "animated_progress_bar", "label": "Việc tồn đọng", "value": 90, "start_t": 0.4, "duration": 2.8, "x": 0.74, "y": 0.45},
+        {"type": "animated_checklist", "items": ["Đọc tài liệu", "Làm bài tập", "Nộp báo cáo"], "start_t": 1.0, "duration": 3.5, "x": 0.74, "y": 0.63}
+      ],
+      "post_processing": {"color_grade": "documentary"},
+      "camera_effects": {"mode": "slow_zoom_in", "zoom_to": 1.15}
+    },
+    {
+      "id": "s06_domino_consequence",
+      "start": 29.0,
+      "end": 36.0,
+      "transition": {"type": "crossfade", "duration": 0.3},
+      "background_color": "#182436",
+      "objects": [
+        {"id": "floor_line", "type": "rect", "x": 0.5, "y": 0.76, "width": 0.72, "height": 0.01, "fill": "#475569", "z_index": 10},
+        {"id": "dom_1", "type": "rounded_rect", "x": 0.36, "y": 0.66, "width": 0.045, "height": 0.18, "fill": "#60A5FA", "z_index": 25},
+        {"id": "dom_2", "type": "rounded_rect", "x": 0.46, "y": 0.66, "width": 0.045, "height": 0.18, "fill": "#F59E0B", "z_index": 25},
+        {"id": "dom_3", "type": "rounded_rect", "x": 0.56, "y": 0.66, "width": 0.045, "height": 0.18, "fill": "#EF4444", "z_index": 25}
+      ],
+      "animations": [
+        {"target_id": "dom_1", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 0.8, "value": 0}, {"t": 1.35, "value": 68}]},
+        {"target_id": "dom_2", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 1.25, "value": 0}, {"t": 1.80, "value": 68}]},
+        {"target_id": "dom_3", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 1.70, "value": 0}, {"t": 2.25, "value": 72}]}
+      ],
+      "motion_graphics": [
+        {"type": "chapter_title", "text": "HỆ QUẢ DÂY CHUYỀN", "start_t": 0.2, "duration": 2.8, "x": 0.50, "y": 0.16},
+        {"type": "pop_label", "text": "Trễ hạn!", "start_t": 2.3, "duration": 2.5, "x": 0.68, "y": 0.54}
+      ],
+      "audio_effects": [
+        {"type": "click", "t": 1.25, "volume": 0.16},
+        {"type": "thud", "t": 1.70, "volume": 0.20},
+        {"type": "impact", "t": 2.25, "volume": 0.22}
+      ],
+      "post_processing": {"color_grade": "dark_moody"}
+    }
+  ]
+}
+

@@ -182,7 +182,7 @@
 ### 5.9. Transitions & Camera
 - `transition`: `{"type": "cut", "duration": 0}` hoặc `{"type": "crossfade", "duration": 0.25, "easing": "ease_in_out"}` (24 kiểu: `cut`, `crossfade`, `dip_to_black`, `dip_to_white`, `flash`, `slide_left`, `slide_right`, `slide_up`, `slide_down`, `wipe`, `circle_reveal`, `zoom_in`, `zoom_out`, `whip_pan`...).
 - `camera`: `"static"` | `"slow_zoom_in"` | `"slow_zoom_out"` | `"pan_left"` | `"pan_right"` | `"dolly_in"`...
-- Hoặc `camera_effects`: `{"mode": "dynamic_focus", "x": 0.5, "y": 0.72, "zoom": 1.35}` (15 mode V8: `slow_zoom_in`, `slow_zoom_out`, `pan`, `dolly_in`, `dolly_out`, `camera_shake`, `handheld`, `orbit_2d`, `focus_pull`, `dynamic_focus`, `follow_target`, `smooth_tracking`, `whip_pan`, `multi_target_focus`, `cinematic_push_in`).
+- Hoặc `camera_effects`: `{"mode": "dynamic_focus", "x": 0.5, "y": 0.72, "zoom": 1.35}` (21 mode V8/V10: `slow_zoom_in`, `slow_zoom_out`, `pan`, `tilt_up`, `tilt_down`, `dolly_in`, `dolly_out`, `camera_shake`, `handheld`, `orbit_2d`, `focus_pull`, `dynamic_focus`, `follow_target`, `smooth_tracking`, `whip_pan`, `multi_target_focus`, `cinematic_push_in`, `close_up`, `extreme_close_up`, `medium_shot`, `wide_shot`).
 
 ---
 
@@ -237,4 +237,21 @@ Trước khi trả về JSON cuối cùng, Agent tự đối chiếu 7 điểm:
 5. Nếu dùng `vector_bed` / `vector_sofa` / `vector_desk` / `vector_chair`, nhân vật giữ `scale: 1.0` và dùng `interact_with` + `interaction` thay vì tự bịa tọa độ gây xuyên/lơ lửng.
 6. Không để `vector_chair` và `vector_tv` trùng tọa độ `x`.
 7. Tổng thể có sự chuyển đổi nhịp nhàng giữa cảnh nhân vật, cảnh ẩn dụ sinh học/tâm lý, cảnh infographic thẻ, và cảnh so sánh/tiến trình.
+
+---
+
+## 9. QUY TRÌNH ĐẠO DIỄN 11 BƯỚC & TÀI LIỆU CHUẨN
+
+> **Logic first. Storytelling second. Cinematic effects third.**
+
+Trước khi viết JSON, thực hiện theo đúng thứ tự:
+1. **Phân tích lời thoại** → 2. **Xây dựng storyboard** (`Realistic` / `Conceptual` / `Hybrid`) → 3. **Spatial planning** (sàn, bề mặt đỡ, đồ vật, nguồn sáng) → 4. **Interaction planning** (`pose`, `expression`, `facing`, `hold`, `interact_with`) → 5. **Motion planning** (chính/phụ, nguyên nhân–kết quả) → 6. **Lighting & Camera** → 7. **Timeline synchronization** (không bịa timestamp từng từ nếu chỉ có cue câu) → 8. **Generate JSON** → 9. **Technical validation** (`validate_v4_document` + `v9/validator_v9.py`) → 10. **Visual logic validation** → 11. **Render preview & Visual QC** (kiểm tra đầu/giữa/cuối cảnh và điểm tương tác).
+
+Tham chiếu đầy đủ:
+- [VISUAL_LOGIC_GUIDE.md](file:///D:/TOOL_VIDEO_2D/VISUAL_LOGIC_GUIDE.md)
+- [SCENE_COMPOSITION_GUIDE.md](file:///D:/TOOL_VIDEO_2D/SCENE_COMPOSITION_GUIDE.md)
+- [VISUAL_CONTINUITY_GUIDE.md](file:///D:/TOOL_VIDEO_2D/VISUAL_CONTINUITY_GUIDE.md)
+- [VISUAL_QC_CHECKLIST.md](file:///D:/TOOL_VIDEO_2D/VISUAL_QC_CHECKLIST.md)
+- [CINEMATIC_REFERENCE_LIBRARY.json](file:///D:/TOOL_VIDEO_2D/CINEMATIC_REFERENCE_LIBRARY.json)
+
 

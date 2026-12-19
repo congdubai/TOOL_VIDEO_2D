@@ -1,0 +1,268 @@
+{
+  "library_version": "1.0",
+  "engine_compatibility": "TOOL_VIDEO_2D V8/V9.13/V10 (schema_version 8.0)",
+  "reference_source": "Luoi_Nhac_V8_Cinematic_Test_111s.json + verified engine APIs",
+  "groups": {
+    "sequential_reveal": [
+      {
+        "technique_name": "Staggered Icon & Card Reveal",
+        "purpose": "Hiển thị từng biểu tượng hoặc thẻ ý chính lần lượt theo nhịp lời thoại để người xem dễ tiếp thu.",
+        "when_to_use": "Cảnh giải thích khái niệm, liệt kê 2–4 nguyên nhân hoặc các bước liên tiếp.",
+        "when_not_to_use": "Không áp dụng pop_in/scale_in lên đồ nội thất thực tế trong Realistic Scene.",
+        "logic_rules": [
+          "Khoảng cách giữa các mục từ 0.35s–0.80s, khớp ranh giới câu.",
+          "Tối đa 3–4 mục cùng xuất hiện để tránh rối."
+        ],
+        "valid_json_example": {
+          "objects": [
+            {"id": "card_1", "type": "info_card", "title": "1. Trì hoãn", "x": 0.25, "y": 0.45, "width": 0.22, "height": 0.16, "z_index": 30},
+            {"id": "card_2", "type": "info_card", "title": "2. Dồn việc", "x": 0.50, "y": 0.45, "width": 0.22, "height": 0.16, "z_index": 30},
+            {"id": "card_3", "type": "info_card", "title": "3. Căng thẳng", "x": 0.75, "y": 0.45, "width": 0.22, "height": 0.16, "z_index": 30}
+          ],
+          "object_effects": [
+            {"target_id": "card_1", "type": "pop_in", "start_t": 0.2, "duration": 0.35},
+            {"target_id": "card_2", "type": "pop_in", "start_t": 0.9, "duration": 0.35},
+            {"target_id": "card_3", "type": "pop_in", "start_t": 1.6, "duration": 0.35}
+          ]
+        },
+        "layout_conditions": "Giữ khoảng cách ngang tối thiểu 0.22 và chừa vùng đáy y > 0.85 cho phụ đề.",
+        "performance_notes": "Rất nhẹ (~0.35 ms/object), có thể cache static sau khi kết thúc pop_in.",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json (sử dụng pop_label & staggered info_card)"
+      }
+    ],
+    "chain_reaction": [
+      {
+        "technique_name": "Domino Cause-and-Effect Chain",
+        "purpose": "Minh họa trực quan chuỗi nguyên nhân – kết quả khi một hành động nhỏ kéo theo hệ quả dây chuyền.",
+        "when_to_use": "Conceptual Scene giải thích thói quen xấu tích tụ hoặc phản ứng dây chuyền tâm lý.",
+        "when_not_to_use": "Không đặt domino khổng lồ như vật thể thật trên sàn phòng ngủ Realistic Scene.",
+        "logic_rules": [
+          "Khối đổ xoay quanh trục chân đế (origin ở đáy), thời điểm đổ khối sau trễ hơn khối trước 0.25–0.4s.",
+          "Kết hợp âm thanh impact/thud đúng thời điểm va chạm."
+        ],
+        "valid_json_example": {
+          "objects": [
+            {"id": "dom_1", "type": "rounded_rect", "x": 0.35, "y": 0.65, "width": 0.04, "height": 0.18, "fill": "#3B82F6", "z_index": 25},
+            {"id": "dom_2", "type": "rounded_rect", "x": 0.45, "y": 0.65, "width": 0.04, "height": 0.18, "fill": "#60A5FA", "z_index": 25},
+            {"id": "dom_3", "type": "rounded_rect", "x": 0.55, "y": 0.65, "width": 0.04, "height": 0.18, "fill": "#EF4444", "z_index": 25}
+          ],
+          "animations": [
+            {"target_id": "dom_1", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 0.4, "value": 0}, {"t": 0.85, "value": 68}]},
+            {"target_id": "dom_2", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 0.75, "value": 0}, {"t": 1.20, "value": 68}]},
+            {"target_id": "dom_3", "property": "rotation", "easing": "ease_in", "keyframes": [{"t": 1.10, "value": 0}, {"t": 1.55, "value": 72}]}
+          ],
+          "audio_effects": [
+            {"type": "click", "t": 0.75, "volume": 0.16},
+            {"type": "thud", "t": 1.10, "volume": 0.22}
+          ]
+        },
+        "layout_conditions": "Đặt trên đường sàn thống nhất y = 0.74, căn giữa khung hình.",
+        "performance_notes": "Rất nhẹ, dùng 3–6 khối hình học vector đơn giản.",
+        "v8_reference": "Conceptual Physics Pattern (V8/V10 verified)"
+      }
+    ],
+    "progressive_accumulation": [
+      {
+        "technique_name": "Accumulating Task Stack & Progress Meter",
+        "purpose": "Thể hiện áp lực công việc dồn ứ theo thời gian qua thanh tiến trình/cột tích lũy.",
+        "when_to_use": "Cảnh nói về deadline đến gần, công việc tồn đọng hoặc tiến độ hoàn thành.",
+        "when_not_to_use": "Không bịa số liệu % khoa học nếu chỉ mang tính minh họa cảm xúc.",
+        "logic_rules": [
+          "Giá trị tăng từ điểm bắt đầu cố định theo thời gian thực của cảnh.",
+          "Có thể ghép cùng stress_scribble nhẹ khi mức áp lực vượt ngưỡng."
+        ],
+        "valid_json_example": {
+          "motion_graphics": [
+            {"type": "animated_progress_bar", "label": "Việc tồn đọng", "value": 85, "start_t": 0.3, "duration": 2.5, "x": 0.70, "y": 0.26},
+            {"type": "animated_checklist", "items": ["Đọc tài liệu", "Làm bài tập", "Ôn thi"], "start_t": 0.6, "duration": 2.4, "x": 0.70, "y": 0.44}
+          ],
+          "effects": [
+            {"type": "stress_scribble", "region": [0.22, 0.18, 0.45, 0.42], "opacity": 0.75, "z_index": 90}
+          ]
+        },
+        "layout_conditions": "Đặt đồ họa tích lũy ở vùng tường trống (x ≈ 0.65–0.85), không đè lên đầu nhân vật.",
+        "performance_notes": "Nhẹ; tránh chạy quá 2 widget motion_graphics phức tạp cùng lúc.",
+        "v8_reference": "V8 Motion Graphics + V10 stress_scribble"
+      }
+    ],
+    "character_interaction": [
+      {
+        "technique_name": "Wake Up & Check Phone in Bed",
+        "purpose": "Diễn xuất tự nhiên chuỗi hành động thức dậy, ngáp và kiểm tra điện thoại trên giường.",
+        "when_to_use": "Cảnh buổi sáng hoặc cảnh nhân vật nằm giường lướt điện thoại.",
+        "when_not_to_use": "Không dùng nếu không có vector_bed làm bề mặt đỡ.",
+        "logic_rules": [
+          "Nhân vật bắt buộc gắn interaction='lie_on_bed' và interact_with='<bed_id>'.",
+          "Dùng clip 'morning_wake_yawn' hoặc 'check_and_dismiss_phone' kết hợp hold={'right': 'phone', 'hand': 'right'}."
+        ],
+        "valid_json_example": {
+          "objects": [
+            {"id": "bed_01", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+          ],
+          "characters": [
+            {
+              "id": "main_character",
+              "pose": "checking_phone",
+              "facing": "right",
+              "interact_with": "bed_01",
+              "interaction": "lie_on_bed",
+              "clip": "check_and_dismiss_phone",
+              "hold": {"right": "phone", "hand": "right"}
+            }
+          ]
+        },
+        "layout_conditions": "Giường ở y=0.85; dùng camera medium_shot hoặc dynamic_focus zoom 1.3–1.42 để nhìn rõ biểu cảm và điện thoại.",
+        "performance_notes": "Tận dụng _BLANKET_PATCH_CACHE (24 bước lượng tử hóa).",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json (s01–s03) + V9.13/V10 Bed Layering"
+      },
+      {
+        "technique_name": "Sit at Desk & Procrastinate / Study",
+        "purpose": "Nhân vật ngồi đúng ghế tại bàn học, chuyển giữa đọc sách/gõ phím sang cầm điện thoại.",
+        "when_to_use": "Cảnh học tập, làm việc, trì hoãn tại bàn.",
+        "when_not_to_use": "Không đặt tay lơ lửng xa bàn hoặc ngồi dưới sàn khi có ghế.",
+        "logic_rules": [
+          "Ghế và bàn đặt trên sàn y=0.85; laptop/book đặt trên mặt bàn y≈0.68.",
+          "Nhân vật gắn interaction='sit_at_desk' hoặc 'use_keyboard' / 'read_book'."
+        ],
+        "valid_json_example": {
+          "objects": [
+            {"id": "desk_01", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.45, "y": 0.85, "z_index": 18},
+            {"id": "chair_01", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.30, "y": 0.85, "z_index": 16},
+            {"id": "book_01", "type": "vector_prop", "prop_kind": "vector_book", "x": 0.46, "y": 0.67, "z_index": 22}
+          ],
+          "characters": [
+            {"id": "main_character", "pose": "sitting_work", "facing": "right", "interact_with": "chair_01", "interaction": "sit_at_desk", "expression": "tired"}
+          ]
+        },
+        "layout_conditions": "Ghế hơi lùi phía sau bàn theo hướng facing của nhân vật.",
+        "performance_notes": "Tất cả props dùng cache vector chuẩn.",
+        "v8_reference": "V9.12 World Scale + V10 vector_book"
+      }
+    ],
+    "dynamic_comparison": [
+      {
+        "technique_name": "Two-State / Before-After Contrast",
+        "purpose": "So sánh hai thói quen, hai lựa chọn hoặc hai kết quả đối lập trong cùng khung hình.",
+        "when_to_use": "Cảnh đối chiếu hành động đúng vs. sai hoặc hiện tại vs. tương lai.",
+        "when_not_to_use": "Không nhồi quá nhiều chữ vào mỗi bên thẻ so sánh.",
+        "logic_rules": [
+          "Sử dụng motion_graphics type='comparison_card' hoặc 'split_screen' với nhãn ngắn 2–4 từ.",
+          "Dùng màu tương phản rõ ràng giữa hai lựa chọn."
+        ],
+        "valid_json_example": {
+          "motion_graphics": [
+            {"type": "comparison_card", "left_title": "Làm ngay", "right_title": "Để mai", "start_t": 0.2, "duration": 3.5, "x": 0.50, "y": 0.42}
+          ]
+        },
+        "layout_conditions": "Căn giữa x=0.50, tránh vùng phụ đề y > 0.84.",
+        "performance_notes": "Nhẹ, render 1 thẻ vector.",
+        "v8_reference": "V8 Motion Graphics comparison_card"
+      }
+    ],
+    "motivated_lighting": [
+      {
+        "technique_name": "Window Morning Sunlight & Night Screen Glow",
+        "purpose": "Tạo chiều sâu thời gian và cảm xúc dựa trên nguồn sáng thực tế (cửa sổ ban ngày, màn hình ban đêm).",
+        "when_to_use": "Mọi cảnh trong phòng cần phân biệt rõ sáng/tối hoặc hướng chú ý vào thiết bị.",
+        "when_not_to_use": "Không bật đồng thời nhiều nguồn sáng cạnh tranh hoặc bloom làm mờ chữ.",
+        "logic_rules": [
+          "Ban ngày: sunlight_rays hoặc window_light đặt trùng phía vector_window.",
+          "Ban đêm dùng điện thoại: time_of_day='night' + screen_light hướng về mặt nhân vật."
+        ],
+        "valid_json_example": {
+          "lighting": [
+            {"type": "window_light", "x": 0.72, "y": 0.30, "radius": 0.55, "intensity": 0.5, "color": "#FFF6D6"}
+          ],
+          "effects": [
+            {"type": "sunlight_rays", "region": [0.45, 0.05, 0.98, 0.90], "opacity": 0.65, "z_index": 80}
+          ]
+        },
+        "layout_conditions": "Tọa độ lighting khớp với vị trí cửa sổ/đèn/màn hình.",
+        "performance_notes": "Giữ radius <= 0.6 và không dùng nhiều lớp blur nặng chồng nhau.",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json (window_light, screen_light)"
+      }
+    ],
+    "environmental_motion": [
+      {
+        "technique_name": "Subtle Sunlight Dust & Day-Night Cycle",
+        "purpose": "Tạo sức sống nhẹ nhàng cho không gian và thể hiện thời gian trôi qua tự nhiên.",
+        "when_to_use": "Cảnh phòng sáng yên tĩnh hoặc cảnh tua nhanh thời gian.",
+        "when_not_to_use": "Không bật hạt dày đặc trong cảnh đang cần đọc nhiều chữ.",
+        "logic_rules": [
+          "Giữ opacity hạt bụi 0.35–0.55 để không làm rối mắt.",
+          "day_night_cycle dùng khi cảnh thể hiện chuyển biến thời gian."
+        ],
+        "valid_json_example": {
+          "effects": [
+            {"type": "dust", "region": [0.55, 0.15, 0.92, 0.65], "opacity": 0.45, "z_index": 82}
+          ]
+        },
+        "layout_conditions": "Giới hạn region trong vùng tia sáng cửa sổ.",
+        "performance_notes": "Chi phí ~2.2 ms/effect; giới hạn 1–2 effect mỗi cảnh.",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json (dust, floating_particles)"
+      }
+    ],
+    "narrative_camera": [
+      {
+        "technique_name": "Close-Up Insert & Slow Zoom Storytelling",
+        "purpose": "Dẫn dắt ánh nhìn người xem vào chi tiết quan trọng (đồng hồ, điện thoại, biểu cảm) mà không phóng đại vật thể sai tỷ lệ.",
+        "when_to_use": "Khi cần nhấn mạnh kim đồng hồ chạy, thông báo điện thoại hoặc cảm xúc nhân vật.",
+        "when_not_to_use": "Không dùng camera_shake cường độ > 1.8 gây khó chịu.",
+        "logic_rules": [
+          "Chỉ dùng camera_effects.mode hợp lệ: wide_shot, medium_shot, close_up, extreme_close_up, slow_zoom_in, slow_zoom_out, pan, tilt_up, tilt_down, dynamic_focus.",
+          "Đặt x, y trùng tâm đối tượng cần nhấn mạnh."
+        ],
+        "valid_json_example": {
+          "camera_effects": {"mode": "close_up", "x": 0.22, "y": 0.72, "zoom": 1.85}
+        },
+        "layout_conditions": "Tâm (x, y) nằm an toàn trong khung [0.15..0.85].",
+        "performance_notes": "Camera crop/zoom trên GPU có chi phí thấp và không đổi cache static.",
+        "v8_reference": "V8/V10 camera_parallax.py"
+      }
+    ],
+    "motion_graphics": [
+      {
+        "technique_name": "Time Card & Thought Bubble Overlay",
+        "purpose": "Thông báo mốc thời gian trôi qua hoặc suy nghĩ nội tâm ngắn gọn của nhân vật.",
+        "when_to_use": "Chuyển tiếp thời gian ('5 phút sau...', '3 ngày sau...') hoặc suy nghĩ 2–5 từ.",
+        "when_not_to_use": "Không đặt đè lên cửa sổ, tranh hoặc mặt nhân vật.",
+        "logic_rules": [
+          "Text ngắn gọn, đủ tương phản với nền.",
+          "Thời lượng hiển thị tối thiểu 1.8s–2.8s để người xem kịp đọc."
+        ],
+        "valid_json_example": {
+          "motion_graphics": [
+            {"type": "time_card", "text": "5 phút sau...", "start_t": 0.5, "duration": 2.6, "x": 0.26, "y": 0.06},
+            {"type": "thought_bubble", "text": "Để lát làm...", "start_t": 1.0, "duration": 2.2, "x": 0.42, "y": 0.36}
+          ]
+        },
+        "layout_conditions": "time_card ưu tiên góc trên trái/giữa vùng tường trống (y ≈ 0.06–0.14).",
+        "performance_notes": "Render qua PIL cached overlay, chi phí thấp.",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json (time_card, thought_bubble, pop_label)"
+      }
+    ],
+    "sound_design": [
+      {
+        "technique_name": "Synchronized Micro-SFX Cues",
+        "purpose": "Tăng cảm giác vật lý và nhịp kể chuyện (tiếng tick đồng hồ, thông báo điện thoại, lật giấy, gõ phím).",
+        "when_to_use": "Khớp đúng thời điểm vật thể rung, thông báo xuất hiện, hoặc chuyển cảnh.",
+        "when_not_to_use": "Không đặt volume quá lớn lấn át giọng đọc thuyết minh (> 0.25).",
+        "logic_rules": [
+          "Mỗi SFX phải gắn với 1 sự kiện hình ảnh rõ ràng tại thời điểm t.",
+          "Giữ volume trong khoảng 0.10–0.20."
+        ],
+        "valid_json_example": {
+          "audio_effects": [
+            {"type": "notification", "t": 1.2, "volume": 0.15},
+            {"type": "tick", "t": 2.0, "volume": 0.14},
+            {"type": "paper", "t": 3.1, "volume": 0.14}
+          ]
+        },
+        "layout_conditions": "t nằm trong [0, scene_duration].",
+        "performance_notes": "Hòa âm ở bước hậu kỳ FFmpeg, không ảnh hưởng FPS render frame.",
+        "v8_reference": "Luoi_Nhac_V8_Cinematic_Test_111s.json + v8/sfx_engine.py"
+      }
+    ]
+  }
+}
+
