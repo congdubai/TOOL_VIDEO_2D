@@ -187,6 +187,12 @@ def draw_v4_object(
     sy = float(world_tf.get("scale_y", 1.0))
     pw = to_px(float(obj.get("width", 0.16)), out_w)
     ph = to_px(float(obj.get("height", 0.12)), out_h)
+    for _ak in ("fill", "color", "stroke", "stroke_width", "path_reveal", "value"):
+        if _ak in world_tf and world_tf[_ak] is not None:
+            if _ak == "color" and "fill" not in world_tf:
+                obj = {**obj, "fill": world_tf[_ak]}
+            else:
+                obj = {**obj, _ak: world_tf[_ak]}
 
     # Đối tượng dạng raster (SVG / Text / Counter)
     if otype == "svg":
@@ -203,7 +209,8 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda p: int(p * opacity))
             patch.putalpha(alpha)
-        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * 0.5)), int(round(cy - patch.height * 0.5))))
+        piv = obj.get("pivot") or obj.get("origin") or [0.5, 0.5]
+        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
 
     if otype == "vector_prop":
@@ -228,7 +235,7 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
-        piv = obj.get("pivot") or meta.get("pivot") or [0.5, 1.0]
+        piv = obj.get("pivot") or obj.get("origin") or meta.get("pivot") or [0.5, 1.0]
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
 
@@ -281,7 +288,8 @@ def draw_v4_object(
             patch = patch.resize((max(4, int(patch.width * sx)), max(4, int(patch.height * sy))), Image.Resampling.LANCZOS)
         if abs(rot) > 0.1:
             patch = patch.rotate(-rot, resample=Image.Resampling.BICUBIC, expand=True)
-        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * 0.5)), int(round(cy - patch.height * 0.5))))
+        piv = obj.get("pivot") or obj.get("origin") or [0.5, 0.5]
+        canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
 
     if otype == "vector_prop":
@@ -306,7 +314,7 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
-        piv = obj.get("pivot") or meta.get("pivot") or [0.5, 1.0]
+        piv = obj.get("pivot") or obj.get("origin") or meta.get("pivot") or [0.5, 1.0]
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
 
@@ -463,11 +471,14 @@ def draw_v4_object(
         canvas_rgba.alpha_composite(style_lib.surface_to_pil(surf))
         return canvas_rgba
 
-    # Các đối tượng dùng transform cục bộ quanh (cx, cy)
+    # Các đối tượng dùng transform cục bộ quanh (cx, cy) hoặc pivot/origin
     ctx.save()
     ctx.translate(cx, cy)
     ctx.rotate(math.radians(rot))
     ctx.scale(sx, sy)
+    _local_piv = obj.get("pivot") or obj.get("origin")
+    if isinstance(_local_piv, (list, tuple)) and len(_local_piv) >= 2:
+        ctx.translate((0.5 - float(_local_piv[0])) * pw, (0.5 - float(_local_piv[1])) * ph)
     obj_meta = {**obj, "_px_w": pw, "_px_h": ph}
 
     if otype in ("rect", "rounded_rect"):

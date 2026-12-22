@@ -177,9 +177,16 @@ def render_motion_graphics_layer(
         elif mtype == "animated_progress_bar":
             bw = float(mg.get("width", 0.36)) * out_w
             bh = float(mg.get("height", 0.032)) * out_h
-            val = max(0.0, min(1.0, float(mg.get("value", 0.8)))) * ease_u
+            raw_v = float(mg.get("value", 0.8))
+            target_v = max(0.0, min(1.0, raw_v / 100.0 if raw_v > 1.0 else raw_v))
+            val = target_v * ease_u
+            lbl = str(mg.get("label", mg.get("text", "")) or "").strip()
+            if lbl:
+                draw.text((px - bw * 0.5, py - bh * 0.5 - 14), lbl, fill=(*col, 240), font=sfnt, anchor="lb")
+                draw.text((px + bw * 0.5, py - bh * 0.5 - 14), f"{int(round(val * 100))}%", fill=(*accent, 255), font=sfnt, anchor="rb")
             draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px + bw * 0.5, py + bh * 0.5], radius=int(bh * 0.5), fill=(40, 48, 66, 220))
-            draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px - bw * 0.5 + bw * val, py + bh * 0.5], radius=int(bh * 0.5), fill=(*accent, 255))
+            if val > 0.005:
+                draw.rounded_rectangle([px - bw * 0.5, py - bh * 0.5, px - bw * 0.5 + max(bh, bw * val), py + bh * 0.5], radius=int(bh * 0.5), fill=(*accent, 255))
 
         elif mtype == "gauge":
             rad = float(mg.get("radius", 0.11)) * out_h
@@ -190,6 +197,11 @@ def render_motion_graphics_layer(
 
         elif mtype == "animated_checklist":
             items_list = mg.get("items", ["Item 1", "Item 2", "Item 3"])
+            bg_c = mg.get("bg_color") or mg.get("card_bg")
+            if bg_c:
+                bg_rgb = _rgb(bg_c, (30, 41, 59))
+                card_h = len(items_list) * (fsize + 18) + 28
+                draw.rounded_rectangle([px - 150, py - 26, px + 180, py - 26 + card_h], radius=12, fill=(*bg_rgb, 235), outline=(59, 130, 246, 180), width=2)
             for idx_i, lbl in enumerate(items_list):
                 iu = max(0.0, min(1.0, ease_u * len(items_list) - idx_i))
                 iy = py + idx_i * (fsize + 18)

@@ -14,6 +14,7 @@ OBJECT_EFFECT_TYPES: tuple[str, ...] = (
     "pulsing", "shaking", "vibrating", "wobble", "swinging", "spinning",
     "orbiting", "blinking", "glowing", "flickering", "path_reveal",
     "stroke_reveal", "mask_reveal", "dissolve", "particle_dissolve", "morph",
+    "gravity_fall", "bounce_floor", "domino_topple",
 )
 
 
@@ -143,6 +144,21 @@ def evaluate_object_fx(
             out["dissolve"] = max(out["dissolve"], eu)
         elif etype == "morph":
             out["morph_u"] = eu
+        elif etype == "gravity_fall":
+            drop_px = float(eff.get("distance", 220.0)) * amp
+            out["dy"] += (u * u - 1.0) * (-drop_px) if eff.get("from_above") else (u * u) * drop_px
+        elif etype == "bounce_floor":
+            # Mô phỏng nảy trên sàn với hệ số đàn hồi giảm dần
+            n_b = max(1, int(eff.get("bounces", 3)))
+            bounce_h = float(eff.get("height", 110.0)) * amp
+            phase = u * n_b
+            b_idx = int(phase)
+            frac = phase - b_idx
+            decay = 0.55 ** b_idx
+            out["dy"] -= abs(math.sin(frac * math.pi)) * bounce_h * decay
+        elif etype == "domino_topple":
+            target_ang = float(eff.get("angle", 70.0)) * amp
+            out["rotation"] += (u * u) * target_ang
     return out
 
 

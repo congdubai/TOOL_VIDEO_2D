@@ -14,14 +14,50 @@ SUPPORTED_EASINGS: tuple[str, ...] = (
     "ease_in_out",
     "smoothstep",
     "cubic",
+    "cubic_bezier",
     "bounce",
     "elastic",
 )
 
 
-def apply_easing(t: float, name: str = "ease_in_out") -> float:
+def _eval_cubic_bezier(u: float, x1: float, y1: float, x2: float, y2: float) -> float:
+    """Giải phương trình đường cong Bezier bậc 3 chuẩn CSS cubic-bezier(x1, y1, x2, y2)."""
+    u = max(0.0, min(1.0, float(u)))
+    if u <= 0.0 or u >= 1.0:
+        return u
+    cx = 3.0 * x1
+    bx = 3.0 * (x2 - x1) - cx
+    ax = 1.0 - cx - bx
+    cy = 3.0 * y1
+    by = 3.0 * (y2 - y1) - cy
+    ay = 1.0 - cy - by
+
+    t = u
+    for _ in range(6):
+        x_t = ((ax * t + bx) * t + cx) * t - u
+        if abs(x_t) < 1e-5:
+            break
+        dx = (3.0 * ax * t + 2.0 * bx) * t + cx
+        if abs(dx) < 1e-6:
+            break
+        t = max(0.0, min(1.0, t - x_t / dx))
+    return ((ay * t + by) * t + cy) * t
+
+
+def apply_easing(t: float, name: str = "ease_in_out", bezier: list[float] | tuple[float, ...] | None = None) -> float:
     """Áp dụng hàm easing cho t trong [0.0, 1.0]."""
     u = max(0.0, min(1.0, float(t)))
+    if name == "cubic_bezier" or (isinstance(name, str) and name.startswith("cubic_bezier(")):
+        pts = bezier
+        if pts is None and isinstance(name, str) and name.startswith("cubic_bezier("):
+            try:
+                inner = name[len("cubic_bezier("):-1]
+                pts = [float(x.strip()) for x in inner.split(",")]
+            except Exception:  # noqa: BLE001
+                pts = None
+        if isinstance(pts, (list, tuple)) and len(pts) >= 4:
+            return _eval_cubic_bezier(u, float(pts[0]), float(pts[1]), float(pts[2]), float(pts[3]))
+        return _eval_cubic_bezier(u, 0.42, 0.0, 0.58, 1.0)
     if name == "linear":
         return u
     if name == "ease_in":
@@ -92,7 +128,16 @@ def evaluate_track(track: dict[str, Any], local_t: float, global_t: float) -> An
         return sorted_kfs[0]["value"] if track.get("hold", True) else None
 
     if span > 1e-6 and t_eff > t_max:
-        if track.get("ping_pong"):
+        rep_count = track.get("repeat")
+        if rep_count is not None:
+            try:
+                n_rep = max(1, int(rep_count))
+            except (TypeError, ValueError):
+                n_rep = 1
+            if t_eff >= t_min + span * n_rep:
+                return sorted_kfs[-1]["value"] if track.get("hold", True) else None
+            t_eff = t_min + ((t_eff - t_min) % span)
+        elif track.get("ping_pong"):
             cycle = (t_eff - t_min) / span
             idx_c = int(cycle)
             frac = cycle - idx_c
@@ -114,7 +159,8 @@ def evaluate_track(track: dict[str, Any], local_t: float, global_t: float) -> An
             dt = max(1e-6, t1 - t0)
             raw_u = (t_eff - t0) / dt
             easing = str(k1.get("easing", track.get("easing", "ease_in_out")))
-            alpha = apply_easing(raw_u, easing)
+            bez = k1.get("bezier", track.get("bezier"))
+            alpha = apply_easing(raw_u, easing, bezier=bez)
             return _lerp_value(k0["value"], k1["value"], alpha)
 
     return sorted_kfs[-1]["value"]
@@ -124,10 +170,35 @@ def expand_animation_tracks(
     tracks: list[dict[str, Any]],
     presets: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Mở rộng các track dùng `preset` thành danh sách track keyframe chuẩn."""
+    """Mở rộng preset, stagger (target_ids) và sequential/chain thành danh sách track keyframe chuẩn."""
     out: list[dict[str, Any]] = []
     presets = presets or {}
     for tr in tracks:
+        if not isinstance(tr, dict):
+            continue
+        seq_list = tr.get("sequence") or tr.get("chain")
+        if isinstance(seq_list, list) and seq_list:
+            cur_delay = float(tr.get("delay", 0.0))
+            for sub in seq_list:
+                if not isinstance(sub, dict):
+                    continue
+                sub_tr = {**{k: v for k, v in tr.items() if k not in ("sequence", "chain")}, **sub}
+                sub_tr["delay"] = float(sub.get("delay", cur_delay))
+                out.extend(expand_animation_tracks([sub_tr], presets))
+                kfs = sub_tr.get("keyframes") or []
+                span = (max(float(k["t"]) for k in kfs) - min(float(k["t"]) for k in kfs)) if kfs else float(sub_tr.get("duration", 0.5))
+                cur_delay = sub_tr["delay"] + max(0.0, span)
+            continue
+
+        target_ids = tr.get("target_ids")
+        if isinstance(target_ids, list) and target_ids:
+            stagger = float(tr.get("stagger", 0.2))
+            base_delay = float(tr.get("delay", 0.0))
+            for idx, tid in enumerate(target_ids):
+                sub_tr = {**{k: v for k, v in tr.items() if k != "target_ids"}, "target_id": str(tid), "delay": base_delay + idx * stagger}
+                out.extend(expand_animation_tracks([sub_tr], presets))
+            continue
+
         pname = tr.get("preset")
         if pname and pname in presets:
             pdef = presets[pname]

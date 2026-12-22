@@ -275,6 +275,12 @@ def compile_v4_scene(
     presets = v4_doc.get("animation_presets", {})
     tracks = expand_animation_tracks(scene.get("animations", []), presets)
     animated_ids: set[str] = {str(tr.get("target_id", "")) for tr in tracks if tr.get("target_id")}
+    _scene_obj_fx_by_id: dict[str, list[dict[str, Any]]] = {}
+    for _ofx in (scene.get("object_effects") or []):
+        if isinstance(_ofx, dict) and _ofx.get("target_id"):
+            _tid = str(_ofx["target_id"])
+            animated_ids.add(_tid)
+            _scene_obj_fx_by_id.setdefault(_tid, []).append(_ofx)
 
     assets = v4_doc.get("assets", {})
     _bed_poses_set = {
@@ -365,6 +371,12 @@ def compile_v4_scene(
                             "pivot": [float((pr.get("pivot") or [0.5, 1.0])[0]), 1.0],
                         })
     flat_objs = flatten_scene_objects(raw_objs, assets)
+    if _scene_obj_fx_by_id:
+        for _fo in flat_objs:
+            _foid = str(_fo.get("id", ""))
+            if _foid in _scene_obj_fx_by_id:
+                existing_fx = list(_fo.get("object_effects") or [])
+                _fo["object_effects"] = existing_fx + _scene_obj_fx_by_id[_foid]
 
     parent_map = {str(o.get("id", "")): str(o.get("parent", "")) for o in flat_objs if o.get("parent")}
     changed = True
@@ -617,6 +629,7 @@ def render_v4_scene_frame(
         seq_focus_target: Any = None
         seq_l_gest: str | None = None
         seq_r_gest: str | None = None
+        seq_hold: Any = None
         seq = ch.get("actions") or ch.get("pose_sequence")
         if not seq and ch.get("clip"):
             from v5.skeleton import REUSABLE_ANIMATION_CLIPS
@@ -640,6 +653,8 @@ def render_v4_scene_frame(
                         seq_l_gest = str(skf["l_hand_gesture"])
                     if skf.get("r_hand_gesture"):
                         seq_r_gest = str(skf["r_hand_gesture"])
+                    if "hold" in skf:
+                        seq_hold = skf["hold"]
 
         scale = float(ov.get("scale", ch.get("scale", interaction_res.get("scale", 1.0))))
         walk_speed = ov.get("walk_speed", ov.get("speed", ch.get("walk_speed", ch.get("speed"))))
@@ -787,7 +802,7 @@ def render_v4_scene_frame(
             "walk_with_bag": {"right": "bag"},
             "writing": {"right": "pen"},
         }
-        resolved_hold = ch.get("hold")
+        resolved_hold = seq_hold if seq_hold is not None else ch.get("hold")
         if resolved_hold is None:
             resolved_hold = interaction_res.get("hold")
         if resolved_hold is None and not _has_any_attach:
@@ -866,6 +881,20 @@ def render_v4_scene_frame(
             if _split_bed_layers
             else (base_lv or None)
         )
+        _gaze_vec = focus_res.gaze_vec
+        _eye_dir = ov.get("eye_direction", ch.get("eye_direction"))
+        if isinstance(_eye_dir, (list, tuple)) and len(_eye_dir) >= 2:
+            _gaze_vec = (float(_eye_dir[0]), float(_eye_dir[1]))
+        elif isinstance(_eye_dir, str):
+            _eye_map = {
+                "left": (-1.0, 0.0), "right": (1.0, 0.0),
+                "up": (0.0, -1.0), "down": (0.0, 1.0),
+                "phone": (0.7, 0.35), "book": (0.65, 0.6),
+                "center": (0.0, 0.0),
+            }
+            if _eye_dir.strip().lower() in _eye_map:
+                _gaze_vec = _eye_map[_eye_dir.strip().lower()]
+
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -895,7 +924,7 @@ def render_v4_scene_frame(
             limb_visibility=_under_lv,
             hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
             debug_skeleton=bool(v4_doc.get("debug_skeleton") or scene.get("debug_skeleton")),
-            gaze_vector=focus_res.gaze_vec,
+            gaze_vector=_gaze_vec,
         )
         char_anchors[key_id] = character.get_character_world_anchors(char_rgba, (fx, fy))
         char_debug_focus[key_id] = {
@@ -1024,7 +1053,7 @@ def render_v4_scene_frame(
                 limb_visibility=_head_over_lv,
                 hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
                 debug_skeleton=False,
-                gaze_vector=focus_res.gaze_vec,
+                gaze_vector=_gaze_vec,
             )
             char_depth_meta.append({
                 "id": f"{key_id}__head_over_blanket",
@@ -1081,7 +1110,7 @@ def render_v4_scene_frame(
                 limb_visibility=_over_lv,
                 hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))),
                 debug_skeleton=False,
-                gaze_vector=focus_res.gaze_vec,
+                gaze_vector=_gaze_vec,
             )
             char_depth_meta.append({
                 "id": f"{key_id}__above_blanket",
@@ -1224,6 +1253,7 @@ def render_v4_scene_frame(
         or scene.get("motion_graphics")
         or scene.get("animation_cues")
         or scene.get("post_processing")
+        or scene.get("object_effects")
         or any(isinstance(o, dict) and o.get("object_effects") for o in (scene.get("objects") or []))
     )
 
