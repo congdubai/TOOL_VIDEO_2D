@@ -888,6 +888,97 @@ Khi viết JSON cho bất kỳ `timeline.json` nào, bạn **phải luân phiên
 ```
 *(Ngoài 5 cảnh trích dẫn trên, hãy áp dụng linh hoạt thêm: cảnh phòng ngủ ban đêm dùng `attach` gắn `phone` vào `r_hand` + `screen_light` `#7fe5ff` + `color_grade: "night"`; cảnh 6–8 quân domino xoay `rotation: 0 -> 65` lệch pha `0.4s`; cảnh 3 icon vòng lặp nối bằng `<path>` mũi tên cong; cảnh 5 khối công việc `slide_in` chồng dần lên cao; cảnh 6 bậc thang `pop_in` dẫn lên đỉnh núi).*
 
+### 20.1. Mẫu Golden Scene: Cinematic Dusk (Đóng băng thời gian) & Blueprint UI 2D
+
+Khi gặp đoạn lời thoại về **cao trào/khoảnh khắc chậm** hãy dùng công thức Scene A (`cinematic_dusk` + `letterbox: "wide"` + `frozen_drops` + `lens_streak` + `expanding_rings` + `light_pool` + tiền cảnh `blur: 9.0`). Khi gặp đoạn **giải thích cơ chế / số liệu / khoa học** hãy dùng công thức Scene B (`blueprint_grid` + `data_card` + `callout` + `dimension_line` + `compare_bars` + `timeline_meter` + `corner_badge`):
+
+```json
+[
+  {
+    "id": "s_golden_cinematic_dusk",
+    "start": 0.0,
+    "end": 5.0,
+    "background_color": "#13192B",
+    "characters": [
+      { "id": "main_character", "pose": "thinking", "expression": "surprised", "position": [0.50, 0.81], "scale": 1.05, "facing": "right" }
+    ],
+    "objects": [
+      {
+        "id": "bg_dusk_room",
+        "type": "svg",
+        "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='wall' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1B253B'/><stop offset='1' stop-color='#2A2236'/></linearGradient></defs><rect x='0' y='0' width='1920' height='780' fill='url(#wall)'/><rect x='0' y='780' width='1920' height='300' fill='#261D22'/><rect x='0' y='774' width='1920' height='12' fill='#3B2D33'/><ellipse cx='960' cy='885' rx='540' ry='68' fill='#352834' opacity='0.75'/></svg>",
+        "x": 0.5, "y": 0.5, "width": 1.0, "height": 1.0, "z_index": -10, "depth_layer": "background"
+      },
+      { "id": "win", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.22, "y": 0.46, "scale": 1.12, "z_index": -5 },
+      { "id": "bookshelf", "type": "vector_prop", "prop_kind": "vector_bookshelf", "x": 0.80, "y": 0.79, "scale": 1.05, "z_index": -3 },
+      { "id": "floor_lamp", "type": "vector_prop", "prop_kind": "vector_floor_lamp", "x": 0.67, "y": 0.79, "scale": 1.05, "z_index": -2 },
+      { "id": "fg_blur_plant", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.09, "y": 0.96, "scale": 1.85, "blur": 9.0, "z_index": 70, "depth_layer": "foreground" },
+      { "id": "fg_blur_cup", "type": "vector_prop", "prop_kind": "vector_cup", "x": 0.92, "y": 0.94, "scale": 2.1, "blur": 10.0, "z_index": 72, "depth_layer": "foreground" }
+    ],
+    "effects": [
+      { "type": "frozen_drops", "density": 1.25, "opacity": 0.92, "z_index": 35 },
+      { "type": "lens_streak", "x": 0.67, "y": 0.50, "width": 0.40, "color": "#FFD166", "opacity": 0.9, "z_index": 38 },
+      { "type": "expanding_rings", "x": 0.50, "y": 0.48, "count": 3, "radius": 0.24, "color": "#4CC9F0", "opacity": 0.78, "z_index": 30 }
+    ],
+    "lighting": [
+      { "type": "light_pool", "x": 0.54, "y": 0.83, "radius": 0.34, "aspect_y": 0.22, "color": "#FFB703", "intensity": 0.80 },
+      { "type": "point_light", "x": 0.67, "y": 0.36, "radius": 0.28, "color": "#FFD166", "intensity": 0.55 }
+    ],
+    "motion_graphics": [
+      { "type": "corner_badge", "text": "SLOW-MO 100x", "x": 0.89, "y": 0.12, "accent": "#FFB703" },
+      { "type": "readout", "label": "XUNG THẦN KINH", "from_value": 0, "to_value": 120, "unit": " m/s", "x": 0.14, "y": 0.13, "accent": "#4CC9F0" },
+      { "type": "glowing_title", "lines": ["KHOẢNH KHẮC ĐÓNG BĂNG"], "subtitle": "Cinematic Dusk • Letterbox 2:1 • Frozen Drops • DoF Blur", "x": 0.50, "y": 0.13, "accent": "#FFD166" }
+    ],
+    "post_processing": { "color_grade": "cinematic_dusk", "grain": 0.055, "letterbox": "wide" }
+  },
+  {
+    "id": "s_golden_blueprint_ui",
+    "start": 5.0,
+    "end": 10.0,
+    "background_color": "#091322",
+    "objects": [
+      {
+        "id": "brain_diagram",
+        "type": "svg",
+        "svg": "<svg viewBox='0 0 360 360'><circle cx='180' cy='180' r='132' fill='#10243E' stroke='#4CC9F0' stroke-width='4' stroke-dasharray='10 8'/><path d='M110 190 C95 140 132 102 175 114 C198 92 246 108 252 148 C278 164 268 214 234 224 C222 252 172 254 152 232 C122 236 102 212 110 190 Z' fill='#1E3A5F' stroke='#72EFDD' stroke-width='6'/><circle cx='162' cy='158' r='10' fill='#FFD166'/><circle cx='216' cy='176' r='10' fill='#FF6B6B'/><path d='M162 158 L216 176' stroke='#FFD166' stroke-width='4'/></svg>",
+        "x": 0.44, "y": 0.46, "width": 0.22, "height": 0.3911111111, "z_index": 15
+      }
+    ],
+    "effects": [
+      { "type": "expanding_rings", "x": 0.44, "y": 0.46, "count": 3, "radius": 0.18, "color": "#4CC9F0", "opacity": 0.65, "z_index": 12 }
+    ],
+    "motion_graphics": [
+      { "type": "blueprint_grid", "opacity": 0.95 },
+      { "type": "corner_badge", "text": "PHÂN TÍCH CƠ CHẾ", "x": 0.88, "y": 0.09, "accent": "#4CC9F0" },
+      { "type": "data_card", "shape": "bolt", "title": "ĐỘ TRỄ PHẢN XẠ", "from_value": 0, "to_value": 250, "unit": " ms", "subtitle": "Từ võng mạc đến cơ bàn tay", "x": 0.18, "y": 0.30, "width": 0.25, "height": 0.22, "accent": "#4CC9F0" },
+      { "type": "data_card", "shape": "clock", "title": "XỬ LÝ VỎ NÃO", "from_value": 0, "to_value": 170, "unit": " ms", "subtitle": "Ra quyết định vận động", "x": 0.18, "y": 0.58, "width": 0.25, "height": 0.22, "accent": "#FFD166" },
+      { "type": "callout", "at": [0.43, 0.43], "to": [0.58, 0.23], "text": "Thùy thị giác nhận tín hiệu", "color": "#FFD166" },
+      { "type": "callout", "at": [0.46, 0.48], "to": [0.60, 0.35], "text": "Vỏ não vận động phát lệnh", "color": "#FF6B6B" },
+      { "type": "dimension_line", "x1": 0.34, "y1": 0.70, "x2": 0.54, "y2": 0.70, "text": "Đường truyền 0.75 m", "color": "#72EFDD" },
+      {
+        "type": "compare_bars",
+        "x": 0.77, "y": 0.56, "width": 0.36, "max_value": 300, "unit": " ms",
+        "rows": [
+          { "label": "Phản xạ tủy sống", "value": 50, "color": "#4ADE80" },
+          { "label": "Phản xạ âm thanh", "value": 160, "color": "#FFD166" },
+          { "label": "Phản xạ thị giác", "value": 250, "color": "#4CC9F0" }
+        ]
+      },
+      {
+        "type": "timeline_meter",
+        "x": 0.50, "y": 0.88, "width": 0.78,
+        "label": "TIẾN TRÌNH TÍN HIỆU (0 -> 250ms)",
+        "ticks": ["0ms Võng mạc", "80ms Đồi thị", "170ms Vỏ não", "250ms Cơ tay"],
+        "accent": "#4CC9F0"
+      }
+    ],
+    "post_processing": { "color_grade": "midnight_blue", "grain": 0.04 }
+  }
+]
+```
+
+*(Quy tắc phối màu & bố cục cho cảnh Blueprint UI: nền tối `#091322`, tối đa 2–3 màu nhấn `#4CC9F0` xanh cyan, `#FFD166` vàng ấm, `#FF6B6B` đỏ san hô; đặt `data_card` cột trái `x ≈ 0.18`, sơ đồ SVG ở giữa `x ≈ 0.44`, `callout` + `compare_bars` cột phải `x ≈ 0.60–0.77`, `timeline_meter` chạy ngang ở đáy `y ≈ 0.88`, giữ khoảng trống thoáng giữa các khối không chồng chữ).*
+
 ---
 
 Hãy duy trì toàn bộ quy trình và nguyên tắc trên trong suốt cuộc trò chuyện.
