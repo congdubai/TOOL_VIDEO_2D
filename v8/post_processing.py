@@ -10,7 +10,8 @@ from PIL import Image, ImageFilter
 from v8.quality import QualityProfile
 
 POST_EFFECT_TYPES: tuple[str, ...] = (
-    "bloom", "glow", "vignette", "film_grain", "color_grading",
+    "bloom", "glow", "vignette", "film_grain", "grain", "color_grading",
+    "letterbox", "bars",
     "depth_of_field", "background_blur", "motion_blur", "radial_blur",
     "chromatic_aberration", "exposure", "contrast", "saturation",
     "temperature", "highlights", "shadows", "fade",
@@ -29,7 +30,35 @@ COLOR_PRESETS: dict[str, dict[str, float]] = {
     "dramatic": {"temperature": -0.05, "contrast": 1.22, "saturation": 0.92, "vignette": 0.32, "bloom": 0.14},
     "pastel": {"temperature": 0.06, "contrast": 0.90, "saturation": 0.88, "exposure": 0.08, "fade": 0.08},
     "noir": {"temperature": 0.0, "contrast": 1.28, "saturation": 0.0, "vignette": 0.42, "film_grain": 0.10},
+    "cinematic_dusk": {"temperature": 0.08, "contrast": 1.04, "saturation": 1.02, "vignette": 0.42, "film_grain": 0.055, "bloom": 0.25},
+    "dusk": {"temperature": 0.08, "contrast": 1.04, "saturation": 1.02, "vignette": 0.42, "film_grain": 0.055, "bloom": 0.25},
+    "midnight_blue": {"temperature": -0.22, "contrast": 1.08, "saturation": 0.82, "vignette": 0.48, "film_grain": 0.06, "bloom": 0.28},
+    "midnight": {"temperature": -0.22, "contrast": 1.08, "saturation": 0.82, "vignette": 0.48, "film_grain": 0.06, "bloom": 0.28},
+    "golden_hour": {"temperature": 0.26, "contrast": 1.05, "saturation": 1.18, "vignette": 0.35, "film_grain": 0.045, "bloom": 0.32},
+    "golden": {"temperature": 0.26, "contrast": 1.05, "saturation": 1.18, "vignette": 0.35, "film_grain": 0.045, "bloom": 0.32},
+    "neon_noir": {"temperature": -0.10, "contrast": 1.16, "saturation": 1.38, "vignette": 0.52, "film_grain": 0.06, "bloom": 0.38},
+    "neon": {"temperature": -0.10, "contrast": 1.16, "saturation": 1.38, "vignette": 0.52, "film_grain": 0.06, "bloom": 0.38},
+    "soft_storybook": {"temperature": 0.05, "contrast": 0.92, "saturation": 0.92, "fade": 0.07, "vignette": 0.24, "film_grain": 0.06, "bloom": 0.18},
+    "storybook": {"temperature": 0.05, "contrast": 0.92, "saturation": 0.92, "fade": 0.07, "vignette": 0.24, "film_grain": 0.06, "bloom": 0.18},
 }
+
+
+def resolve_letterbox_px(post_cfg: dict[str, Any] | None, out_h: int) -> int:
+    """Tính chiều cao thanh đen điện ảnh (letterbox/bars) theo chuẩn wide (2:1) hoặc scope (2.39:1)."""
+    if not isinstance(post_cfg, dict):
+        return 0
+    raw = post_cfg.get("letterbox", post_cfg.get("bars"))
+    if raw is None or raw is False:
+        return 0
+    if isinstance(raw, str):
+        key = raw.strip().lower()
+        ratios = {"none": 0.0, "thin": 30.0 / 1080.0, "wide": 60.0 / 1080.0, "scope": 138.0 / 1080.0}
+        return int(round(out_h * ratios.get(key, 0.0)))
+    try:
+        val = float(raw)
+        return int(round(out_h * val)) if 0.0 < val < 0.45 else max(0, int(round(val * (out_h / 1080.0))))
+    except (TypeError, ValueError):
+        return 0
 
 
 def apply_cinematic_post_processing(
@@ -45,14 +74,19 @@ def apply_cinematic_post_processing(
         return frame_rgb
 
     merged: dict[str, float] = {}
-    preset_name = str(post_cfg.get("preset", "")).strip().lower()
+    preset_name = str(post_cfg.get("preset") or post_cfg.get("color_grade") or post_cfg.get("style") or "").strip().lower()
     if preset_name in COLOR_PRESETS:
         merged.update(COLOR_PRESETS[preset_name])
     for k in POST_EFFECT_TYPES:
-        if k in post_cfg and post_cfg[k] is not None:
+        if k in ("letterbox", "bars", "color_grading"):
+            continue
+        if k in post_cfg and post_cfg[k] is not None and not isinstance(post_cfg[k], (str, bool)):
             merged[k] = float(post_cfg[k])
+    if "grain" in post_cfg and post_cfg["grain"] is not None:
+        merged["film_grain"] = float(post_cfg["grain"])
+    bar_px = resolve_letterbox_px(post_cfg, frame_rgb.shape[0])
 
-    if not merged:
+    if not merged and bar_px <= 0:
         return frame_rgb
 
     arr = frame_rgb.astype(np.float32)
@@ -135,5 +169,9 @@ def apply_cinematic_post_processing(
         noise = rng.normal(0.0, grain * 28.0, size=(h, w, 1)).astype(np.float32)
         arr += noise
 
-    return np.clip(arr, 0, 255).astype(np.uint8)
+    out_u8 = np.clip(arr, 0, 255).astype(np.uint8)
+    if bar_px > 0:
+        out_u8[:bar_px, :, :] = 0
+        out_u8[max(0, h - bar_px):, :, :] = 0
+    return out_u8
 

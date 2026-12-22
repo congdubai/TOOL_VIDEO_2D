@@ -129,11 +129,16 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "rim_anchor": [0.46, 0.20],
         "ground_contact": [0.50, 0.94],
     },
-    "vector_clock": {"width": 96, "height": 96, "pivot": [0.5, 0.5]},
-    "vector_window": {"width": 260, "height": 190, "pivot": [0.5, 0.5]},
-    "vector_bedside_table": {"width": 110, "height": 115, "pivot": [0.5, 1.0], "surface_anchor": [0.5, 0.14], "ground_contact": [0.5, 0.96]},
+    "vector_clock": {"width": 96, "height": 104, "pivot": [0.5, 0.5]},
+    "vector_window": {"width": 360, "height": 255, "pivot": [0.5, 0.5]},
+    "vector_bedside_table": {"width": 124, "height": 130, "pivot": [0.5, 1.0], "surface_anchor": [0.5, 0.12], "ground_contact": [0.5, 0.96]},
     "vector_phone": {"width": 28, "height": 46, "pivot": [0.5, 0.5]},
-    "vector_book": {"width": 64, "height": 48, "pivot": [0.5, 0.5]},
+    "vector_book": {"width": 72, "height": 52, "pivot": [0.5, 0.5]},
+    "vector_bookshelf": {"width": 190, "height": 380, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.97]},
+    "vector_wall_shelf": {"width": 240, "height": 90, "pivot": [0.5, 0.5]},
+    "vector_picture_frame": {"width": 220, "height": 150, "pivot": [0.5, 0.5]},
+    "vector_desk_lamp": {"width": 78, "height": 112, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.96]},
+    "vector_floor_lamp": {"width": 115, "height": 360, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.97]},
 }
 
 
@@ -267,11 +272,16 @@ _DRAW_VIEWBOX: dict[str, tuple[float, float]] = {
     "vector_door": (210.0, 470.0),
     "vector_tv": (240.0, 290.0),
     "vector_cup": (44.0, 48.0),
-    "vector_clock": (96.0, 96.0),
-    "vector_window": (260.0, 190.0),
-    "vector_bedside_table": (110.0, 115.0),
+    "vector_clock": (96.0, 104.0),
+    "vector_window": (360.0, 255.0),
+    "vector_bedside_table": (124.0, 130.0),
     "vector_phone": (28.0, 46.0),
-    "vector_book": (64.0, 48.0),
+    "vector_book": (72.0, 52.0),
+    "vector_bookshelf": (190.0, 380.0),
+    "vector_wall_shelf": (240.0, 90.0),
+    "vector_picture_frame": (220.0, 150.0),
+    "vector_desk_lamp": (78.0, 112.0),
+    "vector_floor_lamp": (115.0, 360.0),
 }
 
 
@@ -467,7 +477,8 @@ def render_vector_prop(
             _fill_and_outline(ctx, sofa_base, 3.6)
 
     elif prop_kind == "vector_plant":
-        # Bóng đổ tiếp xúc sàn + chậu gốm + thân & tán lá phân lớp
+        import math as _m
+        # Bóng sàn + chậu gốm nung có vành + 5 tán lá xòe tự nhiên kèm gân lá
         ctx.save()
         ctx.translate(70, 230)
         ctx.scale(50, 9)
@@ -475,21 +486,31 @@ def render_vector_prop(
         ctx.restore()
         ctx.set_source_rgba(0.06, 0.07, 0.10, 0.26)
         ctx.fill()
-        _rounded_rect(ctx, 38, 166, 64, 62, 10)
-        _fill_and_outline(ctx, (0.78, 0.45, 0.28), 3.6)
-        _rounded_rect(ctx, 32, 158, 76, 14, 6)
-        _fill_and_outline(ctx, (0.86, 0.54, 0.36), 3.4)
-        for lx, ly, rx, ry, col in (
-            (46, 106, 28, 54, (0.30, 0.56, 0.34)),
-            (94, 108, 28, 52, (0.34, 0.60, 0.38)),
-            (70, 74, 34, 62, (0.42, 0.70, 0.44)),
+        for ang_deg, lx_off, ly_off, rx, ry, col in (
+            (-36, -24, 114, 19, 56, (0.28, 0.52, 0.36)),
+            (36, 24, 114, 19, 56, (0.30, 0.55, 0.38)),
+            (-18, -12, 96, 21, 64, (0.36, 0.62, 0.42)),
+            (18, 12, 96, 21, 64, (0.38, 0.64, 0.44)),
+            (0, 0, 82, 23, 70, (0.44, 0.72, 0.48)),
         ):
             ctx.save()
-            ctx.translate(lx, ly)
+            ctx.translate(70 + lx_off, ly_off)
+            ctx.rotate(_m.radians(ang_deg))
+            ctx.save()
             ctx.scale(rx, ry)
             ctx.arc(0, 0, 1.0, 0, 6.2832)
             ctx.restore()
-            _fill_and_outline(ctx, col, 3.4)
+            _fill_and_outline(ctx, col, 3.0)
+            ctx.move_to(0, -ry * 0.75)
+            ctx.line_to(0, ry * 0.85)
+            ctx.set_source_rgba(0.18, 0.34, 0.22, 0.55)
+            ctx.set_line_width(2.0)
+            ctx.stroke()
+            ctx.restore()
+        _rounded_rect(ctx, 38, 166, 64, 62, 10)
+        _fill_and_outline(ctx, (0.78, 0.45, 0.28), 3.6)
+        _rounded_rect(ctx, 32, 156, 76, 15, 6)
+        _fill_and_outline(ctx, (0.86, 0.54, 0.36), 3.4)
 
     elif prop_kind == "vector_desk":
         if part in ("full", "rear"):
@@ -633,66 +654,255 @@ def render_vector_prop(
 
     elif prop_kind == "vector_clock":
         import math as _m
-        ctx.arc(48, 48, 40, 0, 6.2832)
-        _fill_and_outline(ctx, (0.20, 0.24, 0.32), 3.6)
-        ctx.arc(48, 48, 33, 0, 6.2832)
-        _fill_and_outline(ctx, (0.98, 0.97, 0.93), 2.2)
+        # Chân đồng hồ + hai quả chuông báo thức cổ điển phía trên
+        ctx.move_to(26, 86)
+        ctx.line_to(18, 98)
+        ctx.move_to(70, 86)
+        ctx.line_to(78, 98)
+        ctx.move_to(48, 16)
+        ctx.line_to(48, 7)
+        ctx.set_source_rgb(0.20, 0.24, 0.32)
+        ctx.set_line_width(4.5)
+        ctx.stroke()
+        ctx.arc(24, 20, 12, 2.5, 5.8)
+        _fill_and_outline(ctx, (0.88, 0.68, 0.28), 3.0)
+        ctx.arc(72, 20, 12, 3.6, 0.65)
+        _fill_and_outline(ctx, (0.88, 0.68, 0.28), 3.0)
+        ctx.arc(48, 56, 38, 0, 6.2832)
+        _fill_and_outline(ctx, (0.20, 0.29, 0.40), 3.6)
+        ctx.arc(48, 56, 31, 0, 6.2832)
+        _fill_and_outline(ctx, (0.99, 0.96, 0.88), 2.2)
         for tick in range(12):
             ang = tick * _m.pi / 6.0
-            ctx.move_to(48 + 25 * _m.sin(ang), 48 - 25 * _m.cos(ang))
-            ctx.line_to(48 + 29 * _m.sin(ang), 48 - 29 * _m.cos(ang))
-        ctx.set_source_rgb(0.20, 0.22, 0.28)
+            ctx.move_to(48 + 23 * _m.sin(ang), 56 - 23 * _m.cos(ang))
+            ctx.line_to(48 + 27 * _m.sin(ang), 56 - 27 * _m.cos(ang))
+        ctx.set_source_rgb(0.24, 0.28, 0.36)
         ctx.set_line_width(2.2)
         ctx.stroke()
-        ctx.move_to(48, 48)
-        ctx.line_to(48, 25)
-        ctx.move_to(48, 48)
-        ctx.line_to(65, 52)
-        ctx.set_line_width(3.0)
+        ctx.move_to(48, 56)
+        ctx.line_to(48, 35)
+        ctx.move_to(48, 56)
+        ctx.line_to(64, 62)
+        ctx.set_line_width(3.2)
         ctx.stroke()
-        ctx.arc(48, 48, 3.5, 0, 6.2832)
-        ctx.set_source_rgb(0.86, 0.24, 0.24)
+        ctx.arc(48, 56, 3.8, 0, 6.2832)
+        ctx.set_source_rgb(0.86, 0.32, 0.28)
         ctx.fill()
 
     elif prop_kind == "vector_window":
-        _rounded_rect(ctx, 14, 12, 232, 166, 6)
-        _fill_and_outline(ctx, (0.78, 0.88, 0.96), 4.0)
-        ctx.move_to(130, 14)
-        ctx.line_to(130, 176)
-        ctx.move_to(16, 95)
-        ctx.line_to(244, 95)
-        ctx.set_source_rgb(0.24, 0.28, 0.34)
-        ctx.set_line_width(3.2)
+        # Cửa sổ phòng chi tiết: thanh treo rèm, khung gỗ, bầu trời + mặt trời + dãy phố xa, bệ cửa và rèm vải uốn mềm
+        _rounded_rect(ctx, 30, 20, 300, 210, 10)
+        _fill_and_outline(ctx, (0.31, 0.39, 0.48), 3.8)
+        _rounded_rect(ctx, 42, 32, 276, 186, 6)
+        _fill_and_outline(ctx, (0.68, 0.87, 0.93), 2.4)
+        # Mặt trời & mây nhẹ
+        ctx.arc(255, 76, 24, 0, 6.2832)
+        ctx.set_source_rgb(1.0, 0.90, 0.62)
+        ctx.fill()
+        # Dãy tòa nhà thành phố phía xa
+        skyline = [(48, 152, 36, 64), (92, 134, 38, 82), (138, 118, 42, 98), (188, 146, 36, 70), (230, 128, 40, 88), (276, 140, 36, 76)]
+        for bx, by, bw_b, bh_b in skyline:
+            _rounded_rect(ctx, bx, by, bw_b, bh_b, 2)
+            ctx.set_source_rgb(0.54, 0.71, 0.76)
+            ctx.fill()
+        # Đố cửa chữ thập sáng màu
+        ctx.move_to(180, 33)
+        ctx.line_to(180, 216)
+        ctx.move_to(44, 125)
+        ctx.line_to(316, 125)
+        ctx.set_source_rgb(0.95, 0.94, 0.90)
+        ctx.set_line_width(6.5)
         ctx.stroke()
-        _rounded_rect(ctx, 14, 12, 34, 166, 4)
-        _fill_and_outline(ctx, (0.36, 0.50, 0.64), 2.8)
-        _rounded_rect(ctx, 212, 12, 34, 166, 4)
-        _fill_and_outline(ctx, (0.36, 0.50, 0.64), 2.8)
+        # Rèm vải rủ mềm 2 bên + nếp gấp
+        ctx.move_to(24, 16)
+        ctx.curve_to(58, 45, 72, 140, 64, 236)
+        ctx.line_to(18, 240)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.40, 0.51, 0.58), 3.0)
+        ctx.move_to(336, 16)
+        ctx.curve_to(302, 45, 288, 140, 296, 236)
+        ctx.line_to(342, 240)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.40, 0.51, 0.58), 3.0)
+        ctx.move_to(38, 30)
+        ctx.curve_to(48, 95, 50, 165, 44, 232)
+        ctx.move_to(322, 30)
+        ctx.curve_to(312, 95, 310, 165, 316, 232)
+        ctx.set_source_rgba(0.22, 0.30, 0.36, 0.55)
+        ctx.set_line_width(2.0)
+        ctx.stroke()
+        # Thanh suốt treo rèm & bệ cửa gỗ
+        _rounded_rect(ctx, 10, 10, 340, 8, 4)
+        _fill_and_outline(ctx, wood_dark, 2.6)
+        _rounded_rect(ctx, 20, 224, 320, 14, 5)
+        _fill_and_outline(ctx, wood_light, 3.2)
 
     elif prop_kind == "vector_bedside_table":
-        _rounded_rect(ctx, 16, 16, 78, 90, 5)
-        _fill_and_outline(ctx, wood_mid, 3.6)
-        _rounded_rect(ctx, 10, 10, 90, 14, 4)
-        _fill_and_outline(ctx, wood_light, 3.6)
-        _rounded_rect(ctx, 26, 36, 58, 24, 3)
-        _fill_and_outline(ctx, wood_light, 2.4)
-        _rounded_rect(ctx, 48, 46, 14, 4, 2)
-        ctx.set_source_rgb(0.22, 0.24, 0.28)
+        # Tủ đầu giường 2 ngăn kéo có chân gỗ, bóng sàn và tay nắm đồng
+        ctx.save()
+        ctx.translate(62, 123)
+        ctx.scale(48, 5)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.25)
         ctx.fill()
+        _rounded_rect(ctx, 22, 100, 12, 22, 3)
+        _fill_and_outline(ctx, wood_dark, 3.0)
+        _rounded_rect(ctx, 90, 100, 12, 22, 3)
+        _fill_and_outline(ctx, wood_dark, 3.0)
+        _rounded_rect(ctx, 16, 20, 92, 84, 6)
+        _fill_and_outline(ctx, wood_mid, 3.6)
+        _rounded_rect(ctx, 10, 10, 104, 14, 4)
+        _fill_and_outline(ctx, wood_light, 3.6)
+        for dy_d in (30, 64):
+            _rounded_rect(ctx, 24, dy_d, 76, 26, 4)
+            _fill_and_outline(ctx, wood_light, 2.4)
+            ctx.arc(62, dy_d + 13, 3.8, 0, 6.2832)
+            _fill_and_outline(ctx, (0.90, 0.72, 0.34), 2.0)
 
     elif prop_kind == "vector_phone":
         _rounded_rect(ctx, 3, 3, 22, 40, 5)
-        _fill_and_outline(ctx, (0.20, 0.23, 0.28), 2.8)
+        _fill_and_outline(ctx, (0.14, 0.20, 0.28), 2.8)
         _rounded_rect(ctx, 6, 7, 16, 30, 2)
-        _fill_and_outline(ctx, (0.64, 0.84, 0.96), 1.8)
+        _fill_and_outline(ctx, (0.62, 0.86, 0.96), 1.6)
+        _rounded_rect(ctx, 8, 11, 12, 6, 1.5)
+        ctx.set_source_rgb(1.0, 1.0, 1.0)
+        ctx.fill()
+        _rounded_rect(ctx, 8, 20, 12, 6, 1.5)
+        ctx.set_source_rgb(0.95, 0.82, 0.56)
+        ctx.fill()
 
     elif prop_kind == "vector_book":
-        _rounded_rect(ctx, 4, 6, 56, 36, 4)
-        _fill_and_outline(ctx, (0.27, 0.46, 0.68), 3.0)
-        _rounded_rect(ctx, 8, 9, 23, 30, 2)
-        _fill_and_outline(ctx, (0.97, 0.96, 0.92), 1.8)
-        _rounded_rect(ctx, 33, 9, 23, 30, 2)
-        _fill_and_outline(ctx, (0.95, 0.93, 0.89), 1.8)
+        _rounded_rect(ctx, 4, 8, 64, 38, 5)
+        _fill_and_outline(ctx, (0.24, 0.44, 0.66), 3.0)
+        _rounded_rect(ctx, 8, 10, 27, 32, 2)
+        _fill_and_outline(ctx, (0.98, 0.96, 0.90), 1.8)
+        _rounded_rect(ctx, 37, 10, 27, 32, 2)
+        _fill_and_outline(ctx, (0.95, 0.93, 0.87), 1.8)
+        for ry_l in (17, 23, 29, 35):
+            ctx.move_to(13, ry_l)
+            ctx.line_to(30, ry_l)
+            ctx.move_to(42, ry_l)
+            ctx.line_to(59, ry_l)
+        ctx.set_source_rgb(0.62, 0.66, 0.70)
+        ctx.set_line_width(1.6)
+        ctx.stroke()
+        _rounded_rect(ctx, 34, 10, 4, 38, 1)
+        ctx.set_source_rgb(0.84, 0.30, 0.28)
+        ctx.fill()
+
+    elif prop_kind == "vector_bookshelf":
+        # Tủ sách gỗ cao 4 tầng nhiều sách màu, khung ảnh nhỏ và chậu cây trang trí
+        ctx.save()
+        ctx.translate(95, 370)
+        ctx.scale(82, 8)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.25)
+        ctx.fill()
+        _rounded_rect(ctx, 14, 24, 162, 342, 8)
+        _fill_and_outline(ctx, wood_mid, 4.0)
+        _rounded_rect(ctx, 24, 34, 142, 320, 4)
+        _fill_and_outline(ctx, wood_dark, 2.6)
+        shelf_ys = [110, 190, 270, 350]
+        book_cols = [(0.86, 0.38, 0.32), (0.28, 0.56, 0.78), (0.92, 0.74, 0.32), (0.36, 0.68, 0.54), (0.64, 0.48, 0.74)]
+        for s_idx, sy_s in enumerate(shelf_ys):
+            if s_idx < 3:
+                _rounded_rect(ctx, 22, sy_s, 146, 12, 3)
+                _fill_and_outline(ctx, wood_light, 2.6)
+            bx_cur = 30
+            for b_i in range(5):
+                bw_bk = 16 + ((s_idx + b_i) % 3) * 4
+                bh_bk = 48 + ((s_idx * 2 + b_i) % 3) * 7
+                if bx_cur + bw_bk > 152:
+                    break
+                _rounded_rect(ctx, bx_cur, sy_s - bh_bk, bw_bk, bh_bk, 2.5)
+                _fill_and_outline(ctx, book_cols[(s_idx + b_i) % len(book_cols)], 2.2)
+                bx_cur += bw_bk + 3
+        # Chậu cây nhỏ trên đỉnh tủ
+        _rounded_rect(ctx, 124, 6, 28, 18, 4)
+        _fill_and_outline(ctx, (0.76, 0.46, 0.32), 2.4)
+        ctx.arc(138, 4, 10, 0, 6.2832)
+        _fill_and_outline(ctx, (0.38, 0.66, 0.48), 2.2)
+
+    elif prop_kind == "vector_wall_shelf":
+        # Kệ gỗ treo tường có sách màu, lọ gốm và chậu cây nhỏ
+        _rounded_rect(ctx, 36, 62, 12, 20, 3)
+        _fill_and_outline(ctx, wood_dark, 2.4)
+        _rounded_rect(ctx, 192, 62, 12, 20, 3)
+        _fill_and_outline(ctx, wood_dark, 2.4)
+        _rounded_rect(ctx, 12, 52, 216, 14, 4)
+        _fill_and_outline(ctx, wood_light, 3.2)
+        b_specs = [(28, 12, 15, 40, (0.86, 0.40, 0.34)), (45, 16, 14, 36, (0.30, 0.58, 0.78)), (61, 10, 16, 42, (0.92, 0.74, 0.34)), (79, 18, 14, 34, (0.38, 0.68, 0.54))]
+        for bx_s, by_s, bw_s, bh_s, bcol in b_specs:
+            _rounded_rect(ctx, bx_s, by_s, bw_s, bh_s, 2.5)
+            _fill_and_outline(ctx, bcol, 2.2)
+        # Chậu cây nhỏ & bình gốm
+        _rounded_rect(ctx, 174, 30, 30, 22, 5)
+        _fill_and_outline(ctx, (0.78, 0.48, 0.34), 2.4)
+        ctx.arc(189, 24, 13, 0, 6.2832)
+        _fill_and_outline(ctx, (0.38, 0.66, 0.50), 2.4)
+        _rounded_rect(ctx, 132, 22, 22, 30, 8)
+        _fill_and_outline(ctx, (0.88, 0.84, 0.76), 2.2)
+
+    elif prop_kind == "vector_picture_frame":
+        # Tranh phong cảnh đồi núi ấm cúng treo tường
+        _rounded_rect(ctx, 10, 10, 200, 130, 9)
+        _fill_and_outline(ctx, (0.48, 0.55, 0.56), 3.6)
+        _rounded_rect(ctx, 22, 22, 176, 106, 4)
+        _fill_and_outline(ctx, (0.93, 0.89, 0.80), 2.2)
+        ctx.arc(158, 52, 16, 0, 6.2832)
+        ctx.set_source_rgb(0.96, 0.76, 0.42)
+        ctx.fill()
+        ctx.move_to(26, 124)
+        ctx.line_to(78, 68)
+        ctx.line_to(118, 102)
+        ctx.line_to(156, 56)
+        ctx.line_to(194, 124)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.53, 0.66, 0.55), 2.2)
+
+    elif prop_kind == "vector_desk_lamp":
+        # Đèn học để bàn khớp gập cổ điển ấm áp
+        _rounded_rect(ctx, 18, 96, 42, 10, 5)
+        _fill_and_outline(ctx, (0.24, 0.28, 0.34), 3.0)
+        ctx.move_to(39, 96)
+        ctx.line_to(22, 54)
+        ctx.line_to(46, 22)
+        ctx.set_source_rgb(0.24, 0.28, 0.34)
+        ctx.set_line_width(5.0)
+        ctx.stroke()
+        ctx.arc(22, 54, 5, 0, 6.2832)
+        _fill_and_outline(ctx, (0.88, 0.70, 0.32), 2.0)
+        ctx.move_to(38, 16)
+        ctx.line_to(68, 30)
+        ctx.line_to(56, 46)
+        ctx.line_to(32, 32)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.92, 0.72, 0.30), 2.8)
+
+    elif prop_kind == "vector_floor_lamp":
+        # Đèn cây đứng góc phòng tạo chiều sâu ấm áp
+        ctx.save()
+        ctx.translate(58, 350)
+        ctx.scale(38, 6)
+        ctx.arc(0, 0, 1.0, 0, 6.2832)
+        ctx.restore()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, 0.24)
+        ctx.fill()
+        _rounded_rect(ctx, 26, 336, 64, 14, 6)
+        _fill_and_outline(ctx, wood_dark, 3.2)
+        ctx.move_to(58, 336)
+        ctx.line_to(58, 86)
+        ctx.set_source_rgb(0.28, 0.30, 0.34)
+        ctx.set_line_width(6.0)
+        ctx.stroke()
+        ctx.move_to(28, 20)
+        ctx.line_to(88, 20)
+        ctx.line_to(102, 92)
+        ctx.line_to(14, 92)
+        ctx.close_path()
+        _fill_and_outline(ctx, (0.97, 0.89, 0.72), 3.4)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)

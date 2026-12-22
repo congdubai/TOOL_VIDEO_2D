@@ -378,19 +378,24 @@ def apply_cinematic_post_processing_gpu(
     """Chạy toàn bộ V8 Cinematic Post Processing trên GPU VRAM (3, H, W)."""
     import torch
     import torch.nn.functional as F
-    from v8.post_processing import COLOR_PRESETS, POST_EFFECT_TYPES
+    from v8.post_processing import COLOR_PRESETS, POST_EFFECT_TYPES, resolve_letterbox_px
 
     if not isinstance(post_cfg, dict) or not post_cfg or post_cfg.get("enabled") is False:
         return dst_rgb
 
     merged: dict[str, float] = {}
-    preset_name = str(post_cfg.get("preset", "")).strip().lower()
+    preset_name = str(post_cfg.get("preset") or post_cfg.get("color_grade") or post_cfg.get("style") or "").strip().lower()
     if preset_name in COLOR_PRESETS:
         merged.update(COLOR_PRESETS[preset_name])
     for k in POST_EFFECT_TYPES:
-        if k in post_cfg and post_cfg[k] is not None:
+        if k in ("letterbox", "bars", "color_grading"):
+            continue
+        if k in post_cfg and post_cfg[k] is not None and not isinstance(post_cfg[k], (str, bool)):
             merged[k] = float(post_cfg[k])
-    if not merged:
+    if "grain" in post_cfg and post_cfg["grain"] is not None:
+        merged["film_grain"] = float(post_cfg["grain"])
+    bar_px = resolve_letterbox_px(post_cfg, int(dst_rgb.shape[1]))
+    if not merged and bar_px <= 0:
         return dst_rgb
 
     work = dst_rgb.float()
@@ -475,6 +480,10 @@ def apply_cinematic_post_processing_gpu(
     grain = max(0.0, min(0.5, float(merged.get("film_grain", 0.0))))
     if grain > 1e-3 and quality.enable_grain:
         work = work + torch.randn((1, h, w), device="cuda", dtype=torch.float32) * (grain * (28.0 / 255.0))
+
+    if bar_px > 0:
+        work[:, :bar_px, :] = 0.0
+        work[:, max(0, h - bar_px):, :] = 0.0
 
     return torch.clamp(work, 0.0, 1.0).half()
 

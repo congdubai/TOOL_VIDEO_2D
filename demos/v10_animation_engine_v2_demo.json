@@ -10,13 +10,17 @@
       "id": "s01_waking_up",
       "start": 0.0,
       "end": 6.5,
-      "background": {"template": "bedroom", "time_of_day": "day", "props": ["rug", "wall_chart"]},
+      "background": {"template": "bedroom", "time_of_day": "day", "props": ["rug"]},
       "objects": [
-        {"id": "win_01", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.72, "y": 0.30, "z_index": 5},
-        {"id": "plant_01", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.88, "y": 0.85, "z_index": 15},
-        {"id": "nightstand_01", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.22, "y": 0.85, "z_index": 18},
-        {"id": "clock_01", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.22, "y": 0.720, "scale": 0.65, "z_index": 22},
-        {"id": "bed_01", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.50, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
+        {"id": "pic_01", "type": "vector_prop", "prop_kind": "vector_picture_frame", "x": 0.23, "y": 0.24, "z_index": 4},
+        {"id": "shelf_01", "type": "vector_prop", "prop_kind": "vector_wall_shelf", "x": 0.47, "y": 0.22, "z_index": 5},
+        {"id": "win_01", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.74, "y": 0.28, "z_index": 5},
+        {"id": "bs_01", "type": "vector_prop", "prop_kind": "vector_bookshelf", "x": 0.09, "y": 0.85, "z_index": 12},
+        {"id": "flamp_01", "type": "vector_prop", "prop_kind": "vector_floor_lamp", "x": 0.84, "y": 0.85, "z_index": 14},
+        {"id": "plant_01", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.92, "y": 0.85, "z_index": 15},
+        {"id": "nightstand_01", "type": "vector_prop", "prop_kind": "vector_bedside_table", "x": 0.24, "y": 0.85, "z_index": 18},
+        {"id": "clock_01", "type": "vector_prop", "prop_kind": "vector_clock", "x": 0.24, "y": 0.705, "scale": 0.62, "z_index": 22},
+        {"id": "bed_01", "type": "vector_prop", "prop_kind": "vector_bed", "x": 0.52, "y": 0.85, "z_index": 20, "blanket_coverage": "cover_waist"}
       ],
       "characters": [
         {
@@ -123,11 +127,15 @@
       "start": 20.0,
       "end": 27.5,
       "transition": {"type": "crossfade", "duration": 0.3},
-      "background": {"template": "office", "time_of_day": "day", "props": ["wall_chart"]},
+      "background": {"template": "office", "time_of_day": "day", "props": ["rug", "wall_chart"]},
       "objects": [
-        {"id": "win_04", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.24, "y": 0.26, "z_index": 5},
+        {"id": "win_04", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.24, "y": 0.27, "z_index": 5},
+        {"id": "shelf_04", "type": "vector_prop", "prop_kind": "vector_wall_shelf", "x": 0.47, "y": 0.22, "z_index": 5},
+        {"id": "bs_04", "type": "vector_prop", "prop_kind": "vector_bookshelf", "x": 0.86, "y": 0.85, "z_index": 14},
+        {"id": "plant_04", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.12, "y": 0.85, "z_index": 14},
         {"id": "chair_04", "type": "vector_prop", "prop_kind": "vector_chair", "x": 0.30, "y": 0.85, "z_index": 16},
         {"id": "desk_04", "type": "vector_prop", "prop_kind": "vector_desk", "x": 0.46, "y": 0.85, "z_index": 18},
+        {"id": "dlamp_04", "type": "vector_prop", "prop_kind": "vector_desk_lamp", "x": 0.57, "y": 0.655, "flip_x": true, "z_index": 21},
         {"id": "book_04", "type": "vector_prop", "prop_kind": "vector_book", "x": 0.48, "y": 0.67, "z_index": 22}
       ],
       "characters": [

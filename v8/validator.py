@@ -75,10 +75,12 @@ def run_v8_validation(data: dict[str, Any], rep: Any, issue_cls: Any) -> None:
 
         # 4. Post-processing
         pp = sc.get("post_processing")
-        if isinstance(pp, dict) and pp.get("preset"):
-            pr = str(pp["preset"]).lower()
-            if pr not in COLOR_PRESETS:
-                rep.warnings.append(issue_cls("warning", sid, None, "post_processing.preset", f"{spath}.post_processing.preset", pr, f"Preset màu '{pr}' không nằm trong danh sách chuẩn.", f"Chọn một trong: {', '.join(COLOR_PRESETS)}"))
+        if isinstance(pp, dict):
+            raw_pr = pp.get("preset") or pp.get("color_grade") or pp.get("style")
+            if raw_pr:
+                pr = str(raw_pr).lower()
+                if pr not in COLOR_PRESETS:
+                    rep.warnings.append(issue_cls("warning", sid, None, "post_processing.preset", f"{spath}.post_processing.preset", pr, f"Preset màu '{pr}' không nằm trong danh sách chuẩn.", f"Chọn một trong: {', '.join(COLOR_PRESETS)}"))
 
         # 5. Transitions
         tr = sc.get("transition")
@@ -103,7 +105,7 @@ def run_v8_validation(data: dict[str, Any], rep: Any, issue_cls: Any) -> None:
                 continue
             mt = str(mg.get("type", "pop_label")).lower()
             if mt not in MOTION_GRAPHIC_TYPES:
-                rep.errors.append(issue_cls("error", sid, None, "motion_graphics.type", f"{spath}.motion_graphics[{idx}].type", mt, f"Motion graphic '{mt}' không hợp lệ.", "Chọn trong 38 motion graphics chuẩn V8."))
+                rep.errors.append(issue_cls("error", sid, None, "motion_graphics.type", f"{spath}.motion_graphics[{idx}].type", mt, f"Motion graphic '{mt}' không hợp lệ.", f"Chọn trong {len(MOTION_GRAPHIC_TYPES)} motion graphics chuẩn V8."))
             if float(mg.get("start_t", 0.0)) > dur:
                 rep.warnings.append(issue_cls("warning", sid, None, "motion_graphics.start_t", f"{spath}.motion_graphics[{idx}].start_t", mg.get("start_t"), "Keyframe/start_t vượt quá thời lượng scene.", f"Đặt trong [0, {dur:.2f}]."))
 

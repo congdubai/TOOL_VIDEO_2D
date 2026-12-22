@@ -22,7 +22,12 @@
     "vector_window",
     "vector_bedside_table",
     "vector_phone",
-    "vector_book"
+    "vector_book",
+    "vector_bookshelf",
+    "vector_wall_shelf",
+    "vector_picture_frame",
+    "vector_desk_lamp",
+    "vector_floor_lamp"
   ],
   "supported_hand_poses": [
     "relaxed_hand",
@@ -208,6 +213,7 @@
     "ease_in_out",
     "smoothstep",
     "cubic",
+    "cubic_bezier",
     "bounce",
     "elastic"
   ],
@@ -363,7 +369,10 @@
     "stress_scribble",
     "inspiration_bulb",
     "exhaustion_sweat",
-    "confusion_marks"
+    "confusion_marks",
+    "frozen_drops",
+    "lens_streak",
+    "expanding_rings"
   ],
   "supported_lighting": [
     "ambient_light",
@@ -380,7 +389,8 @@
     "flickering_light",
     "pulsing_light",
     "moving_light",
-    "day_night_lighting"
+    "day_night_lighting",
+    "light_pool"
   ],
   "supported_shadows": [
     "contact_shadow",
@@ -396,7 +406,10 @@
     "glow",
     "vignette",
     "film_grain",
+    "grain",
     "color_grading",
+    "letterbox",
+    "bars",
     "depth_of_field",
     "background_blur",
     "motion_blur",
@@ -422,7 +435,17 @@
     "night",
     "dramatic",
     "pastel",
-    "noir"
+    "noir",
+    "cinematic_dusk",
+    "dusk",
+    "midnight_blue",
+    "midnight",
+    "golden_hour",
+    "golden",
+    "neon_noir",
+    "neon",
+    "soft_storybook",
+    "storybook"
   ],
   "supported_transitions": [
     "cut",
@@ -511,7 +534,16 @@
     "animated_donut_chart",
     "network_diagram",
     "flow_diagram",
-    "icon_reveal"
+    "icon_reveal",
+    "blueprint_grid",
+    "data_card",
+    "callout",
+    "dimension_line",
+    "corner_badge",
+    "readout",
+    "compare_bars",
+    "timeline_meter",
+    "glowing_title"
   ],
   "supported_object_effects": [
     "pop_in",
@@ -546,7 +578,10 @@
     "mask_reveal",
     "dissolve",
     "particle_dissolve",
-    "morph"
+    "morph",
+    "gravity_fall",
+    "bounce_floor",
+    "domino_topple"
   ],
   "supported_sfx": [
     "whoosh",

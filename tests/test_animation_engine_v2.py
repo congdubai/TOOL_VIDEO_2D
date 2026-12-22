@@ -176,6 +176,78 @@ class TestAnimationEngineV2(unittest.TestCase):
         import shutil
         shutil.rmtree(proj.project_dir, ignore_errors=True)
 
+    def test_2d_studio_plugin_effects_and_ui2d(self) -> None:
+        doc = {
+            "schema_version": "8.0",
+            "title": "2D Studio FX & UI2D Test",
+            "resolution": "1920x1080",
+            "fps": 30,
+            "scenes": [
+                {
+                    "id": "s_dusk_fx",
+                    "start": 0.0,
+                    "end": 4.0,
+                    "background_color": "#131826",
+                    "characters": [
+                        {"id": "main_character", "pose": "thinking", "expression": "neutral", "position": [0.46, 0.78], "scale": 1.0}
+                    ],
+                    "objects": [
+                        {"id": "fg_plant", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.10, "y": 0.96, "scale": 1.5, "blur": 7.0, "z_index": 60}
+                    ],
+                    "effects": [
+                        {"type": "frozen_drops", "density": 1.1, "opacity": 0.9},
+                        {"type": "lens_streak", "x": 0.72, "y": 0.28, "width": 0.42, "color": "#FFD166"},
+                        {"type": "expanding_rings", "x": 0.46, "y": 0.50, "count": 3, "radius": 0.22},
+                    ],
+                    "lighting": [
+                        {"type": "light_pool", "x": 0.46, "y": 0.82, "radius": 0.30, "aspect_y": 0.22, "color": "#FFB703", "intensity": 0.65}
+                    ],
+                    "motion_graphics": [
+                        {"type": "corner_badge", "text": "SLOW-MO 100x", "x": 0.88, "y": 0.12, "accent": "#FFB703"},
+                        {"type": "glowing_title", "lines": ["THỜI GIAN", "PHẢN XẠ"], "subtitle": "Khi não bộ đóng băng khoảnh khắc", "x": 0.5, "y": 0.24},
+                        {"type": "readout", "label": "TỐC ĐỘ XUNG", "from_value": 0, "to_value": 120, "unit": " m/s", "x": 0.16, "y": 0.15},
+                    ],
+                    "post_processing": {
+                        "color_grade": "cinematic_dusk",
+                        "grain": 0.055,
+                        "letterbox": "wide",
+                    },
+                },
+                {
+                    "id": "s_blueprint_ui",
+                    "start": 4.0,
+                    "end": 8.0,
+                    "background_color": "#0A1422",
+                    "motion_graphics": [
+                        {"type": "blueprint_grid", "opacity": 0.95},
+                        {"type": "data_card", "shape": "bolt", "title": "ĐỘ TRỄ THẦN KINH", "from_value": 0, "to_value": 250, "unit": " ms", "subtitle": "Từ võng mạc tới cơ tay", "x": 0.24, "y": 0.32},
+                        {"type": "callout", "at": [0.45, 0.52], "to": [0.64, 0.34], "text": "Vỏ não vận động kích hoạt", "color": "#4CC9F0"},
+                        {"type": "dimension_line", "x1": 0.20, "y1": 0.58, "x2": 0.45, "y2": 0.58, "text": "0.75 m dây thần kinh"},
+                        {"type": "compare_bars", "x": 0.68, "y": 0.62, "width": 0.44, "max_value": 300, "unit": " ms", "rows": [
+                            {"label": "Phản xạ chớp mắt", "value": 100, "color": "#4ADE80"},
+                            {"label": "Phản xạ thị giác", "value": 250, "color": "#4CC9F0"},
+                        ]},
+                        {"type": "timeline_meter", "x": 0.50, "y": 0.86, "width": 0.72, "label": "CHUỖI PHẢN XẠ", "ticks": ["0ms", "80ms", "170ms", "250ms"]},
+                    ],
+                    "post_processing": {"color_grade": "midnight_blue"},
+                },
+            ],
+        }
+        rep = validate_v4_document(doc)
+        self.assertTrue(rep.ok, rep.summary_text())
+        self.assertEqual(len(rep.warnings), 0, rep.summary_text())
+
+        rng = np.random.default_rng(42)
+        arr1 = np.asarray(render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 1.8, 1.8, 0.45, rng))
+        arr2 = np.asarray(render_v4_scene_frame(doc, doc["scenes"][1], None, 960, 540, 2.2, 6.2, 0.55, rng))
+        self.assertEqual(arr1.shape[:2], (540, 960))
+        self.assertEqual(arr2.shape[:2], (540, 960))
+        # Letterbox "wide" at 540p -> 30px top & bottom black bars
+        self.assertLess(float(arr1[:26, :, :3].mean()), 3.0)
+        self.assertLess(float(arr1[-26:, :, :3].mean()), 3.0)
+        self.assertGreater(float(arr1[100:440, :, :3].mean()), 12.0)
+        self.assertGreater(float(arr2[:, :, :3].std()), 15.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ LIGHT_TYPES: tuple[str, ...] = (
     "ambient_light", "point_light", "spot_light", "directional_light",
     "area_light", "rim_light", "light_cone", "god_rays", "window_light",
     "screen_light", "neon_glow", "flickering_light", "pulsing_light",
-    "moving_light", "day_night_lighting",
+    "moving_light", "day_night_lighting", "light_pool",
 )
 
 SHADOW_TYPES: tuple[str, ...] = (
@@ -136,6 +136,12 @@ def compute_light_maps(
             darkness_alpha = max(darkness_alpha, 0.52 * night_strength * min(1.4, intensity))
             cool = np.array([45.0, 72.0, 145.0], dtype=np.float32)
             ambient_tint += cool[None, None, :] * (0.28 * night_strength)
+
+        elif ltype == "light_pool":
+            aspect_y = max(0.10, min(1.0, float(light.get("aspect_y", 0.22))))
+            dist = np.sqrt((xx - cx) ** 2 + ((yy - cy) / aspect_y) ** 2)
+            falloff = np.clip(1.0 - dist / max(8.0, rad_px), 0.0, 1.0) ** (1.5 / softness)
+            add_light += falloff[:, :, None] * rgb[None, None, :] * (intensity * 0.44)
 
         elif ltype in ("point_light", "screen_light", "neon_glow", "flickering_light", "pulsing_light", "moving_light", "area_light", "rim_light"):
             dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)

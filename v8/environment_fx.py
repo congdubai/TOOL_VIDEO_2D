@@ -14,6 +14,7 @@ ENVIRONMENT_EFFECT_TYPES: tuple[str, ...] = (
     "speed_lines", "shockwave", "floating_particles",
     "sunlight_rays", "day_night_cycle", "stress_scribble",
     "inspiration_bulb", "exhaustion_sweat", "confusion_marks",
+    "frozen_drops", "lens_streak", "expanding_rings",
 )
 
 _COLOR_PRESETS: dict[str, tuple[int, int, int]] = {
@@ -38,6 +39,9 @@ _COLOR_PRESETS: dict[str, tuple[int, int, int]] = {
     "confetti": (255, 110, 150),
     "speed_lines": (245, 248, 255),
     "shockwave": (225, 242, 255),
+    "frozen_drops": (207, 224, 255),
+    "lens_streak": (255, 230, 204),
+    "expanding_rings": (255, 241, 230),
     "floating_particles": (130, 225, 255),
 }
 
@@ -116,8 +120,12 @@ def render_environment_effect(
     rgb = _parse_rgb(effect.get("color"), _COLOR_PRESETS.get(etype, (255, 255, 255)))
 
     rx, ry, rw, rh = _resolve_region(effect.get("region"), out_w, out_h)
-    cx = target_xy[0] if target_xy is not None else (rx + rw * 0.5)
-    cy = target_xy[1] if target_xy is not None else (ry + rh * 0.5)
+    if target_xy is not None:
+        cx, cy = target_xy[0], target_xy[1]
+    else:
+        ex_raw, ey_raw = effect.get("x"), effect.get("y")
+        cx = (float(ex_raw) * out_w if abs(float(ex_raw)) <= 1.5 else float(ex_raw)) if ex_raw is not None else (rx + rw * 0.5)
+        cy = (float(ey_raw) * out_h if abs(float(ey_raw)) <= 1.5 else float(ey_raw)) if ey_raw is not None else (ry + rh * 0.5)
 
     layer = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer, "RGBA")
@@ -316,6 +324,58 @@ def render_environment_effect(
             r_c = 12 * size_mul * pulse
             draw.arc([ox - r_c, oy - r_c, ox + r_c, oy + r_c], start=210, end=40, fill=(45, 55, 72, int(230 * opacity)), width=max(2, int(3 * size_mul)))
             draw.ellipse([ox - 2, oy + r_c * 0.85, ox + 2, oy + r_c * 0.85 + 4], fill=(45, 55, 72, int(230 * opacity)))
+
+    elif etype == "frozen_drops":
+        # Hạt nước / bong bóng treo lơ lửng giữa không trung cho khoảnh khắc đóng băng thời gian (time-stop)
+        n = max(18, min(90, int(count_base * 1.1)))
+        px = rng.uniform(0, rw, n)
+        py = rng.uniform(0, rh, n)
+        rad_arr = 3.0 + (rng.uniform(0, 1, n) ** 2) * 12.0 * size_mul
+        for i in range(n):
+            xi = px[i] + math.sin(t_eff * 0.4 * speed + i) * 4.0 * spread
+            yi = py[i] + math.cos(t_eff * 0.3 * speed + i) * 4.0 * spread
+            r = float(rad_arr[i])
+            draw.ellipse([xi - r, yi - r, xi + r, yi + r], fill=(*rgb, int(52 * opacity)), outline=(*rgb, int(145 * opacity)), width=max(1, int(round(r * 0.14))))
+            hr = max(1.2, r * 0.24)
+            hx, hy = xi - r * 0.34, yi - r * 0.34
+            draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(255, 255, 255, int(220 * opacity)))
+
+    elif etype == "lens_streak":
+        # Vệt lóa sáng ngang kiểu ống kính anamorphic (lens streak) qua nguồn sáng mạnh
+        from PIL import ImageFilter
+        ox, oy = cx - rx, cy - ry
+        raw_sw = float(effect.get("width", effect.get("streak_width", 0.52)))
+        sw = (raw_sw * rw if raw_sw <= 1.5 else raw_sw) * spread
+        sh = max(3.0, 5.5 * size_mul)
+        flare = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
+        fdraw = ImageDraw.Draw(flare, "RGBA")
+        for mul_w, mul_h, mul_a in ((1.0, 1.4, 0.28), (0.62, 0.85, 0.58), (0.28, 0.45, 0.92)):
+            hw = sw * 0.5 * mul_w
+            hh = sh * mul_h
+            pts = [(ox - hw, oy), (ox, oy - hh), (ox + hw, oy), (ox, oy + hh)]
+            fdraw.polygon(pts, fill=(*rgb, int(255 * mul_a * opacity)))
+        core_r = max(6.0, sh * 2.4)
+        fdraw.ellipse([ox - core_r, oy - core_r * 0.65, ox + core_r, oy + core_r * 0.65], fill=(255, 255, 255, int(230 * opacity)))
+        flare = flare.filter(ImageFilter.GaussianBlur(radius=max(1.5, 2.5 * size_mul)))
+        layer.alpha_composite(flare)
+
+    elif etype == "expanding_rings":
+        # Các vòng sóng đồng tâm lan tỏa khi nhân vật chợt nhận ra điều gì đó hoặc âm vang lời nói
+        ox, oy = cx - rx, cy - ry
+        n_rings = max(2, int(effect.get("count", effect.get("ring_count", 3))))
+        r0 = float(effect.get("r0", 24.0)) * size_mul
+        raw_rad = effect.get("radius")
+        if raw_rad is not None:
+            rv_f = float(raw_rad)
+            r1 = (rv_f * min(rw, rh) if rv_f <= 1.5 else rv_f) * spread
+        else:
+            r1 = float(effect.get("r1", 135.0)) * size_mul * spread
+        for k in range(n_rings):
+            ph = (t_eff * 1.35 * speed + k / n_rings) % 1.0
+            rk = r0 + ph * (r1 - r0)
+            ak = int(215 * opacity * (1.0 - ph))
+            if ak > 4:
+                draw.ellipse([ox - rk, oy - rk, ox + rk, oy + rk], outline=(*rgb, ak), width=max(2, int(2.6 * size_mul)))
 
     if rx == 0 and ry == 0 and rw == out_w and rh == out_h:
         return layer

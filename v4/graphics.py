@@ -209,6 +209,10 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda p: int(p * opacity))
             patch.putalpha(alpha)
+        blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
+        if blur_px > 0.35:
+            from PIL import ImageFilter
+            patch = patch.filter(ImageFilter.GaussianBlur(radius=min(24.0, blur_px)))
         piv = obj.get("pivot") or obj.get("origin") or [0.5, 0.5]
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
@@ -235,6 +239,10 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
+        blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
+        if blur_px > 0.35:
+            from PIL import ImageFilter
+            patch = patch.filter(ImageFilter.GaussianBlur(radius=min(24.0, blur_px)))
         piv = obj.get("pivot") or obj.get("origin") or meta.get("pivot") or [0.5, 1.0]
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
@@ -314,6 +322,10 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
+        blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
+        if blur_px > 0.35:
+            from PIL import ImageFilter
+            patch = patch.filter(ImageFilter.GaussianBlur(radius=min(24.0, blur_px)))
         piv = obj.get("pivot") or obj.get("origin") or meta.get("pivot") or [0.5, 1.0]
         canvas_rgba.alpha_composite(patch, dest=(int(round(cx - patch.width * float(piv[0]))), int(round(cy - patch.height * float(piv[1])))))
         return canvas_rgba
