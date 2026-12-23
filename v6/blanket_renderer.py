@@ -85,11 +85,11 @@ def draw_draped_blanket(
     y_foot = 100.0 * sy
 
     # Biến dạng nhẹ mép chăn khi có một cánh tay đưa ra ngoài (cầm điện thoại / sách)
-    arm_dip = 6.5 * sy if arm_out else 0.0
+    arm_dip = 2.5 * sy if arm_out else 0.0
     if arm_out and arm_exit_xy is not None:
-        ax = max(bx + 12.0 * sx, min(x_chest - 6.0 * sx, arm_exit_xy[0]))
+        ax = max(bx + 14.0 * sx, min(bx + 28.0 * sx, arm_exit_xy[0]))
     else:
-        ax = bx + 22.0 * sx
+        ax = bx + 20.0 * sx
 
     y_bot = 169.0 * sy
     y_mattress_edge = 136.0 * sy

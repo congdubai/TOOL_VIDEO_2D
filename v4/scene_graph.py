@@ -865,19 +865,50 @@ def render_v4_scene_frame(
         )
         # Khi nằm dưới chăn (ngủ / thức giấc / nghỉ), ẩn vật cầm tay nếu chưa đưa tay ra khỏi chăn
         _effective_hold = None if (_split_bed_layers and not _split_above_blanket) else resolved_hold
-        _under_lv = (
-            {
-                "head": False,
-                **(
-                    {
-                        "right_arm": False,
-                        "right_hand": False,
-                        **({"left_arm": False, "left_hand": False} if _two_hand_above else {}),
-                    }
-                    if _split_above_blanket
-                    else {}
+        # Xác định kiểu phủ chăn thực tế để chỉ ẩn toàn bộ thân/tay/chân khi chăn phủ kín tới ngực/cổ
+        if isinstance(_bed_target_obj, dict) and _bed_target_obj.get("prop_kind") == "vector_bed":
+            _bed_cov_norm = str(_bed_target_obj.get("blanket_coverage", "cover_waist")).strip().lower()
+        else:
+            _fallback_bed = next(
+                (
+                    oo for oo in scene_props_by_id.values()
+                    if isinstance(oo, dict)
+                    and ("bed" in str(oo.get("id", "")).lower() or oo.get("prop_kind") == "vector_bed")
+                    and str(oo.get("blanket_coverage", "cover_waist")).strip().lower() not in ("no_blanket", "none", "off")
                 ),
-            }
+                {},
+            )
+            _bed_cov_norm = str(_fallback_bed.get("blanket_coverage", "cover_waist")).strip().lower()
+        _under_lv = (
+            (
+                {
+                    "head": False,
+                    "torso": False,
+                    "shadow": False,
+                    "shoes": False,
+                    "left_arm": False,
+                    "left_hand": False,
+                    "right_arm": False,
+                    "right_hand": False,
+                    "left_leg": False,
+                    "right_leg": False,
+                    "left_foot": False,
+                    "right_foot": False,
+                }
+                if _bed_cov_norm != "cover_legs"
+                else {
+                    "head": False,
+                    **(
+                        {
+                            "right_arm": False,
+                            "right_hand": False,
+                            **({"left_arm": False, "left_hand": False} if _two_hand_above else {}),
+                        }
+                        if _split_above_blanket
+                        else {}
+                    ),
+                }
+            )
             if _split_bed_layers
             else (base_lv or None)
         )
