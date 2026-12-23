@@ -657,6 +657,19 @@ Trước khi tạo JSON, AI phải xác định đầy đủ: ý nghĩa lời th
 
 ---
 
+## QUY TẮC BẮT BUỘC KHI DỰNG CẢNH (ưu tiên cao hơn JSON mẫu ở Mục 20)
+
+1. Code mới nhất nằm ở `main`.
+2. Giường, ghế, sofa: chỉ dùng `vector_prop` (`vector_bed`, `vector_chair`, `vector_sofa`), không tự vẽ bằng SVG.
+3. Nhân vật ngồi hoặc nằm phải có `interact_with` trỏ đúng `id` đồ vật và `interaction` tương ứng (`sit_on_chair`, `sit_on_sofa`, `lie_on_bed`). Không ngồi giữa không trung.
+4. Ngủ: pose `sleeping_on_back` trên `vector_bed`, có chăn, chỉ hở đầu.
+5. Nhiều thẻ, chữ, biểu tượng: hiện từng cái, từ trái sang phải, đúng lúc giọng đọc nhắc tới. Điều khiển bằng `animations` `"opacity"`; không dựa vào `start_t` của `pop_in`.
+6. Đồ cần đổ quanh chân (`domino`): phải render thử, không mặc định `"origin"` có tác dụng.
+7. Chữ không đè lên nhau, lên đồ vật hay sát mép màn hình.
+8. Nếu chạy được code: render thử, trích khung hình đầu, giữa, cuối mỗi cảnh, tự xem và sửa trước khi giao. Nếu không chạy được thì nói rõ là chưa render thử.
+
+---
+
 ## 20. GOLDEN SAMPLE JSON CHUẨN MẪU (BẮT BUỘC ĐẠT ĐỘ CHI TIẾT & ĐA DẠNG NHƯ MẪU NÀY)
 
 Khi viết JSON cho bất kỳ `timeline.json` nào, bạn **phải luân phiên linh hoạt các kiểu cảnh dưới đây** (cảnh đời sống phòng ban ngày/ban đêm, cảnh đồng hồ xoay + mốc thời gian hiện dần, cảnh 3–4 thẻ infographic `pop_in` lệch pha `0.25s`, cảnh domino đổ dây chuyền, cảnh ẩn dụ não bộ/sinh học `pulsing_light`, cảnh sơ đồ vòng lặp mũi tên cong, cảnh chồng khối `slide_in`, cảnh chia đôi màn hình so sánh Hero vs NPC có `contact_shadow` + thanh tiến trình `scale_x` + `time_card`), và tự vẽ icon/background `<svg>` giàu chi tiết đúng chuẩn mẫu này:
