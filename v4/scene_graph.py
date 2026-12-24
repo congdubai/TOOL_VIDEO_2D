@@ -254,6 +254,54 @@ def _apply_v4_camera(
     return frame_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=box)
 
 
+def _resolve_ergonomic_desk_objects(scene: dict[str, Any], out_w: int) -> list[dict[str, Any]]:
+    """Tự động căn chỉnh tỷ lệ bàn/ghế theo scale nhân vật khi ngồi bàn (nếu JSON không khóa kích thước prop hay lock_position)."""
+    raw_scene_objs = list(scene.get("objects", []) or [])
+    desk_chars: dict[str, float] = {}
+    for ch in (scene.get("characters") or []):
+        if (
+            isinstance(ch, dict)
+            and ch.get("interact_with")
+            and str(ch.get("interaction") or "").strip().lower() in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk")
+            and not bool(ch.get("lock_position", False))
+        ):
+            desk_chars[str(ch["interact_with"])] = float(ch.get("scale", 1.0))
+    if not desk_chars:
+        return raw_scene_objs
+
+    desk_centers: list[tuple[float, float]] = []
+    scaled_objs: list[dict[str, Any]] = []
+    for o in raw_scene_objs:
+        if isinstance(o, dict) and o.get("type") == "vector_prop":
+            oid = str(o.get("id", ""))
+            if o.get("prop_kind") == "vector_desk" and oid in desk_chars:
+                ch_sc = desk_chars[oid]
+                if "scale" not in o and "width" not in o and "height" not in o:
+                    o = {**o, "scale": round(max(0.70, min(1.30, ch_sc * 0.80)), 4)}
+                desk_centers.append((to_px(float(o.get("x", 0.5)), out_w), ch_sc))
+        scaled_objs.append(o)
+    if not desk_centers:
+        return scaled_objs
+
+    final_objs: list[dict[str, Any]] = []
+    for o in scaled_objs:
+        if (
+            isinstance(o, dict)
+            and o.get("type") == "vector_prop"
+            and o.get("prop_kind") == "vector_chair"
+            and "scale" not in o
+            and "width" not in o
+            and "height" not in o
+        ):
+            cx_ch = to_px(float(o.get("x", 0.5)), out_w)
+            for dx_d, ch_sc in desk_centers:
+                if abs(cx_ch - dx_d) <= 260.0 * max(1.0, ch_sc):
+                    o = {**o, "scale": round(max(0.72, min(1.35, ch_sc * 0.85)), 4)}
+                    break
+        final_objs.append(o)
+    return final_objs
+
+
 def compile_v4_scene(
     v4_doc: dict[str, Any],
     scene: dict[str, Any],
@@ -305,10 +353,12 @@ def compile_v4_scene(
     _blanket_re = re.compile(r"(<(?:rect|path)[^>]*?(?:fill\s*=\s*['\"]#6997a0['\"]|id\s*=\s*['\"][^'\"]*blanket[^'\"]*['\"])[^>]*?/?>)", re.IGNORECASE)
     _vb_open_re = re.compile(r"(<svg\b[^>]*>)", re.IGNORECASE)
 
+    raw_scene_objs = _resolve_ergonomic_desk_objects(scene, out_w)
+
     from v9.spatial import resolve_ground_plane_y, resolve_surface_attachment
 
     gp_y_norm = resolve_ground_plane_y(scene, default_y=float(bg_res.ground_y / out_h) if bg_res is not None else 0.85)
-    scene_objs_resolved = resolve_surface_attachment(list(scene.get("objects", []) or []), out_w, out_h, gp_y_norm)
+    scene_objs_resolved = resolve_surface_attachment(raw_scene_objs, out_w, out_h, gp_y_norm)
 
     raw_objs: list[dict[str, Any]] = []
     for o in scene_objs_resolved:
@@ -562,7 +612,7 @@ def render_v4_scene_frame(
     scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     char_defs = v4_doc.get("character_definitions") or v4_doc.get("characters") or {}
     scene_props_by_id: dict[str, dict[str, Any]] = {}
-    for src_list in (scene.get("objects", []), scene.get("ai_props", []), scene.get("interactive_props", [])):
+    for src_list in (_resolve_ergonomic_desk_objects(scene, out_w), scene.get("ai_props", []), scene.get("interactive_props", [])):
         if isinstance(src_list, list):
             for item in src_list:
                 if isinstance(item, dict) and (item.get("id") or item.get("asset_id")):
@@ -594,21 +644,30 @@ def render_v4_scene_frame(
                 interaction_res = resolve_character_interaction(ch, p_px, p_meta)
                 if (
                     ch.get("interaction") in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk")
-                    and "x" not in interaction_res
-                    and isinstance(p_meta.get("seat_anchor"), (list, tuple))
+                    and not bool(ch.get("lock_position", False))
+                    and p_px.get("prop_kind") == "vector_desk"
                 ):
+                    # Nếu trong cảnh có sẵn vector_chair gần bàn, căn x nhân vật vào mặt ghế (trong tầm tay với bàn phím) để không ngồi lệch khỏi ghế
                     from v6.interaction import _norm_anchor_to_world
-                    sa = _norm_anchor_to_world(
-                        p_meta.get("seat_anchor"),
-                        float(p_px["x"]),
-                        float(p_px["y"]),
-                        float(p_px["width"]),
-                        float(p_px["height"]),
-                        p_meta.get("pivot"),
-                    )
-                    eff_sc = float(ch.get("scale", 1.0))
-                    interaction_res["x"] = sa[0]
-                    interaction_res["y"] = sa[1] + 76.6 * eff_sc
+                    _eff_sc_c = float(ch.get("scale", 1.0))
+                    _kb_x = interaction_res.get("ik_targets", {}).get("r_hand", (float(p_px["x"]), 0.0))[0]
+                    for _oo in scene_props_by_id.values():
+                        if isinstance(_oo, dict) and _oo.get("prop_kind") == "vector_chair":
+                            _cm = get_vector_prop_metadata("vector_chair")
+                            _cs = float(_oo.get("scale", 1.0))
+                            _cw = to_px(float(_oo.get("width", _cm["width"])), out_w) * _cs
+                            _ch_h = to_px(float(_oo.get("height", _cm["height"])), out_h) * _cs
+                            _c_sa = _norm_anchor_to_world(
+                                _oo.get("seat_anchor") or _cm.get("seat_anchor"),
+                                to_px(float(_oo.get("x", 0.5)), out_w),
+                                to_px(float(_oo.get("y", ground_y_norm)), out_h),
+                                _cw,
+                                _ch_h,
+                                _oo.get("pivot") or _cm.get("pivot"),
+                            )
+                            if abs(_c_sa[0] - float(interaction_res.get("x", _c_sa[0]))) <= 95.0 * max(1.0, _eff_sc_c) and abs(_kb_x - _c_sa[0]) <= 80.0 * _eff_sc_c:
+                                interaction_res["x"] = _c_sa[0]
+                                break
 
         # Hỗ trợ pose_sequence / actions trực tiếp trên character ngoài animation tracks
         prev_pose = ov.get("_prev_pose")

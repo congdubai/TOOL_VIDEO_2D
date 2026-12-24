@@ -74,7 +74,7 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
         "touchpad_anchor": [0.28, 0.252],
         "mouse_anchor": [0.54, 0.242],
         "screen_focus_anchor": [0.50, 0.11],
-        "seat_anchor": [0.02, 0.54],
+        "seat_anchor": [0.08, 0.54],
         "ground_contact": [0.50, 0.96],
         "front_direction": "left",
     },

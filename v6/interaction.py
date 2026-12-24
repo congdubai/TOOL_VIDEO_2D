@@ -157,6 +157,31 @@ def resolve_character_interaction(
             prop_obj.get("screen_focus_anchor") or meta.get("screen_focus_anchor") or [0.64, 0.16],
             prop_x, prop_y, raw_w, raw_h, pivot,
         )
+        seat_raw = prop_obj.get("seat_anchor") or meta.get("seat_anchor")
+        if isinstance(seat_raw, (list, tuple)) and len(seat_raw) >= 2:
+            seat_pt = _norm_anchor_to_world(seat_raw, prop_x, prop_y, raw_w, raw_h, pivot)
+            surf_pt = _norm_anchor_to_world(
+                prop_obj.get("surface_anchor") or meta.get("surface_anchor") or [0.36, 0.25],
+                prop_x, prop_y, raw_w, raw_h, pivot,
+            )
+            ground_pt = _norm_anchor_to_world(
+                prop_obj.get("ground_contact") or meta.get("ground_contact") or [0.50, 0.96],
+                prop_x, prop_y, raw_w, raw_h, pivot,
+            )
+            eff_scale = float(char_obj.get("scale", 1.0))
+            leg_drop = 78.3 * eff_scale
+            shoulder_up = 76.0 * eff_scale
+            floor_y = ground_pt[1]
+            tabletop_y = surf_pt[1]
+            ideal_hip_y = floor_y - leg_drop
+            # Giữ vai và thân trên cao hơn mặt bàn ít nhất 16*eff_scale px để không bị bàn che ngang cằm
+            max_hip_y = tabletop_y + shoulder_up - 16.0 * eff_scale
+            out["x"] = seat_pt[0]
+            if ideal_hip_y <= max_hip_y:
+                out["y"] = floor_y
+            else:
+                target_hip_y = min(seat_pt[1], max_hip_y)
+                out["y"] = target_hip_y + leg_drop
         out["is_sitting"] = True
         if interaction == "use_mouse":
             out["ik_targets"] = {"r_hand": kb_pt}
