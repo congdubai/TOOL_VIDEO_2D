@@ -45,6 +45,7 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
    - **Ít nhất 1–2 cảnh Blueprint UI 2D (giải thích cơ chế / số liệu / so sánh)**: nền `#091322`, `blueprint_grid` + sơ đồ SVG giữa (`x ≈ 0.44`) + 1–2 `data_card` cột trái (`x ≈ 0.18`) + `callout` & `compare_bars` cột phải (`x ≈ 0.60–0.77`) + `dimension_line` / `timeline_meter` ở đáy + `corner_badge`. Tối đa 3 màu nhấn (`#4CC9F0`, `#FFD166`, `#FF6B6B`).
    - **Ít nhất 1–2 cảnh Đời sống / Tương tác nhân vật thật**: dùng `vector_bed` / `vector_sofa` / `vector_chair` / `vector_desk` kèm `interact_with` + `interaction`, có `actions[]` đổi pose/biểu cảm/cầm đồ giữa cảnh, có `window_light` hoặc `screen_light` + `contact_shadow`.
    - **Ít nhất 1 cảnh 2–3 Thẻ lựa chọn / So sánh (Card Infographic)**: nền tối gradient sạch (có 1–2 hình tròn trang trí mờ ở góc), tiêu đề lớn sáng ở trên (`y ≈ 0.14`), 2–3 thẻ SVG bo góc nền sáng (`#f4f5ef`, có icon vector + nhãn chữ đậm bên dưới ở `y ≈ 0.50`, kích thước cân đối) hiện **lần lượt từ trái sang phải** bằng `animations` `"opacity"`/`"scale"` đúng lúc giọng đọc nhắc tới. Chừa thoáng đáy `y > 0.84` để không bị phụ đề đè lên nhãn/nút.
+   - **Tùy chọn khi hợp lời thoại — Cảnh Ẩn dụ / Tiến trình thời gian** *(không bắt buộc ép vào mọi video; chỉ dùng khi kịch bản thực sự nhắc tới thời gian, tích lũy, so sánh... và kết hợp thêm hiệu ứng mới như `dust`, `glow`, `grain`, `slow_zoom_in`, `audio_effects`, `color_grade`)*: ví dụ đồng hồ quay kim kèm mốc, domino đổ nối tiếp (`rotation: 0 -> 65` + `stagger`), dãy icon lịch qua từng năm, pin cạn, cân so sánh, vòng lặp mũi tên cong...
 3. **Mật độ tối thiểu trên từng cảnh**:
    - Ít nhất **2 track `animations[]`** cho vật thể/nhân vật tự chuyển động (không chỉ zoom/pan camera).
    - Ít nhất **1 `lighting[]` hoặc `effects[]`** phù hợp bối cảnh.
@@ -91,7 +92,7 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
 
 ---
 
-## 4. GOLDEN SAMPLE JSON CHUẨN MẪU (3 CẢNH ĐẠI DIỆN 100% HỢP QUY TẮC)
+## 4. GOLDEN SAMPLE JSON CHUẨN MẪU (5 CẢNH ĐẠI DIỆN 100% HỢP QUY TẮC)
 
 ```json
 {
@@ -230,10 +231,91 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
       "post_processing": { "color_grade": "midnight_blue", "grain": 0.04 },
       "transition": { "type": "crossfade", "duration": 0.25, "easing": "ease_in_out" },
       "camera": "static"
+    },
+    {
+      "id": "p01_s04_cards_staggered",
+      "start": 16.0,
+      "end": 22.0,
+      "background_color": "#172c43",
+      "characters": [],
+      "objects": [
+        {
+          "id": "bg_cards", "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bgc' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#18314b'/><stop offset='1' stop-color='#294d60'/></linearGradient></defs><rect width='1920' height='1080' fill='url(#bgc)'/><circle cx='1610' cy='180' r='330' fill='#31576b'/><circle cx='230' cy='920' r='300' fill='#203c52'/></svg>",
+          "x": 0.5, "y": 0.5, "width": 1.0, "height": 1.0, "z_index": -10, "depth_layer": "background"
+        },
+        { "id": "title_c", "type": "text", "text": "Bạn muốn thay đổi", "x": 0.5, "y": 0.15, "width": 0.85, "height": 0.1, "font_size": 65, "fill": "#f9fafb", "z_index": 120 },
+        { "id": "card0", "type": "svg", "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7'/></svg>", "x": 0.25, "y": 0.51, "width": 0.2, "height": 0.43, "z_index": 1 },
+        { "id": "icon0", "type": "svg", "svg": "<svg viewBox='0 0 240 240'><rect x='25' y='103' width='190' height='34' rx='10' fill='#7c96a9'/><rect x='18' y='62' width='44' height='116' rx='10' fill='#29465c'/><rect x='178' y='62' width='44' height='116' rx='10' fill='#29465c'/></svg>", "x": 0.25, "y": 0.45, "width": 0.125, "height": 0.2222222222, "z_index": 20 },
+        { "id": "lab0", "type": "text", "text": "Sức khỏe", "x": 0.25, "y": 0.67, "width": 0.23, "height": 0.1, "font_size": 38, "fill": "#17354a", "z_index": 120 },
+        { "id": "card1", "type": "svg", "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7'/></svg>", "x": 0.50, "y": 0.51, "width": 0.2, "height": 0.43, "z_index": 1 },
+        { "id": "icon1", "type": "svg", "svg": "<svg viewBox='0 0 240 240'><path d='M120 48Q65 15 15 45V190Q75 165 120 203Q165 165 225 190V45Q175 15 120 48Z' fill='#fff4d9' stroke='#33485a' stroke-width='6'/><path d='M120 48V203' stroke='#33485a' stroke-width='5'/></svg>", "x": 0.50, "y": 0.45, "width": 0.125, "height": 0.2222222222, "z_index": 20 },
+        { "id": "lab1", "type": "text", "text": "Kỹ năng", "x": 0.50, "y": 0.67, "width": 0.23, "height": 0.1, "font_size": 38, "fill": "#17354a", "z_index": 120 },
+        { "id": "card2", "type": "svg", "svg": "<svg viewBox='0 0 400 490'><rect x='5' y='5' width='390' height='480' rx='30' fill='#e9f0e7'/></svg>", "x": 0.75, "y": 0.51, "width": 0.2, "height": 0.43, "z_index": 1 },
+        { "id": "icon2", "type": "svg", "svg": "<svg viewBox='0 0 240 240'><path d='M0 218L90 69L131 132L174 26L240 218Z' fill='#6c9e9b'/><path d='M143 81L174 26L201 91L174 76Z' fill='#f9f5de'/></svg>", "x": 0.75, "y": 0.45, "width": 0.125, "height": 0.2222222222, "z_index": 20 },
+        { "id": "lab2", "type": "text", "text": "Tương lai", "x": 0.75, "y": 0.67, "width": 0.23, "height": 0.1, "font_size": 38, "fill": "#17354a", "z_index": 120 }
+      ],
+      "animations": [
+        { "target_id": "card0", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 0.35, "value": 1.0 }] },
+        { "target_id": "icon0", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 0.35, "value": 1.0 }] },
+        { "target_id": "lab0", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 0.35, "value": 1.0 }] },
+        { "target_id": "card1", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 1.1, "value": 0.0 }, { "t": 1.45, "value": 1.0 }] },
+        { "target_id": "icon1", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 1.1, "value": 0.0 }, { "t": 1.45, "value": 1.0 }] },
+        { "target_id": "lab1", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 1.1, "value": 0.0 }, { "t": 1.45, "value": 1.0 }] },
+        { "target_id": "card2", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 2.2, "value": 0.0 }, { "t": 2.55, "value": 1.0 }] },
+        { "target_id": "icon2", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 2.2, "value": 0.0 }, { "t": 2.55, "value": 1.0 }] },
+        { "target_id": "lab2", "property": "opacity", "easing": "ease_out", "keyframes": [{ "t": 0.0, "value": 0.0 }, { "t": 2.2, "value": 0.0 }, { "t": 2.55, "value": 1.0 }] }
+      ],
+      "effects": [{ "type": "sparkle", "density": 0.4, "opacity": 0.35, "seed": 31, "region": [0.1, 0.25, 0.9, 0.65] }],
+      "lighting": [{ "type": "ambient_light", "x": 0.5, "y": 0.5, "color": "#ffdc94", "intensity": 0.2, "radius": 0.8 }],
+      "audio_effects": [{ "type": "pop", "start_t": 0.0, "volume": 0.13 }, { "type": "pop", "start_t": 1.1, "volume": 0.13 }, { "type": "pop", "start_t": 2.2, "volume": 0.13 }],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.03 },
+      "transition": { "type": "crossfade", "duration": 0.25, "easing": "ease_in_out" },
+      "camera_effects": { "mode": "slow_zoom_in", "x": 0.5, "y": 0.5, "zoom": 1.05 }
+    },
+    {
+      "id": "p01_s05_split_comparison",
+      "start": 22.0,
+      "end": 28.0,
+      "background_color": "#dce8db",
+      "characters": [
+        { "id": "main_character", "pose": "standing", "expression": "happy", "position": [0.26, 0.80], "scale": 1.15, "facing": "front" },
+        { "id": "npc_student", "pose": "standing", "expression": "tired", "position": [0.74, 0.80], "scale": 1.15, "facing": "front" }
+      ],
+      "objects": [
+        {
+          "id": "bg_split", "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='bgs' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#dce8db'/><stop offset='1' stop-color='#9ec1ba'/></linearGradient></defs><rect width='1920' height='1080' fill='url(#bgs)'/><rect y='765' width='1920' height='315' fill='#829b91'/><path d='M960 765V1080' stroke='#f6e5b4' stroke-width='8'/></svg>",
+          "x": 0.5, "y": 0.5, "width": 1.0, "height": 1.0, "z_index": -10, "depth_layer": "background"
+        },
+        { "id": "divider", "type": "svg", "svg": "<svg viewBox='0 0 8 1080'><rect width='8' height='1080' fill='#f8f1d9'/></svg>", "x": 0.5, "y": 0.5, "width": 0.004, "height": 1.0, "z_index": 1 },
+        { "id": "title_s", "type": "text", "text": "Khoảng cách qua thời gian", "x": 0.5, "y": 0.12, "width": 0.85, "height": 0.1, "font_size": 55, "fill": "#203d45", "z_index": 120 },
+        { "id": "bar0", "type": "svg", "svg": "<svg viewBox='0 0 500 45'><rect width='500' height='45' rx='20' fill='#3a927a'/></svg>", "x": 0.26, "y": 0.86, "width": 0.3, "height": 0.045, "z_index": 110 },
+        { "id": "bar1", "type": "svg", "svg": "<svg viewBox='0 0 500 45'><rect width='500' height='45' rx='20' fill='#c38b6d'/></svg>", "x": 0.74, "y": 0.86, "width": 0.3, "height": 0.045, "z_index": 110 }
+      ],
+      "animations": [
+        { "target_id": "bar0", "property": "scale_x", "easing": "ease_in_out", "keyframes": [{ "t": 0.0, "value": 0.12 }, { "t": 6.0, "value": 1.0 }] },
+        { "target_id": "bar1", "property": "scale_x", "easing": "ease_in_out", "keyframes": [{ "t": 0.0, "value": 0.12 }, { "t": 6.0, "value": 0.25 }] }
+      ],
+      "lighting": [{ "type": "point_light", "x": 0.25, "y": 0.3, "color": "#ffe5ac", "intensity": 0.3, "radius": 0.5 }],
+      "shadows": [
+        { "type": "contact_shadow", "target_id": "main_character", "intensity": 0.35, "opacity": 0.32 },
+        { "type": "contact_shadow", "target_id": "npc_student", "intensity": 0.35, "opacity": 0.32 }
+      ],
+      "motion_graphics": [
+        { "type": "time_card", "text": "1 ngày", "start_t": 0.0, "duration": 1.3, "x": 0.5, "y": 0.25 },
+        { "type": "time_card", "text": "1 tháng", "start_t": 2.1, "duration": 1.3, "x": 0.5, "y": 0.25 },
+        { "type": "time_card", "text": "5 năm", "start_t": 4.2, "duration": 1.3, "x": 0.5, "y": 0.25 }
+      ],
+      "audio_effects": [{ "type": "whoosh", "start_t": 0.0, "volume": 0.12 }, { "type": "ding", "start_t": 4.2, "volume": 0.13 }],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.025 },
+      "transition": { "type": "cut", "duration": 0 },
+      "camera_effects": { "mode": "slow_zoom_in", "x": 0.5, "y": 0.52, "zoom": 1.04 }
     }
   ]
 }
 ```
+*(Ngoài 5 cảnh mẫu trên, giữ nguyên & nâng cấp thêm hiệu ứng cho các mô-típ kinh điển: phòng ngủ đêm `attach` phone vào `r_hand` + `screen_light` `#7fe5ff` + `color_grade: "night"`; đồng hồ SVG quay kim kèm mốc `5 min → 20 min → 1 hour`; 6–8 quân domino xoay `rotation: 0 -> 65` lệch pha `0.4s`; dãy 3 lịch `YEAR 1 → YEAR 3 → YEAR 5`; 3 icon vòng lặp nối bằng `<path>` mũi tên cong; 5 khối công việc `slide_in` chồng dần lên cao; 6 bậc thang `pop_in` dẫn lên đỉnh núi.)*
 
 ---
 - Chưa có chủ đề → gợi ý chủ đề; có chủ đề chưa có timeline → viết kịch bản chuẩn Voice TTS; có `timeline.json` / `.srt` → **xuất ngay JSON** theo đúng Quota & Quy tắc trên (cụm ~90s nếu dài > 100s).
