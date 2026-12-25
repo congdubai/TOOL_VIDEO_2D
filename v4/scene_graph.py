@@ -444,6 +444,8 @@ def compile_v4_scene(
         otype = str(o.get("type", "")).lower()
         if oid in animated_ids or o.get("attach") is not None or o.get("motion_path") is not None:
             return True
+        if o.get("depth_z") is not None or (o.get("parallax_factor") is not None and abs(float(o.get("parallax_factor", 1.0)) - 1.0) > 1e-3):
+            return True
         if otype in ("flow_particles", "counter"):
             return True
         if o.get("parent") and str(o.get("parent")) in animated_ids:
@@ -1043,11 +1045,20 @@ def render_v4_scene_frame(
             t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
             if t_prop:
                 ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) + 10.0
+        _ch_depth_z = ov.get("depth_z", ch.get("depth_z", ch.get("parallax_factor")))
+        if _ch_depth_z is None and ch.get("interact_with"):
+            _ip_z = scene_props_by_id.get(str(ch["interact_with"]), {})
+            if isinstance(_ip_z, dict):
+                _ch_depth_z = _ip_z.get("depth_z", _ip_z.get("parallax_factor"))
+        _ch_depth_z_f = float(_ch_depth_z) if _ch_depth_z is not None else 1.0
+        _ch_blur = float(ov.get("blur", ch.get("blur", 0.0)) or 0.0)
         char_depth_meta.append({
             "id": key_id,
             "rgba": char_rgba,
             "foot_xy": (fx, fy),
             "depth_y": ch_depth_y,
+            "depth_z": _ch_depth_z_f,
+            "blur": _ch_blur,
             "depth_mode": str(ov.get("depth_layer", ch.get("depth_layer", "auto"))).lower(),
             "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))),
             "is_sitting": is_sitting_char,
@@ -1243,7 +1254,8 @@ def render_v4_scene_frame(
         if o.get("part") == "rear":
             dy -= 10.0
         elif has_seated_char and o.get("prop_kind") == "vector_chair" and o.get("part") != "front":
-            dy = min(dy - 24.0, min_seated_dy - 5.0)
+            # Chỉ kéo ghế ra sau nhân vật cùng hàng chiều sâu (tránh kéo ghế hàng trước tụt ra sau học sinh hàng sau)
+            dy = min(dy - 24.0, min_seated_dy - 5.0) if abs(dy - min_seated_dy) <= 45.0 else (dy - 24.0)
         gx = float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0)
         depth_entities.append(DepthEntity(
             entity_id=f"obj:{oid}",
@@ -1311,9 +1323,17 @@ def render_v4_scene_frame(
             out_h,
         )
 
-    # V8 Object FX & Parallax (giữ nguyên mặt phẳng tương tác khi parallax_factor == 1.0)
-    if sorted_dyn:
-        from v8.camera_parallax import compute_parallax_offset
+    # V8 Object FX, 2.5D Multi-plane Parallax, Depth Haze & Rack Focus DoF cho cả Nhân vật lẫn Đồ vật
+    depth_cfg = scene.get("depth_settings") if isinstance(scene.get("depth_settings"), dict) else {}
+    dof_strength = float(depth_cfg.get("dof_strength", 0.0) or 0.0)
+    haze_strength = float(depth_cfg.get("haze_strength", 0.0) or 0.0)
+    haze_col_raw = depth_cfg.get("haze_color") or scene.get("background_color") or "#dce7f2"
+    _h_rgba = parse_color(haze_col_raw, palette) or (220, 231, 242, 255)
+    haze_rgb = (float(_h_rgba[0]), float(_h_rgba[1]), float(_h_rgba[2]))
+    from v8.camera_parallax import apply_depth_atmosphere_pil, compute_parallax_offset, resolve_camera_focus_depth
+    focus_depth = resolve_camera_focus_depth(cam_cfg, depth_cfg, u)
+
+    if ordered_entities:
         from v8.object_fx import evaluate_object_fx
         for idx_ent, ent in enumerate(ordered_entities):
             if ent.kind == "object":
@@ -1329,12 +1349,36 @@ def render_v4_scene_frame(
                     tf_new["opacity"] = float(tf_new.get("opacity", 1.0)) * fx_st["opacity"]
                     if fx_st["reveal"] < 0.999 or fx_st["dissolve"] > 0.001 or fx_st["opacity"] < 0.999:
                         tf_new["_v8_fx_state"] = fx_st
-                pf = float(o_it.get("parallax_factor", 1.0))
+                pf = float(o_it.get("depth_z", o_it.get("parallax_factor", 1.0)))
                 if cam_box is not None and abs(pf - 1.0) > 1e-3 and not o_it.get("camera_ignore"):
                     pdx, pdy = compute_parallax_offset(cam_box, pf, out_w, out_h)
                     tf_new["x"] = float(tf_new.get("x", 0.0)) + pdx / out_w
                     tf_new["y"] = float(tf_new.get("y", 0.0)) + pdy / out_h
+                if dof_strength > 0.01:
+                    base_b = float(o_it.get("blur", tf_new.get("blur", 0.0)) or 0.0)
+                    tf_new["blur"] = base_b + abs(pf - focus_depth) * dof_strength
+                if haze_strength > 0.005 and pf < 0.92:
+                    tf_new["_haze_amt"] = min(0.45, max(0.0, (1.0 - pf) * haze_strength))
+                    tf_new["_haze_rgb"] = haze_rgb
                 ent.payload = (o_it, tf_new)
+            else:
+                cm_it = ent.payload
+                cz = float(cm_it.get("depth_z", 1.0))
+                if cam_box is not None and abs(cz - 1.0) > 1e-3:
+                    pdx, pdy = compute_parallax_offset(cam_box, cz, out_w, out_h)
+                    fx_c, fy_c = cm_it["foot_xy"]
+                    cm_it["foot_xy"] = (fx_c + pdx, fy_c + pdy)
+                c_blur = float(cm_it.get("blur", 0.0) or 0.0)
+                if c_blur > 0.35 or dof_strength > 0.01 or (haze_strength > 0.005 and cz < 0.92):
+                    cm_it["rgba"] = apply_depth_atmosphere_pil(
+                        cm_it["rgba"],
+                        depth_z=cz,
+                        focus_depth=focus_depth,
+                        dof_strength=dof_strength,
+                        haze_strength=haze_strength,
+                        haze_rgb=haze_rgb,
+                        explicit_blur=c_blur,
+                    )
 
     has_v8_fx = bool(
         scene.get("effects")
@@ -1430,6 +1474,8 @@ def render_v4_scene_frame(
                         round(float(tf_it.get("scale_y", 1.0)), 4),
                         round(float(tf_it.get("rotation", 0.0)), 3),
                         round(float(tf_it.get("opacity", 1.0)), 3),
+                        round(float(o_it.get("blur", tf_it.get("blur", 0.0)) or 0.0), 2),
+                        round(float(o_it.get("_haze_amt", tf_it.get("_haze_amt", 0.0)) or 0.0), 3),
                         bool(tf_it.get("flip_x", False)),
                         out_w,
                         out_h,

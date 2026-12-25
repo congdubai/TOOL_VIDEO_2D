@@ -374,11 +374,17 @@ def draw_main_character(
         "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach",
         "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up",
     ))
-    if draw_far_arm_behind:
+    draw_both_arms_behind = (render_facing == "back" and skel.is_sitting)
+    if draw_far_arm_behind or draw_both_arms_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
         if _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
             _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
+    if draw_both_arms_behind:
+        if _vis("right_arm"):
+            _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+        if _vis("right_hand") and _vis("right_arm"):
+            _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
 
     # Thân 2 lớp: Body Base + Clothing Overlay (áo phông / sơ mi có cổ / vest...)
     if _vis("torso"):
@@ -394,17 +400,18 @@ def draw_main_character(
             primary_rgb=shirt_rgb,
             outline_rgb=outline_rgb,
             outline_w=4.2,
+            is_back=(render_facing == "back"),
         )
 
     # 4. Cánh tay & bàn tay gần vẽ trên áo (hoặc cả hai nếu góc chính diện)
-    if not draw_far_arm_behind:
+    if not draw_far_arm_behind and not draw_both_arms_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    if _vis("right_arm"):
+    if not draw_both_arms_behind and _vis("right_arm"):
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-    if not draw_far_arm_behind and _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
+    if not draw_far_arm_behind and not draw_both_arms_behind and _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
         _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
-    if _vis("right_hand") and _vis("right_arm"):
+    if not draw_both_arms_behind and _vis("right_hand") and _vis("right_arm"):
         _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)

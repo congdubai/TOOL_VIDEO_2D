@@ -209,6 +209,16 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda p: int(p * opacity))
             patch.putalpha(alpha)
+        haze_amt = float(obj.get("_haze_amt", world_tf.get("_haze_amt", 0.0)) or 0.0)
+        if haze_amt > 0.005:
+            import numpy as _np_g
+            h_rgb = obj.get("_haze_rgb") or world_tf.get("_haze_rgb") or (224.0, 232.0, 240.0)
+            arr_h = _np_g.asarray(patch, dtype=_np_g.float32).copy()
+            am = arr_h[:, :, 3] > 0
+            if _np_g.any(am):
+                for _ci in range(3):
+                    arr_h[:, :, _ci] = _np_g.where(am, arr_h[:, :, _ci] * (1.0 - haze_amt) + float(h_rgb[_ci]) * haze_amt, arr_h[:, :, _ci])
+            patch = Image.fromarray(_np_g.clip(arr_h, 0, 255).astype(_np_g.uint8), mode="RGBA")
         blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
         if blur_px > 0.35:
             from PIL import ImageFilter
@@ -239,6 +249,16 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
+        haze_amt = float(obj.get("_haze_amt", world_tf.get("_haze_amt", 0.0)) or 0.0)
+        if haze_amt > 0.005:
+            import numpy as _np_g
+            h_rgb = obj.get("_haze_rgb") or world_tf.get("_haze_rgb") or (224.0, 232.0, 240.0)
+            arr_h = _np_g.asarray(patch, dtype=_np_g.float32).copy()
+            am = arr_h[:, :, 3] > 0
+            if _np_g.any(am):
+                for _ci in range(3):
+                    arr_h[:, :, _ci] = _np_g.where(am, arr_h[:, :, _ci] * (1.0 - haze_amt) + float(h_rgb[_ci]) * haze_amt, arr_h[:, :, _ci])
+            patch = Image.fromarray(_np_g.clip(arr_h, 0, 255).astype(_np_g.uint8), mode="RGBA")
         blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
         if blur_px > 0.35:
             from PIL import ImageFilter
@@ -322,6 +342,16 @@ def draw_v4_object(
         if opacity < 0.999:
             alpha = patch.getchannel("A").point(lambda v: int(v * opacity))
             patch.putalpha(alpha)
+        haze_amt = float(obj.get("_haze_amt", world_tf.get("_haze_amt", 0.0)) or 0.0)
+        if haze_amt > 0.005:
+            import numpy as _np_g
+            h_rgb = obj.get("_haze_rgb") or world_tf.get("_haze_rgb") or (224.0, 232.0, 240.0)
+            arr_h = _np_g.asarray(patch, dtype=_np_g.float32).copy()
+            am = arr_h[:, :, 3] > 0
+            if _np_g.any(am):
+                for _ci in range(3):
+                    arr_h[:, :, _ci] = _np_g.where(am, arr_h[:, :, _ci] * (1.0 - haze_amt) + float(h_rgb[_ci]) * haze_amt, arr_h[:, :, _ci])
+            patch = Image.fromarray(_np_g.clip(arr_h, 0, 255).astype(_np_g.uint8), mode="RGBA")
         blur_px = float(obj.get("blur", world_tf.get("blur", 0.0)) or 0.0)
         if blur_px > 0.35:
             from PIL import ImageFilter

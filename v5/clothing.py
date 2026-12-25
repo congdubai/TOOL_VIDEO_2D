@@ -112,6 +112,7 @@ def draw_torso_with_clothing(
     outline_w: float = 4.2,
     tie_rgb: Rgb01 = (0.78, 0.18, 0.20),
     inner_rgb: Rgb01 = (0.96, 0.97, 0.99),
+    is_back: bool = False,
 ) -> None:
     """Vẽ lớp Body Base + Clothing Overlay theo đúng torso transform."""
     style = normalize_clothing_style(clothing_style)
@@ -151,7 +152,43 @@ def draw_torso_with_clothing(
     ctx.stroke()
 
     # B. Clothing Overlay
-    if style == "tshirt":
+    if is_back:
+        # Góc nhìn sau lưng: cổ áo gáy cao gọn, không vẽ túi ngực/khuy/cà vạt mặt trước
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(2.8)
+        ctx.move_to(-15.0, 2.0)
+        ctx.curve_to(0.0, 9.0, 15.0, 2.0, 15.0, 2.0)
+        ctx.stroke()
+        if style == "hoodie":
+            # Mũ hoodie gập sau gáy
+            ctx.move_to(-22.0, 3.0)
+            ctx.curve_to(-20.0, 28.0, 20.0, 28.0, 22.0, 3.0)
+            ctx.close_path()
+            ctx.set_source_rgb(*_shade(primary_rgb, 0.90))
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(2.4)
+            ctx.stroke()
+        elif style in ("polo", "shirt_collar", "school_uniform", "blazer"):
+            # Viền cổ bẻ phía sau gáy
+            col_c = inner_rgb if style == "school_uniform" else _tint(primary_rgb, 0.15)
+            ctx.move_to(-18.0, 1.5)
+            ctx.curve_to(0.0, 11.0, 18.0, 1.5, 18.0, 1.5)
+            ctx.line_to(16.0, 9.0)
+            ctx.curve_to(0.0, 16.0, -16.0, 9.0, -16.0, 9.0)
+            ctx.close_path()
+            ctx.set_source_rgb(*col_c)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(2.0)
+            ctx.stroke()
+        # Đường may vai sau nhẹ tạo khối lưng
+        ctx.set_source_rgba(outline_rgb[0], outline_rgb[1], outline_rgb[2], 0.18)
+        ctx.set_line_width(1.6)
+        ctx.move_to(-spec.sh_side_x * 0.78, th * 0.22)
+        ctx.curve_to(0.0, th * 0.27, spec.sh_side_x * 0.78, th * 0.22, spec.sh_side_x * 0.78, th * 0.22)
+        ctx.stroke()
+    elif style == "tshirt":
         # Cổ tròn 2 lớp + túi ngực nhỏ + đường gấu áo
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(3.2)

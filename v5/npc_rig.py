@@ -543,6 +543,25 @@ def draw_npc_character(
     r_hand_kind = r_hand_gesture or default_r
     l_hand_kind = l_hand_gesture or default_l
 
+    lv = limb_visibility or {}
+    def _vis(key: str) -> bool:
+        val = lv.get(key, True)
+        return val is not False and str(val).lower() != "hidden"
+
+    from v5.cartoon_hands_v911 import draw_cartoon_hand_v911
+    l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
+    r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
+    draw_arms_behind_npc = (render_facing == "back" and skel.is_sitting)
+    if draw_arms_behind_npc:
+        if _vis("left_arm"):
+            _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+        if _vis("right_arm"):
+            _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+        if _vis("left_hand") and _vis("left_arm"):
+            draw_cartoon_hand_v911(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.90, l_hand_kind, side_sign=-1.0, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+        if _vis("right_hand") and _vis("right_arm"):
+            draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+
     # 3. Thân 2 lớp: Body Base + Clothing Overlay theo torso transform
     torso_rad = math.radians(skel.angles["torso"])
     draw_torso_with_clothing(
@@ -556,26 +575,20 @@ def draw_npc_character(
         primary_rgb=shirt_rgb,
         outline_rgb=outline_rgb,
         outline_w=4.0,
+        is_back=(render_facing == "back"),
     )
 
-    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (hỗ trợ ẩn từng bộ phận qua limb_visibility)
-    lv = limb_visibility or {}
-    def _vis(key: str) -> bool:
-        val = lv.get(key, True)
-        return val is not False and str(val).lower() != "hidden"
-
-    if _vis("left_arm"):
-        _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    if _vis("right_arm"):
-        _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (trừ khi ngồi quay lưng về camera)
     hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
-    from v5.cartoon_hands_v911 import draw_cartoon_hand_v911
-    l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
-    r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
-    if _vis("left_hand") and _vis("left_arm"):
-        draw_cartoon_hand_v911(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.90, l_hand_kind, side_sign=-1.0, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
-    if _vis("right_hand") and _vis("right_arm"):
-        draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+    if not draw_arms_behind_npc:
+        if _vis("left_arm"):
+            _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
+        if _vis("right_arm"):
+            _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
+        if _vis("left_hand") and _vis("left_arm"):
+            draw_cartoon_hand_v911(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.90, l_hand_kind, side_sign=-1.0, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
+        if _vis("right_hand") and _vis("right_arm"):
+            draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
     # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center

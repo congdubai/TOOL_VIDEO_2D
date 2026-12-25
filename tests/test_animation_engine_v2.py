@@ -248,6 +248,43 @@ class TestAnimationEngineV2(unittest.TestCase):
         self.assertGreater(float(arr1[100:440, :, :3].mean()), 12.0)
         self.assertGreater(float(arr2[:, :, :3].std()), 15.0)
 
+    def test_25d_multiplane_depth_parallax_rack_focus_and_back_facing(self) -> None:
+        doc = {
+            "schema_version": "8.0",
+            "title": "Classroom 2.5D Multiplane Test",
+            "resolution": "960x540",
+            "fps": 30,
+            "scenes": [
+                {
+                    "id": "s_depth_orbit",
+                    "start": 0.0,
+                    "end": 4.0,
+                    "background_color": "#dce6ee",
+                    "depth_settings": {
+                        "dof_strength": 6.0,
+                        "haze_strength": 0.25,
+                        "focus_depth_from": 1.42,
+                        "focus_depth_to": 1.00,
+                    },
+                    "camera_effects": {"mode": "orbit_2d", "from_x": 0.38, "to_x": 0.62, "zoom": 1.18},
+                    "objects": [
+                        {"id": "t_far", "type": "vector_prop", "prop_kind": "vector_table", "x": 0.5, "y": 0.72, "scale": 0.7, "depth_z": 0.65, "z_index": 12},
+                        {"id": "t_fg", "type": "vector_prop", "prop_kind": "vector_table", "x": 0.3, "y": 0.98, "scale": 1.2, "depth_z": 1.42, "z_index": 70},
+                    ],
+                    "characters": [
+                        {"id": "main_character", "pose": "sitting_work", "position": [0.52, 0.84], "scale": 1.0, "facing": "front", "depth_z": 1.0, "z_index": 30},
+                        {"id": "npc_fg", "type": "npc", "pose": "sitting_work", "position": [0.30, 0.98], "scale": 1.35, "facing": "back", "depth_z": 1.42, "z_index": 80, "depth_layer": "foreground"},
+                    ],
+                }
+            ],
+        }
+        rep = validate_v4_document(doc)
+        self.assertTrue(rep.ok, rep.summary_text())
+        rng = np.random.default_rng(17)
+        f_start = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 0.2, 0.2, 0.05, rng)
+        f_end = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 3.8, 3.8, 0.95, rng)
+        self.assertGreater(_frame_diff(f_start, f_end), 8.0)
+
 
 if __name__ == "__main__":
     unittest.main()
