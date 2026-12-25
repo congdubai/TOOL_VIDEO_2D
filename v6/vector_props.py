@@ -139,6 +139,21 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
     "vector_picture_frame": {"width": 220, "height": 150, "pivot": [0.5, 0.5]},
     "vector_desk_lamp": {"width": 78, "height": 112, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.96]},
     "vector_floor_lamp": {"width": 115, "height": 360, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.97]},
+    "vector_bicycle": {
+        "width": 320,
+        "height": 205,
+        "pivot": [0.5, 1.0],
+        "seat_anchor": [0.3875, 0.3805],
+        "handlebar_anchor": [0.6625, 0.2927],
+        "crank_anchor": [0.4625, 0.7220],
+        "rear_wheel_anchor": [0.225, 0.7024],
+        "front_wheel_anchor": [0.78125, 0.7024],
+        "ground_contact": [0.50, 0.9854],
+        "wheel_radius_norm": 0.2829,
+        "crank_radius_norm": 0.1122,
+        "front_direction": "right",
+        "suggested_scale": 1.2,
+    },
 }
 
 
@@ -282,6 +297,7 @@ _DRAW_VIEWBOX: dict[str, tuple[float, float]] = {
     "vector_picture_frame": (220.0, 150.0),
     "vector_desk_lamp": (78.0, 112.0),
     "vector_floor_lamp": (115.0, 360.0),
+    "vector_bicycle": (320.0, 205.0),
 }
 
 
@@ -295,6 +311,8 @@ def render_vector_prop(
     blanket_coverage: str = "cover_waist",
     show_cup: bool = True,
     computer_type: str = "laptop",
+    wheel_angle: float = 0.0,
+    crank_angle: float = 0.0,
 ) -> Image.Image:
     """Render prop vector RGBA sắc nét; hỗ trợ part='full'|'rear'|'front' để che khuất tự nhiên."""
     w = max(32, int(width_px))
@@ -903,6 +921,170 @@ def render_vector_prop(
         ctx.line_to(14, 92)
         ctx.close_path()
         _fill_and_outline(ctx, (0.97, 0.89, 0.72), 3.4)
+
+    elif prop_kind == "vector_bicycle":
+        import math as _math
+        rw_cx, rw_cy, w_r = 72.0, 144.0, 58.0
+        fw_cx, fw_cy = 250.0, 144.0
+        cr_cx, cr_cy, cr_r = 148.0, 148.0, 23.0
+        seat_x, seat_y = 124.0, 78.0
+        hb_x, hb_y = 212.0, 60.0
+        ht_top = (212.0, 78.0)
+        ht_bot = (224.0, 108.0)
+        st_top = (128.0, 88.0)
+
+        def _draw_wheel(wcx: float, wcy: float, rad: float, ang: float) -> None:
+            # Nan hoa xoay theo wheel_angle
+            ctx.save()
+            ctx.translate(wcx, wcy)
+            ctx.rotate(ang)
+            ctx.set_source_rgb(0.45, 0.50, 0.56)
+            ctx.set_line_width(2.0)
+            for si in range(8):
+                sa = si * (_math.pi / 4.0)
+                ctx.move_to(0, 0)
+                ctx.line_to(_math.cos(sa) * (rad - 6.0), _math.sin(sa) * (rad - 6.0))
+                ctx.stroke()
+            # Vạch phản quang nhỏ trên vành để thấy rõ tốc độ quay
+            ctx.set_source_rgb(0.95, 0.78, 0.30)
+            ctx.set_line_width(3.2)
+            ctx.arc(0, 0, rad - 7.0, -0.25, 0.25)
+            ctx.stroke()
+            ctx.restore()
+            # Lốp & vành
+            ctx.arc(wcx, wcy, rad - 2.0, 0, 2.0 * _math.pi)
+            ctx.set_source_rgb(0.14, 0.16, 0.20)
+            ctx.set_line_width(8.0)
+            ctx.stroke()
+            ctx.arc(wcx, wcy, rad - 6.5, 0, 2.0 * _math.pi)
+            ctx.set_source_rgb(0.76, 0.80, 0.86)
+            ctx.set_line_width(2.6)
+            ctx.stroke()
+            # Trục giữa
+            ctx.arc(wcx, wcy, 6.5, 0, 2.0 * _math.pi)
+            _fill_and_outline(ctx, (0.35, 0.40, 0.46), 2.5)
+
+        def _draw_pedal_arm(ang: float, is_front: bool) -> None:
+            px = cr_cx + _math.cos(ang) * cr_r
+            py = cr_cy + _math.sin(ang) * cr_r
+            ctx.move_to(cr_cx, cr_cy)
+            ctx.line_to(px, py)
+            ctx.set_source_rgb(0.14, 0.16, 0.20)
+            ctx.set_line_width(8.5 if is_front else 7.5)
+            ctx.stroke()
+            ctx.move_to(cr_cx, cr_cy)
+            ctx.line_to(px, py)
+            ctx.set_source_rgb(0.68, 0.73, 0.79) if is_front else ctx.set_source_rgb(0.45, 0.49, 0.54)
+            ctx.set_line_width(4.2 if is_front else 3.6)
+            ctx.stroke()
+            # Bàn đạp luôn giữ nằm ngang
+            _rounded_rect(ctx, px - 10.0, py - 3.8, 20.0, 7.6, 2.5)
+            _fill_and_outline(ctx, (0.20, 0.24, 0.30) if is_front else (0.14, 0.17, 0.22), 2.2)
+
+        if part in ("full", "rear"):
+            # Bóng tiếp xúc đất
+            ctx.save()
+            ctx.translate(160.0, 200.0)
+            ctx.scale(132.0, 6.5)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * _math.pi)
+            ctx.restore()
+            ctx.set_source_rgba(0.06, 0.08, 0.12, 0.24)
+            ctx.fill()
+
+            # Đùi đĩa & bàn đạp xa (lệch 180°)
+            _draw_pedal_arm(crank_angle + _math.pi, is_front=False)
+
+            # Hai bánh xe
+            _draw_wheel(rw_cx, rw_cy, w_r, wheel_angle)
+            _draw_wheel(fw_cx, fw_cy, w_r, wheel_angle)
+
+            # Sợi xích đơn giản
+            ctx.move_to(rw_cx, rw_cy - 6.0)
+            ctx.line_to(cr_cx, cr_cy - 12.0)
+            ctx.move_to(rw_cx, rw_cy + 6.0)
+            ctx.line_to(cr_cx, cr_cy + 12.0)
+            ctx.set_source_rgb(0.22, 0.25, 0.30)
+            ctx.set_line_width(2.4)
+            ctx.stroke()
+
+            # Khung xe màu xanh cổ vịt nổi bật đồng bộ nhân vật
+            frame_col = (0.18, 0.56, 0.66)
+            for p0, p1, w_out, w_in in (
+                ((rw_cx, rw_cy), (cr_cx, cr_cy), 10.0, 5.2),
+                ((rw_cx, rw_cy), st_top, 10.0, 5.2),
+                ((cr_cx, cr_cy), st_top, 12.0, 6.6),
+                ((cr_cx, cr_cy), ht_bot, 12.0, 6.6),
+                (st_top, ht_top, 11.5, 6.2),
+                (ht_top, ht_bot, 12.0, 6.6),
+                (ht_bot, (fw_cx, fw_cy), 10.5, 5.6),
+            ):
+                ctx.move_to(*p0)
+                ctx.line_to(*p1)
+                ctx.set_source_rgb(0.08, 0.09, 0.12)
+                ctx.set_line_width(w_out)
+                ctx.stroke()
+                ctx.move_to(*p0)
+                ctx.line_to(*p1)
+                ctx.set_source_rgb(*frame_col)
+                ctx.set_line_width(w_in)
+                ctx.stroke()
+
+            # Cọc yên & yên xe
+            ctx.move_to(st_top[0], st_top[1])
+            ctx.line_to(seat_x + 4.0, seat_y + 4.0)
+            ctx.set_source_rgb(0.10, 0.12, 0.15)
+            ctx.set_line_width(9.0)
+            ctx.stroke()
+            ctx.move_to(st_top[0], st_top[1])
+            ctx.line_to(seat_x + 4.0, seat_y + 4.0)
+            ctx.set_source_rgb(0.68, 0.72, 0.78)
+            ctx.set_line_width(4.5)
+            ctx.stroke()
+            ctx.move_to(seat_x - 20.0, seat_y + 3.0)
+            ctx.curve_to(seat_x - 16.0, seat_y - 6.0, seat_x + 12.0, seat_y - 5.0, seat_x + 22.0, seat_y + 1.0)
+            ctx.curve_to(seat_x + 18.0, seat_y + 9.0, seat_x - 12.0, seat_y + 9.0, seat_x - 20.0, seat_y + 3.0)
+            ctx.close_path()
+            _fill_and_outline(ctx, (0.20, 0.23, 0.28), 3.0)
+
+            # Cổ lái & ghi đông
+            ctx.move_to(ht_top[0], ht_top[1])
+            ctx.line_to(hb_x + 2.0, hb_y + 6.0)
+            ctx.line_to(hb_x - 6.0, hb_y)
+            ctx.set_source_rgb(0.10, 0.12, 0.15)
+            ctx.set_line_width(9.5)
+            ctx.stroke()
+            ctx.move_to(ht_top[0], ht_top[1])
+            ctx.line_to(hb_x + 2.0, hb_y + 6.0)
+            ctx.line_to(hb_x - 6.0, hb_y)
+            ctx.set_source_rgb(0.70, 0.74, 0.80)
+            ctx.set_line_width(4.8)
+            ctx.stroke()
+            # Tay nắm ghi đông
+            ctx.move_to(hb_x - 14.0, hb_y + 1.0)
+            ctx.line_to(hb_x + 4.0, hb_y - 1.0)
+            ctx.set_source_rgb(0.20, 0.22, 0.26)
+            ctx.set_line_width(9.5)
+            ctx.stroke()
+
+        if part in ("full", "front"):
+            # Đĩa xích xoay theo crank_angle
+            ctx.save()
+            ctx.translate(cr_cx, cr_cy)
+            ctx.rotate(crank_angle)
+            ctx.arc(0, 0, 14.0, 0, 2.0 * _math.pi)
+            _fill_and_outline(ctx, (0.34, 0.39, 0.45), 2.8)
+            ctx.set_source_rgb(0.76, 0.80, 0.85)
+            ctx.set_line_width(2.2)
+            for ti in range(5):
+                ta = ti * (2.0 * _math.pi / 5.0)
+                ctx.move_to(0, 0)
+                ctx.line_to(_math.cos(ta) * 11.0, _math.sin(ta) * 11.0)
+                ctx.stroke()
+            ctx.restore()
+            # Đùi đĩa & bàn đạp gần
+            _draw_pedal_arm(crank_angle, is_front=True)
+            ctx.arc(cr_cx, cr_cy, 4.5, 0, 2.0 * _math.pi)
+            _fill_and_outline(ctx, (0.85, 0.88, 0.92), 2.0)
 
     ctx.restore()
     return style_lib.surface_to_pil(surf)

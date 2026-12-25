@@ -43,6 +43,7 @@ _CANONICAL_POSES: dict[str, dict[str, Any]] = {
     "sofa_phone": {"torso": -4.0, "head": 10.0, "l_arm": 22.0, "l_elbow": 84.0, "r_arm": 36.0, "r_elbow": 96.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
     "sitting_phone": {"torso": -4.0, "head": 10.0, "l_arm": 22.0, "l_elbow": 84.0, "r_arm": 36.0, "r_elbow": 96.0, "l_leg": 78.0, "l_knee": -76.0, "r_leg": 74.0, "r_knee": -72.0, "sit": True},
     "sitting_down": {"torso": 12.0, "head": 4.0, "l_arm": 10.0, "l_elbow": 30.0, "r_arm": 16.0, "r_elbow": 34.0, "l_leg": 56.0, "l_knee": -56.0, "r_leg": 52.0, "r_knee": -52.0, "sit": True},
+    "cycling": {"torso": 18.0, "head": -12.0, "l_arm": 48.0, "l_elbow": 18.0, "r_arm": 52.0, "r_elbow": 16.0, "l_leg": 42.0, "l_knee": -62.0, "r_leg": 18.0, "r_knee": -36.0, "sit": True},
     "sitting_talk": {"torso": -3.0, "head": 2.0, "l_arm": -24.0, "l_elbow": 46.0, "r_arm": 64.0, "r_elbow": 72.0, "l_leg": 82.0, "l_knee": -82.0, "r_leg": 76.0, "r_knee": -76.0, "sit": True},
     "standing_talk": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
     "talking": {"torso": 3.0, "head": -2.0, "l_arm": -22.0, "l_elbow": 35.0, "r_arm": 48.0, "r_elbow": 65.0, "l_leg": -5.0, "l_knee": 0.0, "r_leg": 6.0, "r_knee": 0.0},
@@ -529,6 +530,9 @@ def solve_skeleton(
     if pose in _BED_LYING_POSES:
         # Đặt hông nằm trực tiếp trên mặt đệm (ground_y), không dùng max_leg_drop của tư thế đứng
         hip_y = ground_y - 14.0 * scale + vert_off * 0.35
+    elif pose == "cycling" and ik_targets and "__hip_y" in ik_targets:
+        # Khóa thẳng hông lên mặt yên xe TRƯỚC bước IK để khi bàn đạp quay hông không bị nhấp nhô
+        hip_y = float(ik_targets["__hip_y"][1])
     else:
         hip_y = ground_y - max_leg_drop + vert_off
     hip_origin = (cx, hip_y)
@@ -573,12 +577,12 @@ def solve_skeleton(
             eff_ik["r_hand"] = (rx + 3.6 * scale * math.sin(t * 5.2), ry + 1.6 * scale * math.sin(t * 8.4))
 
         if "l_hand" in eff_ik:
-            l_bend = 1.0 if eff_ik["l_hand"][0] >= (l_shoulder[0] - 2.0 * scale) else -1.0
+            l_bend = 1.0 if (pose == "cycling" or eff_ik["l_hand"][0] >= (l_shoulder[0] - 2.0 * scale)) else -1.0
             a1, a2 = _solve_2bone_ik(l_shoulder, eff_ik["l_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=l_bend)
             ang["l_arm"] = a1 - ang["torso"]
             ang["l_elbow"] = a2
         if "r_hand" in eff_ik:
-            r_bend = 1.0 if eff_ik["r_hand"][0] >= (r_shoulder[0] - 2.0 * scale) else -1.0
+            r_bend = 1.0 if (pose == "cycling" or eff_ik["r_hand"][0] >= (r_shoulder[0] - 2.0 * scale)) else -1.0
             a1, a2 = _solve_2bone_ik(r_shoulder, eff_ik["r_hand"], dims.upper_arm_len, dims.forearm_len, bend_sign=r_bend)
             ang["r_arm"] = a1 - ang["torso"]
             ang["r_elbow"] = a2

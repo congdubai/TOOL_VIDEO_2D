@@ -219,7 +219,9 @@ def draw_main_character(
         render_facing = eff_facing
 
     is_profile_view = render_facing in ("right", "three_quarter")
-    if is_locomotion and is_profile_view:
+    if pose == "cycling" and is_profile_view:
+        profile_shoulder_dx = 6.0 * s
+    elif is_locomotion and is_profile_view:
         profile_shoulder_dx = 10.0 * s
     else:
         profile_shoulder_dx = b_spec.shoulder_dx * s
@@ -227,7 +229,7 @@ def draw_main_character(
         torso_len=94.0 * s,
         shoulder_dx=profile_shoulder_dx,
         shoulder_up=76.0 * s,
-        hip_dx=(11.0 if is_locomotion else 20.0) * s,
+        hip_dx=(6.0 if pose == "cycling" else (11.0 if is_locomotion else 20.0)) * s,
         upper_arm_len=46.0 * s,
         forearm_len=43.0 * s,
         thigh_len=55.0 * s,
@@ -388,7 +390,7 @@ def draw_main_character(
 
     # 3. Nếu đang đi/chạy/ngồi nghiêng hoặc 3/4, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
     draw_far_arm_behind = is_profile_view and (is_locomotion or pose in (
-        "typing", "using_mouse", "sitting_work", "sitting_relaxed", "sofa_relax",
+        "typing", "using_mouse", "sitting_work", "sitting_relaxed", "sofa_relax", "cycling",
         "reaching", "reaching_forward", "leaning_forward", "bending_down",
         "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach",
         "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up",

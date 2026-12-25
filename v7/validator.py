@@ -34,7 +34,7 @@ def run_smart_validation(data: dict[str, Any], rep: Any, issue_cls: Any) -> None
             if isinstance(sc.get(k), list):
                 props_all.extend(p for p in sc[k] if isinstance(p, dict))
         prop_ids = {str(p.get("id") or p.get("asset_id")) for p in props_all if (p.get("id") or p.get("asset_id"))}
-        has_seat_prop = any("chair" in str(p.get("prop_kind", p.get("id", ""))).lower() or "sofa" in str(p.get("prop_kind", p.get("id", ""))).lower() or "bed" in str(p.get("prop_kind", p.get("id", ""))).lower() for p in props_all) or bool((sc.get("background") or {}).get("template") in ("living_room", "office", "bedroom", "cafe", "kitchen", "classroom", "park", "rooftop"))
+        has_seat_prop = any("chair" in str(p.get("prop_kind", p.get("id", ""))).lower() or "sofa" in str(p.get("prop_kind", p.get("id", ""))).lower() or "bed" in str(p.get("prop_kind", p.get("id", ""))).lower() or "bicycle" in str(p.get("prop_kind", p.get("id", ""))).lower() for p in props_all) or bool((sc.get("background") or {}).get("template") in ("living_room", "office", "bedroom", "cafe", "kitchen", "classroom", "park", "rooftop"))
         has_bed_prop = any("bed" in str(p.get("prop_kind", p.get("id", ""))).lower() for p in props_all) or bool((sc.get("background") or {}).get("template") == "bedroom")
         has_desk_prop = any("desk" in str(p.get("prop_kind", p.get("id", ""))).lower() or "table" in str(p.get("prop_kind", p.get("id", ""))).lower() for p in props_all) or bool((sc.get("background") or {}).get("template") in ("office", "classroom", "cafe"))
 

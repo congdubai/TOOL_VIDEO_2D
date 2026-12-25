@@ -27,7 +27,8 @@
     "vector_wall_shelf",
     "vector_picture_frame",
     "vector_desk_lamp",
-    "vector_floor_lamp"
+    "vector_floor_lamp",
+    "vector_bicycle"
   ],
   "supported_hand_poses": [
     "relaxed_hand",
@@ -112,7 +113,8 @@
     "put_down_object",
     "open_door",
     "walk_behind_object",
-    "walk_in_front_of_object"
+    "walk_in_front_of_object",
+    "ride_bicycle"
   ],
   "supported_layers": [
     "background",
@@ -223,6 +225,7 @@
     "checking_phone",
     "confident_walk",
     "crossed_arms",
+    "cycling",
     "disappointed",
     "dismiss_alarm",
     "drinking",

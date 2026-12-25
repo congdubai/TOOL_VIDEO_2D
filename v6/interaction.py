@@ -34,6 +34,7 @@ INTERACTION_TO_POSE: dict[str, str] = {
     "open_door": "pointing",
     "walk_behind_object": "walking",
     "walk_in_front_of_object": "walking",
+    "ride_bicycle": "cycling",
 }
 
 SUPPORTED_INTERACTIONS: tuple[str, ...] = tuple(INTERACTION_TO_POSE.keys())
@@ -209,6 +210,57 @@ def resolve_character_interaction(
     elif interaction == "walk_in_front_of_object":
         out["z_index"] = int(prop_obj.get("z_index", 20)) + 5
         out["layer"] = "characters"
+
+    elif interaction == "ride_bicycle":
+        import math as _math
+        flip_x = bool(prop_obj.get("flip_x", False))
+        crank_angle = float(prop_obj.get("crank_angle", 0.0))
+
+        def _bike_pt(anc_key: str, default_pt: list[float]) -> tuple[float, float]:
+            a = prop_obj.get(anc_key) or meta.get(anc_key) or default_pt
+            ax_v = float(a[0])
+            ay_v = float(a[1])
+            if flip_x:
+                ax_v = 1.0 - ax_v
+            return _norm_anchor_to_world([ax_v, ay_v], prop_x, prop_y, raw_w, raw_h, pivot)
+
+        seat_pt = _bike_pt("seat_anchor", [0.3875, 0.3805])
+        hb_pt = _bike_pt("handlebar_anchor", [0.6625, 0.2927])
+        crank_pt = _bike_pt("crank_anchor", [0.4625, 0.7220])
+        ground_pt = _bike_pt("ground_contact", [0.50, 0.9854])
+
+        # Bán kính đùi đĩa tính từ trục viewbox (23 / 205 ≈ 0.1122 * raw_h)
+        cr_norm = float(prop_obj.get("crank_radius_norm") or meta.get("crank_radius_norm") or 0.1122)
+        cr_px = cr_norm * raw_h
+        # Khi flip_x (đi sang trái), hình xe đã bị lật ngang nên tọa độ cục bộ x phải đảo dấu
+        dir_sign = -1.0 if flip_x else 1.0
+        near_pedal = (
+            crank_pt[0] + dir_sign * _math.cos(crank_angle) * cr_px,
+            crank_pt[1] + _math.sin(crank_angle) * cr_px,
+        )
+        far_pedal = (
+            crank_pt[0] + dir_sign * _math.cos(crank_angle + _math.pi) * cr_px,
+            crank_pt[1] + _math.sin(crank_angle + _math.pi) * cr_px,
+        )
+
+        # Quy ước lớp nhân vật: bên phải là phía gần (r_leg/r_hand), bên trái là phía xa (l_leg/l_hand)
+        out["x"] = seat_pt[0]
+        # y đặt tại ground_pt[1] để giữ thứ tự chiều sâu; hip_y được khóa thẳng lên seat_pt[1] qua ik_targets/hip_target_y
+        out["y"] = ground_pt[1]
+        out["seat_y"] = seat_pt[1]
+        out["is_sitting"] = True
+        out["facing"] = "left" if flip_x else "right"
+        out["pose"] = "cycling"
+        out["l_hand_gesture"] = "grip"
+        out["r_hand_gesture"] = "grip"
+        out["ik_targets"] = {
+            "l_hand": (hb_pt[0] - dir_sign * 4.0, hb_pt[1] - 1.0),
+            "r_hand": (hb_pt[0] + dir_sign * 2.0, hb_pt[1] + 1.0),
+            "l_foot": far_pedal,
+            "r_foot": near_pedal,
+        }
+        out["layer"] = "characters"
+        out["z_index"] = int(prop_obj.get("z_index", 20)) + 2
 
     return out
 

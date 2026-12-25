@@ -420,11 +420,13 @@ def compile_v4_scene(
 
     raw_objs: list[dict[str, Any]] = []
     for o in scene_objs_resolved:
-        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not o.get("part"):
+        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa", "vector_bicycle") and not o.get("part"):
             raw_objs.append({**o, "part": "rear", "z_index": int(o.get("z_index", 20))})
             if o.get("prop_kind") == "vector_bed" and str(o.get("id", "")) in _bed_lying_targets:
                 # Chăn vector_bed có nhân vật nằm được dựng động theo mốc cơ thể và nhịp thở ở bước compositing (z_index=105)
                 pass
+            elif o.get("prop_kind") == "vector_bicycle":
+                raw_objs.append({**o, "id": f"{o.get('id', 'bike')}__front", "part": "front", "depth_sorting": "auto", "z_index": int(o.get("z_index", 20)) + 3})
             else:
                 raw_objs.append({**o, "id": f"{o.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(o.get("z_index", 20)) + 95)})
         elif (
@@ -461,9 +463,10 @@ def compile_v4_scene(
             for pr in scene[pkey]:
                 if isinstance(pr, dict):
                     ptype = pr.get("type", "vector_prop" if pr.get("prop_kind") else "ai_prop")
-                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa") and not pr.get("part"):
+                    if ptype == "vector_prop" and pr.get("prop_kind") in ("vector_bed", "vector_table", "vector_desk", "vector_sofa", "vector_bicycle") and not pr.get("part"):
                         raw_objs.append({**pr, "type": "vector_prop", "part": "rear", "z_index": int(pr.get("z_index", 20))})
-                        raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": max(115, int(pr.get("z_index", 20)) + 95)})
+                        _fz = (int(pr.get("z_index", 20)) + 3) if pr.get("prop_kind") == "vector_bicycle" else max(115, int(pr.get("z_index", 20)) + 95)
+                        raw_objs.append({**pr, "type": "vector_prop", "id": f"{pr.get('id', 'vprop')}__front", "part": "front", "depth_sorting": "auto", "z_index": _fz})
                         continue
                     p_copy = {**pr, "type": ptype}
                     p_copy.setdefault("z_index", 20)
@@ -677,6 +680,64 @@ def render_v4_scene_frame(
             for item in src_list:
                 if isinstance(item, dict) and (item.get("id") or item.get("asset_id")):
                     scene_props_by_id[str(item.get("id") or item.get("asset_id"))] = item
+
+    # Tính trước trạng thái động (x, y, flip_x, wheel_angle, crank_angle) cho vector_bicycle theo local_t
+    bike_states: dict[str, dict[str, Any]] = {}
+    from v6.vector_props import get_vector_prop_metadata as _get_vpm_bike
+    for _pid, _pobj in list(scene_props_by_id.items()):
+        if isinstance(_pobj, dict) and _pobj.get("prop_kind") == "vector_bicycle":
+            _bm = _get_vpm_bike("vector_bicycle")
+            _ov_b = anim_state.get(_pid, {})
+            _x0 = to_px(float(_pobj.get("x", 0.5)), out_w)
+            _y0 = to_px(float(_pobj.get("y", ground_y_norm)), out_h)
+            _bx, _by = _x0, _y0
+            if "x" in _ov_b or "y" in _ov_b:
+                _bx = to_px(float(_ov_b.get("x", _pobj.get("x", 0.5))), out_w)
+                _by = to_px(float(_ov_b.get("y", _pobj.get("y", ground_y_norm))), out_h)
+            elif isinstance(_pobj.get("move_to"), (list, tuple)) and len(_pobj["move_to"]) >= 2:
+                _mdur = max(0.01, float(_pobj.get("move_duration", scene_dur)))
+                _mstart = float(_pobj.get("move_start", 0.0))
+                _mu = max(0.0, min(1.0, (local_t - _mstart) / _mdur))
+                _x1 = to_px(float(_pobj["move_to"][0]), out_w)
+                _y1 = to_px(float(_pobj["move_to"][1]), out_h)
+                _bx = _x0 + (_x1 - _x0) * _mu
+                _by = _y0 + (_y1 - _y0) * _mu
+            _bscale = float(_ov_b.get("scale", _pobj.get("scale", 1.0)))
+            _bh_px = to_px(float(_pobj.get("height", _bm["height"])), out_h) * _bscale
+            _w_rad_px = max(8.0, float(_pobj.get("wheel_radius_norm", _bm.get("wheel_radius_norm", 0.2829))) * _bh_px)
+            _travel = _bx - _x0
+            # Xác định hướng xe: ưu tiên flip_x trên prop, sau đó move_to, cuối cùng facing của nhân vật cưỡi xe
+            _bflip = bool(_pobj.get("flip_x", False))
+            if "flip_x" not in _pobj:
+                if isinstance(_pobj.get("move_to"), (list, tuple)) and len(_pobj["move_to"]) >= 2:
+                    _tx1 = to_px(float(_pobj["move_to"][0]), out_w)
+                    if abs(_tx1 - _x0) > 1.0:
+                        _bflip = (_tx1 < _x0)
+                else:
+                    for _c_chk in scene.get("characters", []):
+                        if isinstance(_c_chk, dict) and str(_c_chk.get("interact_with") or "") == _pid and str(_c_chk.get("interaction") or "").lower() == "ride_bicycle":
+                            if str(_c_chk.get("facing", "")).lower() == "left":
+                                _bflip = True
+                            break
+            _w_ang = abs(_travel) / _w_rad_px
+            _c_ang = _w_ang * float(_pobj.get("crank_gear_ratio", 0.65))
+            bike_states[_pid] = {
+                "x": _bx,
+                "y": _by,
+                "x_norm": _bx / max(1.0, float(out_w)),
+                "y_norm": _by / max(1.0, float(out_h)),
+                "flip_x": _bflip,
+                "wheel_angle": _w_ang,
+                "crank_angle": _c_ang,
+            }
+            scene_props_by_id[_pid] = {
+                **_pobj,
+                "x": _bx,
+                "y": _by,
+                "flip_x": _bflip,
+                "wheel_angle": _w_ang,
+                "crank_angle": _c_ang,
+            }
     for cidx, ch in enumerate(scene.get("characters", [])):
         cid = str(ch.get("id", "hero"))
         key_id = str(ch.get("instance_id", cid))
@@ -804,7 +865,7 @@ def render_v4_scene_frame(
             ("x" not in ch and "position" not in ch and ch.get("move_to") is None)
             or (
                 ch.get("interact_with")
-                and ch.get("interaction") in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk", "sit_on_chair", "sit_on_sofa", "sit_on_bed", "lie_on_bed", "sleep_on_bed")
+                and ch.get("interaction") in ("use_computer", "use_keyboard", "use_mouse", "sit_at_desk", "sit_on_chair", "sit_on_sofa", "sit_on_bed", "lie_on_bed", "sleep_on_bed", "ride_bicycle")
                 and ch.get("move_to") is None
                 and not bool(ch.get("lock_position", False))
             )
@@ -872,6 +933,8 @@ def render_v4_scene_frame(
 
         ik_local: dict[str, tuple[float, float]] = {}
         inter_ik = interaction_res.get("ik_targets") or {}
+        if ch.get("interaction") == "ride_bicycle" and "seat_y" in interaction_res:
+            ik_local["__hip_y"] = (patch_cx, patch_gy + (float(interaction_res["seat_y"]) - fy))
         for tk, tpt in inter_ik.items():
             if isinstance(tpt, (list, tuple)) and len(tpt) >= 2:
                 wx = to_px(float(tpt[0]), out_w)
@@ -998,6 +1061,7 @@ def render_v4_scene_frame(
                 {},
             )
             _bed_cov_norm = str(_fallback_bed.get("blanket_coverage", "cover_waist")).strip().lower()
+        _split_bike_layers = (ch.get("interaction") == "ride_bicycle" and not base_lv)
         _under_lv = (
             (
                 {
@@ -1029,7 +1093,11 @@ def render_v4_scene_frame(
                 }
             )
             if _split_bed_layers
-            else (base_lv or None)
+            else (
+                {"left_leg": False, "left_foot": False, "shadow": False}
+                if _split_bike_layers
+                else (base_lv or None)
+            )
         )
         _gaze_vec = focus_res.gaze_vec
         _eye_dir = ov.get("eye_direction", ch.get("eye_direction"))
@@ -1121,6 +1189,39 @@ def render_v4_scene_frame(
             "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))),
             "is_sitting": is_sitting_char,
         })
+        if _split_bike_layers:
+            _bike_pid = str(ch.get("interact_with") or "")
+            _bike_obj = scene_props_by_id.get(_bike_pid, {})
+            _bike_z = int(_bike_obj.get("z_index", 20))
+            _far_leg_lv = {
+                "shadow": False, "torso": False, "head": False,
+                "left_arm": False, "left_hand": False, "right_arm": False, "right_hand": False,
+                "right_leg": False, "right_foot": False, "left_leg": True, "left_foot": True,
+            }
+            _far_leg_rgba = character.draw_character(
+                char_id=cid, pose=pose, t=local_t, position=(fx, fy), scale=scale, facing=facing,
+                expression=expr, distance_px=dist_px, scene_u=u, prev_pose=prev_pose, pose_blend=pose_blend,
+                speaking=False, hold=None, is_sitting=is_sitting_char, idle_config=ch.get("idle_config"),
+                joint_overrides=merged_joints or None, shirt_color_override=ch.get("shirt_color"),
+                npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+                role=ch.get("role"), clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+                design=resolved_design if isinstance(resolved_design, dict) else None, walk_speed=walk_speed,
+                ik_targets=ik_local or None, l_hand_gesture=str(l_gest) if l_gest else None,
+                r_hand_gesture=str(r_gest) if r_gest else None, limb_visibility=_far_leg_lv,
+                hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))), debug_skeleton=False, gaze_vector=_gaze_vec,
+            )
+            char_depth_meta.append({
+                "id": f"{key_id}__bike_far_leg",
+                "rgba": _far_leg_rgba,
+                "foot_xy": (fx, fy),
+                "depth_y": ch_depth_y - 16.0,
+                "depth_z": _ch_depth_z_f,
+                "blur": _ch_blur,
+                "depth_mode": "manual",
+                "z_index": _bike_z - 1,
+                "is_sitting": True,
+            })
+
         if _split_bed_layers:
             if isinstance(_bed_target_obj, dict) and _bed_target_obj.get("prop_kind") == "vector_bed":
                 from v6.blanket_renderer import render_blanket_world_patch
@@ -1287,6 +1388,30 @@ def render_v4_scene_frame(
     sorted_dyn: list[tuple[dict[str, Any], dict[str, Any]]] = []
     if dyn_all:
         sorted_dyn, world_map = compute_world_transforms(dyn_all, anim_state, char_anchors, out_w, out_h, local_t, scene_dur=scene_dur)
+        if bike_states:
+            _new_sorted_dyn = []
+            for _o_b, _tf_b in sorted_dyn:
+                _oid_b = str(_o_b.get("id", ""))
+                _base_bid = _oid_b[:-7] if _oid_b.endswith("__front") else _oid_b
+                if _base_bid in bike_states and _o_b.get("prop_kind") == "vector_bicycle":
+                    _bst = bike_states[_base_bid]
+                    _tf_b = {
+                        **_tf_b,
+                        "x": _bst["x_norm"],
+                        "y": _bst["y_norm"],
+                        "flip_x": _bst["flip_x"],
+                        "wheel_angle": _bst["wheel_angle"],
+                        "crank_angle": _bst["crank_angle"],
+                    }
+                    _o_b = {
+                        **_o_b,
+                        "flip_x": _bst["flip_x"],
+                        "wheel_angle": _bst["wheel_angle"],
+                        "crank_angle": _bst["crank_angle"],
+                    }
+                    world_map[_oid_b] = _tf_b
+                _new_sorted_dyn.append((_o_b, _tf_b))
+            sorted_dyn = _new_sorted_dyn
 
     depth_entities: list[DepthEntity] = []
     for idx_c, cm in enumerate(char_depth_meta):
@@ -1563,6 +1688,8 @@ def render_v4_scene_frame(
                         round(float(o_it.get("blur", tf_it.get("blur", 0.0)) or 0.0), 2),
                         round(float(o_it.get("_haze_amt", tf_it.get("_haze_amt", 0.0)) or 0.0), 3),
                         bool(tf_it.get("flip_x", False)),
+                        round(float(tf_it.get("wheel_angle", o_it.get("wheel_angle", 0.0)) or 0.0), 2),
+                        round(float(tf_it.get("crank_angle", o_it.get("crank_angle", 0.0)) or 0.0), 2),
                         out_w,
                         out_h,
                         id(palette),

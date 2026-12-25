@@ -1,0 +1,133 @@
+{
+  "schema_version": "8.0",
+  "title": "Test Bicycle Rig (Right, Left, Stationary)",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "seed": 42,
+  "render_mode": "vector_only",
+  "subtitle_style": { "enabled": false },
+  "scenes": [
+    {
+      "id": "bike_right",
+      "start": 0.0,
+      "end": 4.0,
+      "background_color": "#26364a",
+      "objects": [
+        {
+          "id": "bg_park_1",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='sky1' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#2a4059'/><stop offset='1' stop-color='#4d6c80'/></linearGradient></defs><rect width='1920' height='800' fill='url(#sky1)'/><rect y='800' width='1920' height='280' fill='#3e4854'/><rect y='790' width='1920' height='14' fill='#5b6875'/><rect x='140' y='520' width='220' height='270' fill='#324759'/><rect x='160' y='550' width='180' height='80' fill='#5d8094' opacity='0.45'/><rect x='1480' y='470' width='260' height='320' fill='#2f4354'/><rect x='1505' y='505' width='210' height='95' fill='#5d8094' opacity='0.4'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1.0,
+          "height": 1.0,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "bike_1",
+          "type": "vector_prop",
+          "prop_kind": "vector_bicycle",
+          "x": 0.2,
+          "y": 0.85,
+          "scale": 1.2,
+          "move_to": [0.75, 0.85],
+          "move_duration": 4.0,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "interact_with": "bike_1",
+          "interaction": "ride_bicycle",
+          "facing": "right",
+          "scale": 1.15
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer" },
+      "camera": "static"
+    },
+    {
+      "id": "bike_left",
+      "start": 4.0,
+      "end": 8.0,
+      "background_color": "#2b3847",
+      "objects": [
+        {
+          "id": "bg_street_2",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='sky2' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#273445'/><stop offset='1' stop-color='#475b6e'/></linearGradient></defs><rect width='1920' height='800' fill='url(#sky2)'/><rect y='800' width='1920' height='280' fill='#38404a'/><rect y='790' width='1920' height='14' fill='#5a6470'/><path d='M0 915H1920' stroke='#d5c69e' stroke-width='6' stroke-dasharray='60 50' opacity='0.5'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1.0,
+          "height": 1.0,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "bike_2",
+          "type": "vector_prop",
+          "prop_kind": "vector_bicycle",
+          "x": 0.78,
+          "y": 0.85,
+          "scale": 1.2,
+          "move_to": [0.22, 0.85],
+          "move_duration": 4.0,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "interact_with": "bike_2",
+          "interaction": "ride_bicycle",
+          "facing": "left",
+          "scale": 1.15
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer" },
+      "camera": "static"
+    },
+    {
+      "id": "bike_idle",
+      "start": 8.0,
+      "end": 11.0,
+      "background_color": "#263342",
+      "objects": [
+        {
+          "id": "bg_yard_3",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 1920 1080'><defs><linearGradient id='sky3' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#233140'/><stop offset='1' stop-color='#3d5566'/></linearGradient></defs><rect width='1920' height='800' fill='url(#sky3)'/><rect y='800' width='1920' height='280' fill='#3b454f'/><rect y='790' width='1920' height='14' fill='#5a6875'/></svg>",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 1.0,
+          "height": 1.0,
+          "z_index": -10,
+          "depth_layer": "background"
+        },
+        {
+          "id": "bike_3",
+          "type": "vector_prop",
+          "prop_kind": "vector_bicycle",
+          "x": 0.5,
+          "y": 0.85,
+          "scale": 1.2,
+          "z_index": 20
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "interact_with": "bike_3",
+          "interaction": "ride_bicycle",
+          "facing": "right",
+          "scale": 1.15
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer" },
+      "camera": "static"
+    }
+  ]
+}
+
