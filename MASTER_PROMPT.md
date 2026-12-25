@@ -30,6 +30,7 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
 - **Chuỗi `<svg>`**: mọi thuộc tính trong `"svg"` **bắt buộc dùng nháy đơn `'...'`** (không dùng `\"`). Chỉ dùng `<defs>`, `<linearGradient>`, `<radialGradient>`, `<rect>`, `<circle>`, `<ellipse>`, `<path>`, `<text>`.
 - **Tương phản & vùng phụ đề**: nền tối (`#091322`, `#13192B`, `#172c43`) → chữ sáng (`#f9fafb`, `#FFD166`, `#4CC9F0`); nền sáng (`#f3e6d1`, `#e9f0e7`) → chữ đậm (`#17354a`, `#203d45`). Chừa vùng đáy `y > 0.86` thoáng cho phụ đề (trừ `timeline_meter` khi tắt phụ đề).
 - **Chống phòng trống**: mọi cảnh trong nhà phải có ít nhất 6 lớp chi tiết (tường gradient + sàn gỗ + thảm + cửa sổ `vector_window` + kệ/tủ sách `vector_bookshelf`/`vector_wall_shelf` + đèn `vector_floor_lamp`/`vector_desk_lamp` + cây `vector_plant` / tranh `vector_picture_frame`).
+- **Cảnh trong nhà**: nhân vật và `vector_prop` dùng `scale` khoảng `1.4–1.5` (vật tiền cảnh blur chỉnh riêng). Sau khi phóng to phải render thử để kiểm tra đồ không đè nhau, không đè chữ.
 - **Logic kể chuyện**: không ép nhân vật xuất hiện ở mọi cảnh; chọn cảnh nhân vật, đồ vật, biểu đồ hay ẩn dụ dựa đúng vào ý nghĩa lời thoại.
 
 ---
