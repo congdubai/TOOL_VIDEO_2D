@@ -31,6 +31,9 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
 - **Tương phản & vùng phụ đề**: nền tối (`#091322`, `#13192B`, `#172c43`) → chữ sáng (`#f9fafb`, `#FFD166`, `#4CC9F0`); nền sáng (`#f3e6d1`, `#e9f0e7`) → chữ đậm (`#17354a`, `#203d45`). Chừa vùng đáy `y > 0.86` thoáng cho phụ đề (trừ `timeline_meter` khi tắt phụ đề).
 - **Chống phòng trống**: mọi cảnh trong nhà phải có ít nhất 6 lớp chi tiết (tường gradient + sàn gỗ + thảm + cửa sổ `vector_window` + kệ/tủ sách `vector_bookshelf`/`vector_wall_shelf` + đèn `vector_floor_lamp`/`vector_desk_lamp` + cây `vector_plant` / tranh `vector_picture_frame`).
 - **Cảnh trong nhà**: nhân vật `scale` khoảng `1.15`, `vector_prop` khoảng `1.2`; cảnh nằm giường giữ `1.0`. Phải render thử để kiểm tra bố cục.
+- **Ánh sáng dịu**: ưu tiên nền trung tính hoặc hơi tối, không dùng nền gần trắng hay vàng nhạt cho cảnh lớn. Đèn `intensity <= 0.25`, không chồng nhiều nguồn sáng lên `golden_hour`.
+- **Kiến trúc hiện đại**: nhà mái bằng, kính lớn, ốp gỗ hoặc bê tông, có chi tiết cửa, ban công, cây bụi. Không vẽ nhà kiểu tam giác trên hình vuông.
+- **Không lặp bối cảnh**: trong cùng một phần, mỗi cảnh ngoài trời phải là một địa điểm hoặc góc nhìn khác (phố, công viên, bờ sông, sân nhà...).
 - **Logic kể chuyện**: không ép nhân vật xuất hiện ở mọi cảnh; chọn cảnh nhân vật, đồ vật, biểu đồ hay ẩn dụ dựa đúng vào ý nghĩa lời thoại.
 
 ---
