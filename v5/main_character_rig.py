@@ -53,15 +53,34 @@ def _draw_main_hair(
     ctx.scale(s, s)
 
     if view == "back":
-        ctx.move_to(-88, 12)
-        ctx.curve_to(-98, -75, -45, -118, 0, -116)
-        ctx.curve_to(50, -118, 98, -75, 88, 12)
-        ctx.curve_to(78, 86, -78, 86, -88, 12)
+        # Tóc sau đầu đặc trưng của Hero (nhọn rối ở đỉnh & hai bên, gáy gọn hở cổ, có vệt highlight)
+        ctx.move_to(-84, 34)
+        ctx.curve_to(-100, 4, -92, -32, -92, -32)
+        ctx.line_to(-104, -28)
+        ctx.curve_to(-108, -52, -82, -70, -82, -70)
+        ctx.curve_to(-96, -82, -86, -100, -86, -100)
+        ctx.curve_to(-66, -82, -46, -98, -46, -98)
+        ctx.curve_to(-12, -124, 24, -104, 24, -104)
+        ctx.line_to(18, -118)
+        ctx.curve_to(48, -116, 62, -86, 62, -86)
+        ctx.curve_to(90, -100, 106, -60, 106, -60)
+        ctx.line_to(92, -58)
+        ctx.curve_to(108, -24, 94, 10, 84, 34)
+        ctx.curve_to(64, 62, 30, 68, 0, 66)
+        ctx.curve_to(-30, 68, -64, 62, -84, 34)
         ctx.close_path()
         ctx.set_source_rgb(*hair_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(6.0)
+        ctx.stroke()
+        ctx.set_source_rgb(*hi_rgb)
+        ctx.set_line_width(4.4)
+        ctx.move_to(-66, -54)
+        ctx.curve_to(-32, -74, 26, -74, 62, -52)
+        ctx.stroke()
+        ctx.move_to(-48, -24)
+        ctx.curve_to(-16, -34, 18, -34, 48, -22)
         ctx.stroke()
         ctx.restore()
         return
@@ -421,6 +440,24 @@ def draw_main_character(
     view_shift = 0.0
 
     if _vis("head"):
+        if render_facing == "back":
+            # Vẽ cổ nối thân và gáy khi nhìn từ sau lưng
+            ctx.save()
+            ctx.translate(skel.neck[0], skel.neck[1])
+            ctx.rotate(head_rot_rad)
+            nw = 13.0 * s
+            nh = 26.0 * s
+            ctx.move_to(-nw, 6.0 * s)
+            ctx.line_to(-nw * 0.9, -nh)
+            ctx.line_to(nw * 0.9, -nh)
+            ctx.line_to(nw, 6.0 * s)
+            ctx.close_path()
+            ctx.set_source_rgb(*skin_rgb)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(3.6 * s)
+            ctx.stroke()
+            ctx.restore()
         ctx.save()
         ctx.translate(head_cx, head_cy)
         ctx.rotate(head_rot_rad)

@@ -154,16 +154,125 @@ def _draw_npc_hair(
         return
 
     if facing == "back":
+        hs_k = str(hair_style or "short_crop").strip().lower()
+        hi_rgb = (min(1.0, hair_rgb[0] + 0.16), min(1.0, hair_rgb[1] + 0.16), min(1.0, hair_rgb[2] + 0.16))
         ctx.save()
-        ctx.translate(head_cx, head_cy)
-        ctx.scale(rx * 1.02, ry * 1.02)
-        ctx.arc(0, 0, 1.0, 0, 6.2832)
-        ctx.restore()
+        if hs_k in ("bald",):
+            ctx.restore()
+            return
+        if hs_k == "bald_ring":
+            # Vành tóc sau gáy từ thái dương trái vòng qua gáy sang phải
+            ctx.move_to(head_cx - rx * 0.96, head_cy - ry * 0.05)
+            ctx.curve_to(head_cx - rx * 0.98, head_cy + ry * 0.65, head_cx + rx * 0.98, head_cy + ry * 0.65, head_cx + rx * 0.96, head_cy - ry * 0.05)
+            ctx.curve_to(head_cx + rx * 0.45, head_cy + ry * 0.20, head_cx - rx * 0.45, head_cy + ry * 0.20, head_cx - rx * 0.96, head_cy - ry * 0.05)
+            ctx.close_path()
+            ctx.set_source_rgb(*hair_rgb)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(4.2 * s)
+            ctx.stroke()
+            ctx.restore()
+            return
+        if hs_k in ("spiky_crop", "spiky", "messy", "parted"):
+            # Tóc nhọn rối phía sau có chỏm đỉnh đầu & gáy gọn hở cổ
+            ctx.move_to(head_cx - rx * 0.96, head_cy + ry * 0.36)
+            ctx.line_to(head_cx - rx * 1.08, head_cy - ry * 0.25)
+            ctx.line_to(head_cx - rx * 0.92, head_cy - ry * 0.62)
+            ctx.line_to(head_cx - rx * 0.72, head_cy - ry * 1.08)
+            ctx.line_to(head_cx - rx * 0.36, head_cy - ry * 0.94)
+            ctx.line_to(head_cx - rx * 0.08, head_cy - ry * 1.24)
+            ctx.line_to(head_cx + rx * 0.18, head_cy - ry * 1.02)
+            ctx.line_to(head_cx + rx * 0.52, head_cy - ry * 1.18)
+            ctx.line_to(head_cx + rx * 0.76, head_cy - ry * 0.88)
+            ctx.line_to(head_cx + rx * 1.04, head_cy - ry * 0.56)
+            ctx.line_to(head_cx + rx * 1.06, head_cy - ry * 0.16)
+            ctx.line_to(head_cx + rx * 0.96, head_cy + ry * 0.36)
+            ctx.curve_to(head_cx + rx * 0.52, head_cy + ry * 0.68, head_cx - rx * 0.52, head_cy + ry * 0.68, head_cx - rx * 0.96, head_cy + ry * 0.36)
+            ctx.close_path()
+        elif hs_k == "bob":
+            # Tóc bob ngang vai/gáy xòe nhẹ 2 bên, phủ kín đỉnh đầu
+            ctx.move_to(head_cx - rx * 1.08, head_cy + ry * 0.86)
+            ctx.curve_to(head_cx - rx * 1.24, head_cy - ry * 1.72, head_cx + rx * 1.24, head_cy - ry * 1.72, head_cx + rx * 1.08, head_cy + ry * 0.86)
+            ctx.curve_to(head_cx + rx * 0.62, head_cy + ry * 1.02, head_cx - rx * 0.62, head_cy + ry * 1.02, head_cx - rx * 1.08, head_cy + ry * 0.86)
+            ctx.close_path()
+        elif hs_k in ("long", "long_wavy"):
+            # Tóc dài qua vai rủ sau lưng, phủ kín đỉnh đầu
+            ctx.move_to(head_cx - rx * 1.08, head_cy + ry * 1.38)
+            ctx.curve_to(head_cx - rx * 1.24, head_cy - ry * 1.88, head_cx + rx * 1.24, head_cy - ry * 1.88, head_cx + rx * 1.08, head_cy + ry * 1.38)
+            ctx.curve_to(head_cx + rx * 0.55, head_cy + ry * 1.56, head_cx + rx * 0.15, head_cy + ry * 1.32, head_cx, head_cy + ry * 1.48)
+            ctx.curve_to(head_cx - rx * 0.15, head_cy + ry * 1.32, head_cx - rx * 0.55, head_cy + ry * 1.56, head_cx - rx * 1.08, head_cy + ry * 1.38)
+            ctx.close_path()
+        elif hs_k == "curly":
+            # Tóc xoăn xù nhiều lọn bo tròn quanh đầu
+            for ang_i in range(10):
+                ang = -3.1416 * 0.15 - (3.1416 * 1.30) * (ang_i / 9.0)
+                bx = head_cx + rx * 0.82 * math.cos(ang)
+                by = head_cy + ry * 0.80 * math.sin(ang)
+                ctx.new_sub_path()
+                ctx.arc(bx, by, rx * 0.36, 0, 6.2832)
+            ctx.new_sub_path()
+            ctx.arc(head_cx, head_cy - ry * 0.08, rx * 0.92, 0, 6.2832)
+        elif hs_k == "ponytail":
+            # Tóc cột đuôi ngựa phía sau + dây buộc tóc nổi bật
+            ctx.move_to(head_cx - rx * 1.02, head_cy + ry * 0.44)
+            ctx.curve_to(head_cx - rx * 1.18, head_cy - ry * 1.62, head_cx + rx * 1.18, head_cy - ry * 1.62, head_cx + rx * 1.02, head_cy + ry * 0.44)
+            ctx.curve_to(head_cx + rx * 0.55, head_cy + ry * 0.72, head_cx - rx * 0.55, head_cy + ry * 0.72, head_cx - rx * 1.02, head_cy + ry * 0.44)
+            ctx.close_path()
+            ctx.set_source_rgb(*hair_rgb)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(4.6 * s)
+            ctx.stroke()
+            # Đuôi tóc rủ xuống lưng
+            ctx.move_to(head_cx - rx * 0.16, head_cy + ry * 0.25)
+            ctx.curve_to(head_cx - rx * 0.46, head_cy + ry * 0.82, head_cx - rx * 0.36, head_cy + ry * 1.34, head_cx, head_cy + ry * 1.52)
+            ctx.curve_to(head_cx + rx * 0.36, head_cy + ry * 1.34, head_cx + rx * 0.46, head_cy + ry * 0.82, head_cx + rx * 0.16, head_cy + ry * 0.25)
+            ctx.close_path()
+            ctx.set_source_rgb(*hair_rgb)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(4.2 * s)
+            ctx.stroke()
+            # Dây buộc tóc
+            ctx.arc(head_cx, head_cy + ry * 0.26, rx * 0.18, 0, 6.2832)
+            ctx.set_source_rgb(0.88, 0.34, 0.38)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(3.0 * s)
+            ctx.stroke()
+            ctx.restore()
+            return
+        elif hs_k == "bun":
+            # Tóc búi đỉnh đầu + gáy gọn hở cổ
+            ctx.arc(head_cx, head_cy - ry * 1.22, rx * 0.36, 0, 6.2832)
+            ctx.set_source_rgb(*hair_rgb)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.set_line_width(4.6 * s)
+            ctx.stroke()
+            ctx.move_to(head_cx - rx * 1.02, head_cy + ry * 0.42)
+            ctx.curve_to(head_cx - rx * 1.18, head_cy - ry * 1.62, head_cx + rx * 1.18, head_cy - ry * 1.62, head_cx + rx * 1.02, head_cy + ry * 0.42)
+            ctx.curve_to(head_cx + rx * 0.55, head_cy + ry * 0.68, head_cx - rx * 0.55, head_cy + ry * 0.68, head_cx - rx * 1.02, head_cy + ry * 0.42)
+            ctx.close_path()
+        else:
+            # short_crop / side_part mặc định: tóc ngắn bo tròn cắt gọn sau gáy để lộ rõ cổ
+            ctx.move_to(head_cx - rx * 1.02, head_cy + ry * 0.34)
+            ctx.curve_to(head_cx - rx * 1.18, head_cy - ry * 1.58, head_cx + rx * 1.18, head_cy - ry * 1.58, head_cx + rx * 1.02, head_cy + ry * 0.34)
+            ctx.curve_to(head_cx + rx * 0.52, head_cy + ry * 0.56, head_cx - rx * 0.52, head_cy + ry * 0.56, head_cx - rx * 1.02, head_cy + ry * 0.34)
+            ctx.close_path()
+
         ctx.set_source_rgb(*hair_rgb)
         ctx.fill_preserve()
         ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(4.8 * s)
+        ctx.set_line_width(4.6 * s)
         ctx.stroke()
+        # Vệt highlight cong phía sau đầu giúp nổi khối
+        ctx.set_source_rgb(*hi_rgb)
+        ctx.set_line_width(3.4 * s)
+        ctx.move_to(head_cx - rx * 0.54, head_cy - ry * 0.48)
+        ctx.curve_to(head_cx - rx * 0.16, head_cy - ry * 0.72, head_cx + rx * 0.24, head_cy - ry * 0.72, head_cx + rx * 0.54, head_cy - ry * 0.46)
+        ctx.stroke()
+        ctx.restore()
         return
 
     ctx.save()
@@ -590,11 +699,28 @@ def draw_npc_character(
         if _vis("right_hand") and _vis("right_arm"):
             draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
-    # 5. Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
+    # 5. Cổ (khi quay lưng) & Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center
     head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
     rx = 66 * s
     ry = 63 * s
+    if render_facing == "back":
+        ctx.save()
+        ctx.translate(skel.neck[0], skel.neck[1])
+        ctx.rotate(head_rot_rad)
+        nw = 13.0 * s
+        nh = 28.0 * s
+        ctx.move_to(-nw, 6.0 * s)
+        ctx.line_to(-nw * 0.9, -nh)
+        ctx.line_to(nw * 0.9, -nh)
+        ctx.line_to(nw, 6.0 * s)
+        ctx.close_path()
+        ctx.set_source_rgb(*skin_rgb)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(3.6 * s)
+        ctx.stroke()
+        ctx.restore()
 
     ctx.save()
     ctx.translate(head_cx, head_cy)

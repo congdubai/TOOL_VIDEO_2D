@@ -285,6 +285,66 @@ class TestAnimationEngineV2(unittest.TestCase):
         f_end = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 3.8, 3.8, 0.95, rng)
         self.assertGreater(_frame_diff(f_start, f_end), 8.0)
 
+    def test_2d_studio_camera_roll_keyframes_impact_shake_and_bg_veil(self) -> None:
+        doc = {
+            "schema_version": "8.0",
+            "title": "Camera Roll Keyframes Veil Test",
+            "resolution": "960x540",
+            "fps": 30,
+            "scenes": [
+                {
+                    "id": "s_cam_timefreeze",
+                    "start": 0.0,
+                    "end": 4.0,
+                    "background_color": "#26354c",
+                    "objects": [
+                        {"id": "win", "type": "vector_prop", "prop_kind": "vector_window", "x": 0.25, "y": 0.4, "z_index": -5}
+                    ],
+                    "characters": [
+                        {"id": "main_character", "pose": "thinking", "expression": "surprised", "position": [0.5, 0.82], "scale": 1.1}
+                    ],
+                    "camera_effects": {
+                        "mode": "time_freeze_push",
+                        "roll_from": -3.5,
+                        "roll_to": 2.0,
+                        "shake_at": 1.0,
+                        "shake_duration": 0.5,
+                        "shake_amp": 16.0,
+                        "bg_blur": 10.0,
+                        "bg_veil": 0.35,
+                        "bg_veil_color": "#120a10",
+                    },
+                },
+                {
+                    "id": "s_cam_keyframes",
+                    "start": 4.0,
+                    "end": 8.0,
+                    "background_color": "#1e293b",
+                    "characters": [
+                        {"id": "main_character", "pose": "standing", "position": [0.5, 0.84], "scale": 1.0}
+                    ],
+                    "camera_effects": {
+                        "mode": "keyframes",
+                        "keyframes": [
+                            {"t": 0.0, "x": 0.42, "y": 0.50, "zoom": 1.05, "roll": -2.5},
+                            {"t": 2.0, "x": 0.56, "y": 0.46, "zoom": 1.30, "roll": 2.0},
+                            {"t": 4.0, "x": 0.50, "y": 0.50, "zoom": 1.10, "roll": 0.0},
+                        ],
+                    },
+                },
+            ],
+        }
+        rep = validate_v4_document(doc)
+        self.assertTrue(rep.ok, rep.summary_text())
+        self.assertEqual(len(rep.warnings), 0, rep.summary_text())
+        rng = np.random.default_rng(21)
+        a0 = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 0.2, 0.2, 0.05, rng)
+        a1 = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 3.8, 3.8, 0.95, rng)
+        self.assertGreater(_frame_diff(a0, a1), 6.0)
+        b0 = render_v4_scene_frame(doc, doc["scenes"][1], None, 960, 540, 0.1, 4.1, 0.025, rng)
+        b1 = render_v4_scene_frame(doc, doc["scenes"][1], None, 960, 540, 2.0, 6.0, 0.50, rng)
+        self.assertGreater(_frame_diff(b0, b1), 6.0)
+
 
 if __name__ == "__main__":
     unittest.main()

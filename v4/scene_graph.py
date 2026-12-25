@@ -255,7 +255,9 @@ def _apply_v4_camera(
 
 
 def _resolve_ergonomic_desk_objects(scene: dict[str, Any], out_w: int) -> list[dict[str, Any]]:
-    """Tự động căn chỉnh tỷ lệ bàn/ghế theo scale nhân vật khi ngồi bàn (nếu JSON không khóa kích thước prop hay lock_position)."""
+    """Tự động căn chỉnh tỷ lệ bàn/ghế theo scale nhân vật khi ngồi bàn, tự vẽ ghế nếu thiếu và căn ghế đúng dưới hông."""
+    from v6.vector_props import get_vector_prop_metadata
+
     raw_scene_objs = list(scene.get("objects", []) or [])
     desk_chars: dict[str, float] = {}
     for ch in (scene.get("characters") or []):
@@ -269,7 +271,14 @@ def _resolve_ergonomic_desk_objects(scene: dict[str, Any], out_w: int) -> list[d
     if not desk_chars:
         return raw_scene_objs
 
-    desk_centers: list[tuple[float, float]] = []
+    desk_meta = get_vector_prop_metadata("vector_desk")
+    chair_meta = get_vector_prop_metadata("vector_chair")
+    chair_base_w = float(chair_meta["width"])
+    chair_piv_x = float((chair_meta.get("pivot") or [0.5, 1.0])[0])
+    chair_sa_x = float((chair_meta.get("seat_anchor") or [0.54, 0.58])[0])
+
+    # Lưu thông tin từng bàn đang có nhân vật ngồi: (desk_oid, desk_x_px, target_chair_x_norm, desk_y, chair_sc, desk_z, flip_x, depth_z)
+    desk_specs: list[dict[str, Any]] = []
     scaled_objs: list[dict[str, Any]] = []
     for o in raw_scene_objs:
         if isinstance(o, dict) and o.get("type") == "vector_prop":
@@ -278,27 +287,76 @@ def _resolve_ergonomic_desk_objects(scene: dict[str, Any], out_w: int) -> list[d
                 ch_sc = desk_chars[oid]
                 if "scale" not in o and "width" not in o and "height" not in o:
                     o = {**o, "scale": round(max(0.70, min(1.30, ch_sc * 0.80)), 4)}
-                desk_centers.append((to_px(float(o.get("x", 0.5)), out_w), ch_sc))
+                d_sc = float(o.get("scale", 1.0))
+                d_w = to_px(float(o.get("width", desk_meta["width"])), out_w) * d_sc
+                d_piv_x = float((o.get("pivot") or desk_meta.get("pivot") or [0.5, 1.0])[0])
+                d_sa_x = float((o.get("seat_anchor") or desk_meta.get("seat_anchor") or [0.08, 0.54])[0])
+                d_flip = bool(o.get("flip_x", False))
+                if d_flip:
+                    d_sa_x = 1.0 - d_sa_x
+                d_x_px = to_px(float(o.get("x", 0.5)), out_w)
+                seat_x_px = d_x_px - d_piv_x * d_w + d_sa_x * d_w
+                ch_chair_sc = round(max(0.72, min(1.35, ch_sc * 0.85)), 4)
+                c_w = chair_base_w * ch_chair_sc
+                c_sa = (1.0 - chair_sa_x) if d_flip else chair_sa_x
+                target_chair_x_px = seat_x_px - (c_sa - chair_piv_x) * c_w
+                desk_specs.append({
+                    "oid": oid,
+                    "desk_x_px": d_x_px,
+                    "ch_sc": ch_sc,
+                    "chair_sc": ch_chair_sc,
+                    "target_chair_x_norm": round(target_chair_x_px / max(1, out_w), 5),
+                    "y": o.get("y", 0.85),
+                    "z_index": int(o.get("z_index", 20)),
+                    "flip_x": d_flip,
+                    "depth_z": o.get("depth_z", o.get("parallax_factor")),
+                    "matched": False,
+                })
         scaled_objs.append(o)
-    if not desk_centers:
+    if not desk_specs:
         return scaled_objs
 
     final_objs: list[dict[str, Any]] = []
     for o in scaled_objs:
-        if (
-            isinstance(o, dict)
-            and o.get("type") == "vector_prop"
-            and o.get("prop_kind") == "vector_chair"
-            and "scale" not in o
-            and "width" not in o
-            and "height" not in o
-        ):
+        if isinstance(o, dict) and o.get("type") == "vector_prop" and o.get("prop_kind") == "vector_chair":
             cx_ch = to_px(float(o.get("x", 0.5)), out_w)
-            for dx_d, ch_sc in desk_centers:
-                if abs(cx_ch - dx_d) <= 260.0 * max(1.0, ch_sc):
-                    o = {**o, "scale": round(max(0.72, min(1.35, ch_sc * 0.85)), 4)}
+            for ds in desk_specs:
+                if not ds["matched"] and abs(cx_ch - ds["desk_x_px"]) <= 320.0 * max(1.0, ds["ch_sc"]):
+                    ds["matched"] = True
+                    o_new = dict(o)
+                    if "scale" not in o and "width" not in o and "height" not in o:
+                        o_new["scale"] = ds["chair_sc"]
+                    if not bool(o.get("lock_position", False)):
+                        # Căn ghế đúng dưới hông nhân vật theo mặt ghế thực tế
+                        c_sc_eff = float(o_new.get("scale", 1.0))
+                        c_w_eff = to_px(float(o_new.get("width", chair_base_w)), out_w) * c_sc_eff
+                        c_sa_eff = float((o_new.get("seat_anchor") or [chair_sa_x, 0.58])[0])
+                        if ds["flip_x"]:
+                            c_sa_eff = 1.0 - c_sa_eff
+                        d_seat_px = ds["target_chair_x_norm"] * out_w + ((1.0 - chair_sa_x if ds["flip_x"] else chair_sa_x) - chair_piv_x) * (chair_base_w * ds["chair_sc"])
+                        o_new["x"] = round((d_seat_px - (c_sa_eff - chair_piv_x) * c_w_eff) / max(1, out_w), 5)
+                        o_new["y"] = ds["y"]
+                    o = o_new
                     break
         final_objs.append(o)
+
+    # Nếu cảnh ngồi bàn không có sẵn vector_chair gần bàn -> tự thêm ghế dưới nhân vật, không để ngồi lơ lửng
+    for ds in desk_specs:
+        if not ds["matched"]:
+            auto_chair: dict[str, Any] = {
+                "id": f"{ds['oid']}__auto_chair",
+                "type": "vector_prop",
+                "prop_kind": "vector_chair",
+                "x": ds["target_chair_x_norm"],
+                "y": ds["y"],
+                "scale": ds["chair_sc"],
+                "z_index": max(1, ds["z_index"] - 2),
+            }
+            if ds["flip_x"]:
+                auto_chair["flip_x"] = True
+            if ds["depth_z"] is not None:
+                auto_chair["depth_z"] = ds["depth_z"]
+            final_objs.append(auto_chair)
     return final_objs
 
 
@@ -1302,7 +1360,7 @@ def render_v4_scene_frame(
 
     cam_box = None
     cam_cfg = scene.get("camera_effects") or scene.get("camera")
-    if isinstance(cam_cfg, dict) and (cam_cfg.get("mode") or cam_cfg.get("type")):
+    if isinstance(cam_cfg, dict) and (cam_cfg.get("mode") or cam_cfg.get("type") or cam_cfg.get("keyframes") or cam_cfg.get("roll") is not None or cam_cfg.get("roll_from") is not None or cam_cfg.get("shake_at") is not None or cam_cfg.get("handheld_amp")):
         from v8.camera_parallax import compute_v8_camera_box
         obj_centers = {
             str(o.get("id", "")): (
@@ -1323,15 +1381,27 @@ def render_v4_scene_frame(
             out_h,
         )
 
-    # V8 Object FX, 2.5D Multi-plane Parallax, Depth Haze & Rack Focus DoF cho cả Nhân vật lẫn Đồ vật
+    # V8 Object FX, 2.5D Multi-plane Parallax, Depth Haze, Rack Focus DoF & Camera Roll / Background Veil
     depth_cfg = scene.get("depth_settings") if isinstance(scene.get("depth_settings"), dict) else {}
     dof_strength = float(depth_cfg.get("dof_strength", 0.0) or 0.0)
     haze_strength = float(depth_cfg.get("haze_strength", 0.0) or 0.0)
     haze_col_raw = depth_cfg.get("haze_color") or scene.get("background_color") or "#dce7f2"
     _h_rgba = parse_color(haze_col_raw, palette) or (220, 231, 242, 255)
     haze_rgb = (float(_h_rgba[0]), float(_h_rgba[1]), float(_h_rgba[2]))
-    from v8.camera_parallax import apply_depth_atmosphere_pil, compute_parallax_offset, resolve_camera_focus_depth
+    from v8.camera_parallax import (
+        apply_camera_roll_gpu,
+        apply_camera_roll_pil,
+        apply_depth_atmosphere_pil,
+        compute_camera_roll_deg,
+        compute_parallax_offset,
+        resolve_camera_focus_depth,
+    )
     focus_depth = resolve_camera_focus_depth(cam_cfg, depth_cfg, u)
+    cam_roll_deg = compute_camera_roll_deg(cam_cfg, u, local_t)
+    cam_dict = cam_cfg if isinstance(cam_cfg, dict) else {}
+    bg_blur_px = float(cam_dict.get("bg_blur", depth_cfg.get("bg_blur", 0.0)) or 0.0)
+    bg_veil_amt = float(cam_dict.get("bg_veil", depth_cfg.get("bg_veil", 0.0)) or 0.0)
+    bg_veil_col = parse_color(cam_dict.get("bg_veil_color", depth_cfg.get("bg_veil_color", "#120a10")), palette) or (18, 10, 16, 255)
 
     if ordered_entities:
         from v8.object_fx import evaluate_object_fx
@@ -1410,6 +1480,22 @@ def render_v4_scene_frame(
         _perf_t0 = _time.perf_counter()
         _perf: dict[str, float] = {}
         dst_rgb = compiled.static_under_gpu.clone()
+        if bg_blur_px > 0.35 or bg_veil_amt > 0.005:
+            _bv_key = (round(bg_blur_px, 2), round(bg_veil_amt, 3), bg_veil_col)
+            _bv_cache = getattr(compiled, "_bg_blur_veil_gpu_cache", None)
+            if _bv_cache is not None and _bv_cache[0] == _bv_key:
+                dst_rgb = _bv_cache[1].clone()
+            else:
+                from PIL import ImageFilter as _IF_bg
+                _bg_pil = compiled.static_under_rgba.copy()
+                if bg_blur_px > 0.35:
+                    _bg_pil = _bg_pil.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
+                if bg_veil_amt > 0.005:
+                    _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
+                    _bg_pil = Image.alpha_composite(_bg_pil, _veil_im)
+                _bv_gpu = gpu_compositor.upload_rgb_to_gpu(_bg_pil.convert("RGB"))
+                setattr(compiled, "_bg_blur_veil_gpu_cache", (_bv_key, _bv_gpu))
+                dst_rgb = _bv_gpu.clone()
         v8_quality = None
         if has_v8_fx:
             from v8.quality import resolve_quality_profile
@@ -1545,6 +1631,8 @@ def render_v4_scene_frame(
 
         if cam_box is not None:
             dst_rgb = gpu_compositor.crop_resize_rgb_gpu(dst_rgb, cam_box, out_w, out_h)
+        if abs(cam_roll_deg) > 0.05:
+            dst_rgb = apply_camera_roll_gpu(dst_rgb, cam_roll_deg)
 
         if has_v8_fx and scene.get("post_processing"):
             _tp = _time.perf_counter()
@@ -1587,6 +1675,12 @@ def render_v4_scene_frame(
         return out_frame
 
     canvas_rgba = compiled.static_under_rgba.copy()
+    if bg_blur_px > 0.35:
+        from PIL import ImageFilter as _IF_bg
+        canvas_rgba = canvas_rgba.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
+    if bg_veil_amt > 0.005:
+        _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
+        canvas_rgba = Image.alpha_composite(canvas_rgba, _veil_im)
     if has_v8_fx:
         from v8.quality import resolve_quality_profile
         v8_quality = resolve_quality_profile(v4_doc, scene)
@@ -1740,6 +1834,8 @@ def render_v4_scene_frame(
     cam_img = canvas_rgba.convert("RGB")
     if cam_box is not None:
         cam_img = cam_img.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=cam_box)
+    if abs(cam_roll_deg) > 0.05:
+        cam_img = apply_camera_roll_pil(cam_img, cam_roll_deg)
 
     frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
     if has_v8_fx and scene.get("post_processing"):

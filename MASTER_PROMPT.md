@@ -85,7 +85,7 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
 - **`audio_effects[]`**:
   `tick`, `notification`, `pop`, `click`, `tap`, `ding`, `thud`, `impact`, `whoosh`, `swoosh`, `boom`, `riser`, `sparkle`, `keyboard`, `footsteps`, `door_open`, `door_close`, `paper`, `scribble`, `shutter`, `heartbeat`, `wind`, `rain`, `thunder`, `water`, `transition` (`volume`: `0.10–0.18`).
 - **`transition`**: `cut`, `crossfade`, `dip_to_black`, `dip_to_white`, `flash`, `slide_left`, `slide_right`, `slide_up`, `slide_down`, `wipe`, `circle_reveal`, `iris_reveal`, `zoom_in`, `zoom_out`, `whip_pan`, `blur_transition`, `push_transition`.
-- **`camera` / `camera_effects`**: `"static" | "slow_zoom_in" | "slow_zoom_out" | "pan_right" | "pan_left"` hoặc `{"mode": "orbit_2d" | "close_up" | "medium_shot" | "wide_shot" | "dolly_in" | "dolly_out" | "pan" | "tilt_up" | "tilt_down" | "focus_pull" | "follow_target" | "cinematic_push_in" | "handheld" | "camera_shake", "x": 0.5, "y": 0.5, "from_x": 0.39, "to_x": 0.61, "zoom": 1.18}`.
+- **`camera` / `camera_effects`**: `"static" | "slow_zoom_in" | "slow_zoom_out" | "pan_right" | "pan_left"` hoặc `{"mode": "orbit_2d" | "time_freeze_push" | "dutch_tilt" | "impact_shake" | "keyframes" | "dolly_zoom" | "close_up" | "medium_shot" | "wide_shot" | "dolly_in" | "dolly_out" | "pan" | "tilt_up" | "tilt_down" | "focus_pull" | "follow_target" | "cinematic_push_in" | "handheld" | "camera_shake", "x": 0.5, "y": 0.5, "from_x": 0.39, "to_x": 0.61, "zoom": 1.18, "roll_from": -2.0, "roll_to": 0.8, "shake_at": 1.2, "shake_amp": 16, "bg_blur": 12.0, "bg_veil": 0.35, "keyframes": [{"t": 0.0, "x": 0.45, "zoom": 1.0, "roll": 0.0}, {"t": 3.0, "x": 0.55, "zoom": 1.22, "roll": -2.0}]}`.
 
 ---
 
