@@ -24,12 +24,9 @@
         "painting": true
       },
       "camera_3d": {
-        "pos_start": [-0.65, 1.48, 5.3],
-        "pos_end": [0.35, 1.44, 4.65],
+        "preset": "wide",
         "yaw_start": -10.0,
         "yaw_end": 6.0,
-        "pitch_start": -6.5,
-        "pitch_end": -6.0,
         "fov": 42.0
       },
       "objects_3d": [
@@ -78,13 +75,9 @@
         "rug_color": "#698a92"
       },
       "camera_3d": {
-        "pos_start": [-0.50, 1.44, 4.9],
-        "pos_end": [0.40, 1.40, 4.25],
-        "yaw_start": -8.0,
-        "yaw_end": 8.0,
-        "pitch_start": -6.0,
-        "pitch_end": -6.0,
-        "fov": 42.0
+        "preset": "medium",
+        "yaw_start": -7.0,
+        "yaw_end": 7.0
       },
       "objects_3d": [
         { "id": "shelf_2", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
@@ -172,13 +165,9 @@
         "rug_color": "#749296"
       },
       "camera_3d": {
-        "pos_start": [0.45, 1.44, 5.0],
-        "pos_end": [-0.30, 1.38, 4.35],
-        "yaw_start": 7.0,
-        "yaw_end": -7.0,
-        "pitch_start": -6.0,
-        "pitch_end": -5.5,
-        "fov": 42.0
+        "preset": "close_up",
+        "yaw_start": 5.0,
+        "yaw_end": -5.0
       },
       "objects_3d": [
         { "id": "lamp_4", "type": "lamp_3d", "position": [-2.35, 0.0, -1.65] },

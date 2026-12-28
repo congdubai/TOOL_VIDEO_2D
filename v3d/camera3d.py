@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 MAX_CAMERA_ANGLE_DEG: float = 20.0
+SUPPORTED_CAMERA_3D_PRESETS: tuple[str, ...] = ("wide", "medium", "close_up")
 
 
 def _ease(u: float, name: str = "ease_in_out") -> float:
@@ -87,13 +88,39 @@ def evaluate_camera_3d(
     u: float,
     out_w: int,
     out_h: int,
+    *,
+    focus_pos_3d: tuple[float, float, float] | None = None,
 ) -> Camera3D:
-    """Evaluate 3D camera pose at normalized scene time u in [0, 1]."""
+    """Evaluate 3D camera pose at normalized scene time u in [0, 1], supporting wide/medium/close_up presets."""
     cfg = cam_cfg if isinstance(cam_cfg, dict) else {}
     alpha = _ease(u, str(cfg.get("easing", "ease_in_out")))
 
-    p0 = cfg.get("pos_start") or cfg.get("position") or [0.0, 1.48, 5.2]
-    p1 = cfg.get("pos_end") or p0
+    preset = str(cfg.get("preset") or cfg.get("shot") or "").strip().lower()
+    tx, ty, tz = focus_pos_3d if focus_pos_3d is not None else (0.0, 0.0, 0.0)
+    if preset == "wide":
+        default_p0 = [tx * 0.25, 1.56, max(5.4, tz + 5.75)]
+        default_p1 = [tx * 0.25, 1.52, max(5.1, tz + 5.45)]
+        default_pitch = -7.0
+        default_fov = 45.0
+    elif preset == "medium":
+        default_p0 = [tx, 1.38, tz + 3.85]
+        default_p1 = [tx, 1.34, tz + 3.50]
+        default_pitch = -4.5
+        default_fov = 42.0
+    elif preset == "close_up":
+        # Close-up frames upper body & head with generous headroom above hair (~y=1.75m) so head is never cropped
+        default_p0 = [tx, 1.36, tz + 2.75]
+        default_p1 = [tx, 1.34, tz + 2.48]
+        default_pitch = -1.5
+        default_fov = 42.0
+    else:
+        default_p0 = [0.0, 1.48, 5.2]
+        default_p1 = default_p0
+        default_pitch = -6.5
+        default_fov = 42.0
+
+    p0 = cfg.get("pos_start") or cfg.get("position") or default_p0
+    p1 = cfg.get("pos_end") or (default_p1 if preset and "pos_start" not in cfg and "position" not in cfg else p0)
     pos = (
         float(p0[0]) + (float(p1[0]) - float(p0[0])) * alpha,
         float(p0[1]) + (float(p1[1]) - float(p0[1])) * alpha,
@@ -104,10 +131,10 @@ def evaluate_camera_3d(
     yaw1 = float(cfg.get("yaw_end", yaw0))
     yaw = max(-MAX_CAMERA_ANGLE_DEG, min(MAX_CAMERA_ANGLE_DEG, yaw0 + (yaw1 - yaw0) * alpha))
 
-    pitch0 = float(cfg.get("pitch_start", cfg.get("pitch", -6.5)))
+    pitch0 = float(cfg.get("pitch_start", cfg.get("pitch", default_pitch)))
     pitch1 = float(cfg.get("pitch_end", pitch0))
     pitch = max(-MAX_CAMERA_ANGLE_DEG, min(MAX_CAMERA_ANGLE_DEG, pitch0 + (pitch1 - pitch0) * alpha))
 
-    fov = float(cfg.get("fov", 42.0))
+    fov = float(cfg.get("fov", default_fov))
     return Camera3D(position=pos, yaw_deg=yaw, pitch_deg=pitch, fov_deg=fov, width=out_w, height=out_h)
 

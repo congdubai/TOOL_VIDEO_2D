@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from v3d.camera3d import MAX_CAMERA_ANGLE_DEG
+from v3d.camera3d import MAX_CAMERA_ANGLE_DEG, SUPPORTED_CAMERA_3D_PRESETS
 from v3d.scene3d import (
     SUPPORTED_3D_EFFECTS,
     SUPPORTED_3D_INTERACTIONS,
@@ -15,9 +15,16 @@ from v3d.scene3d import (
 
 def validate_3d_scene(scene: dict[str, Any], spath: str, sid: str, rep: Any, issue_cls: Any) -> None:
     """Validate a single scene with space='3d'. Appends errors to rep.errors for anything unsupported."""
-    # 1. Camera yaw/pitch bounds (±20 deg)
+    # 1. Camera yaw/pitch bounds (±20 deg) & preset check
     cam_cfg = scene.get("camera_3d") if isinstance(scene.get("camera_3d"), dict) else (scene.get("camera") if isinstance(scene.get("camera"), dict) else None)
     if isinstance(cam_cfg, dict):
+        preset = cam_cfg.get("preset") or cam_cfg.get("shot")
+        if preset is not None and str(preset).strip().lower() not in SUPPORTED_CAMERA_3D_PRESETS:
+            rep.errors.append(issue_cls(
+                "error", sid, None, "camera_3d.preset", f"{spath}.camera_3d.preset", preset,
+                f"Preset góc máy 3D '{preset}' chưa được hỗ trợ.",
+                f"Dùng một trong các preset: {', '.join(SUPPORTED_CAMERA_3D_PRESETS)}.",
+            ))
         for k in ("yaw", "yaw_start", "yaw_end", "pitch", "pitch_start", "pitch_end"):
             if k in cam_cfg:
                 val = float(cam_cfg[k])

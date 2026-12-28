@@ -198,6 +198,47 @@ class TestHybrid3DStep1(unittest.TestCase):
         self.assertGreater(float(np.mean(np.abs(f_3d_1.astype(np.int16) - f_2d_2.astype(np.int16)))), 15.0)
         self.assertGreater(float(np.mean(np.abs(f_2d_2.astype(np.int16) - f_3d_3.astype(np.int16)))), 15.0)
 
+    def test_3d_camera_presets_wide_medium_closeup_and_validator(self) -> None:
+        for preset in ("wide", "medium", "close_up"):
+            doc = {
+                "schema_version": "8.0",
+                "title": f"Preset {preset}",
+                "resolution": "960x540",
+                "fps": 30,
+                "scenes": [
+                    {
+                        "id": f"s_{preset}",
+                        "space": "3d",
+                        "start": 0.0,
+                        "end": 2.0,
+                        "camera_3d": {"preset": preset, "yaw_start": -5.0, "yaw_end": 5.0},
+                        "characters": [{"id": "main_character", "pose": "standing", "position_3d": [0.0, 0.0, 0.0]}],
+                    }
+                ],
+            }
+            rep = validate_v4_document(doc)
+            self.assertTrue(rep.ok, rep.summary_text())
+            frame = render_v4_scene_frame(doc, doc["scenes"][0], None, 960, 540, 1.0, 1.0, 0.5, np.random.default_rng(42))
+            self.assertEqual(frame.shape, (540, 960, 3))
+
+        bad_preset = {
+            "schema_version": "8.0",
+            "title": "Bad Preset",
+            "scenes": [
+                {
+                    "id": "s_bad_p",
+                    "space": "3d",
+                    "start": 0.0,
+                    "end": 2.0,
+                    "camera_3d": {"preset": "drone_flyover"},
+                    "characters": [{"id": "main_character", "pose": "standing", "position_3d": [0.0, 0.0, 0.0]}],
+                }
+            ],
+        }
+        rep_bad = validate_v4_document(bad_preset)
+        self.assertFalse(rep_bad.ok)
+        self.assertIn("camera_3d.preset", {e.field for e in rep_bad.errors})
+
 
 if __name__ == "__main__":
     unittest.main()
