@@ -1,0 +1,211 @@
+{
+  "schema_version": "8.0",
+  "title": "Test_3D_Full_Showcase",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 42,
+  "subtitle_style": { "enabled": true, "burn_in": true },
+  "scenes": [
+    {
+      "id": "s01_3d_walk_in",
+      "space": "3d",
+      "start": 0.0,
+      "end": 3.0,
+      "subtitle": "Bối cảnh 3D kết hợp nhân vật 2D có phối cảnh và che khuất thật",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#c9c1b2",
+        "floor_color": "#b4916f",
+        "ceiling_color": "#dfd8ca",
+        "rug_color": "#6f939a",
+        "window": true,
+        "painting": true
+      },
+      "camera_3d": {
+        "pos_start": [-0.65, 1.48, 5.3],
+        "pos_end": [0.35, 1.44, 4.65],
+        "yaw_start": -10.0,
+        "yaw_end": 6.0,
+        "pitch_start": -6.5,
+        "pitch_end": -6.0,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "shelf_1", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_1", "type": "lamp_3d", "position": [-2.70, 0.0, -2.20] },
+        { "id": "plant_1", "type": "plant_3d", "position": [-1.85, 0.0, 1.05] },
+        { "id": "table_fg", "type": "table_3d", "position": [0.65, 0.0, 1.15], "size": [1.35, 0.74, 0.70] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "expression": "happy",
+          "facing": "right",
+          "position_3d": [-1.85, 0.0, -1.25],
+          "move_to_3d": [1.15, 0.0, 0.35],
+          "move_duration": 3.0,
+          "scale": 1.0
+        }
+      ],
+      "effects": [
+        { "type": "dust", "density": 0.35, "opacity": 0.25, "seed": 11 }
+      ],
+      "motion_graphics": [
+        { "type": "glowing_title", "lines": ["BỐI CẢNH 3D + NHÂN VẬT 2D"], "subtitle": "Camera 3D • Phối cảnh & che khuất thật", "x": 0.29, "y": 0.075, "accent": "#D97706", "subtitle_color": "#1E293B" }
+      ],
+      "audio_effects": [
+        { "type": "footsteps", "start_t": 0.2, "volume": 0.14 }
+      ],
+      "post_processing": { "color_grade": "warm_cozy", "grain": 0.015 },
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "s02_3d_desk_work",
+      "space": "3d",
+      "start": 3.0,
+      "end": 6.0,
+      "subtitle": "Ngồi bàn làm việc 3D, tự vẽ ghế và xoay camera ±8°",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#c5bdb0",
+        "floor_color": "#ad8b6b",
+        "ceiling_color": "#dbd4c6",
+        "rug_color": "#698a92"
+      },
+      "camera_3d": {
+        "pos_start": [-0.50, 1.44, 4.9],
+        "pos_end": [0.40, 1.40, 4.25],
+        "yaw_start": -8.0,
+        "yaw_end": 8.0,
+        "pitch_start": -6.0,
+        "pitch_end": -6.0,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "shelf_2", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_2", "type": "lamp_3d", "position": [-2.70, 0.0, -2.20] },
+        { "id": "plant_2", "type": "plant_3d", "position": [-2.05, 0.0, 0.55] },
+        { "id": "desk_2", "type": "desk_3d", "position": [0.45, 0.0, -0.30], "size": [1.42, 0.76, 0.78] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "expression": "thinking",
+          "facing": "right",
+          "interact_with": "desk_2",
+          "interaction": "sit_at_desk",
+          "scale": 1.0
+        }
+      ],
+      "audio_effects": [
+        { "type": "keyboard", "start_t": 0.4, "volume": 0.14 }
+      ],
+      "post_processing": { "color_grade": "warm_cozy", "grain": 0.015 },
+      "transition": { "type": "crossfade", "duration": 0.3, "easing": "ease_in_out" }
+    },
+    {
+      "id": "s03_2d_blueprint",
+      "start": 6.0,
+      "end": 9.0,
+      "background_color": "#091322",
+      "subtitle": "Chuyển mượt sang cảnh 2D Blueprint giải thích số liệu",
+      "characters": [],
+      "objects": [
+        {
+          "id": "brain_svg",
+          "type": "svg",
+          "svg": "<svg viewBox='0 0 240 240'><circle cx='120' cy='120' r='96' fill='#10243E' stroke='#4CC9F0' stroke-width='5' stroke-dasharray='10 8'/><circle cx='120' cy='120' r='54' fill='#1E3A5F' stroke='#72EFDD' stroke-width='6'/><circle cx='106' cy='112' r='9' fill='#FFD166'/><circle cx='138' cy='126' r='9' fill='#FF6B6B'/><path d='M106 112 L138 126' stroke='#FFD166' stroke-width='4'/></svg>",
+          "x": 0.44,
+          "y": 0.47,
+          "width": 0.18,
+          "height": 0.32,
+          "z_index": 15
+        }
+      ],
+      "animations": [
+        { "target_id": "brain_svg", "property": "scale", "easing": "ease_in_out", "keyframes": [{ "t": 0.0, "value": 0.90 }, { "t": 1.5, "value": 1.06 }, { "t": 3.0, "value": 1.0 }] }
+      ],
+      "motion_graphics": [
+        { "type": "blueprint_grid", "opacity": 0.95 },
+        { "type": "data_card", "shape": "bolt", "title": "HIỆU SUẤT", "from_value": 0, "to_value": 85, "unit": "%", "subtitle": "Tập trung sâu", "x": 0.19, "y": 0.46, "width": 0.25, "height": 0.24, "accent": "#4CC9F0", "start_t": 0.3 },
+        {
+          "type": "compare_bars",
+          "x": 0.77,
+          "y": 0.50,
+          "width": 0.34,
+          "max_value": 100,
+          "unit": "%",
+          "start_t": 0.7,
+          "rows": [
+            { "label": "Đa nhiệm", "value": 32, "color": "#FF6B6B" },
+            { "label": "Đơn nhiệm", "value": 85, "color": "#4ADE80" }
+          ]
+        }
+      ],
+      "audio_effects": [
+        { "type": "whoosh", "start_t": 0.0, "volume": 0.14 },
+        { "type": "ding", "start_t": 0.7, "volume": 0.15 }
+      ],
+      "post_processing": { "color_grade": "midnight_blue", "grain": 0.03 },
+      "transition": { "type": "crossfade", "duration": 0.35, "easing": "ease_in_out" },
+      "camera": "static"
+    },
+    {
+      "id": "s04_3d_sofa_relax",
+      "space": "3d",
+      "start": 9.0,
+      "end": 12.0,
+      "subtitle": "Quay lại phòng khách 3D ngồi sofa cầm điện thoại",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#cbbca8",
+        "floor_color": "#b28d6a",
+        "ceiling_color": "#e2d9c9",
+        "rug_color": "#749296"
+      },
+      "camera_3d": {
+        "pos_start": [0.45, 1.44, 5.0],
+        "pos_end": [-0.30, 1.38, 4.35],
+        "yaw_start": 7.0,
+        "yaw_end": -7.0,
+        "pitch_start": -6.0,
+        "pitch_end": -5.5,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "lamp_4", "type": "lamp_3d", "position": [-2.35, 0.0, -1.65] },
+        { "id": "sofa_4", "type": "sofa_3d", "position": [-0.15, 0.0, -0.95], "size": [2.25, 0.94, 0.92] },
+        { "id": "table_4", "type": "table_3d", "position": [0.35, 0.0, 0.85], "size": [1.15, 0.46, 0.58] },
+        { "id": "plant_4", "type": "plant_3d", "position": [2.25, 0.0, -1.35] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sofa_phone",
+          "expression": "happy",
+          "facing": "right",
+          "interact_with": "sofa_4",
+          "interaction": "sit_on_sofa",
+          "seat_offset_x": -0.30,
+          "scale": 1.0
+        }
+      ],
+      "motion_graphics": [
+        { "type": "speech_bubble", "text": "Hoàn thành rồi!", "start_t": 0.6, "duration": 2.0, "x": 0.64, "y": 0.20 }
+      ],
+      "audio_effects": [
+        { "type": "notification", "start_t": 0.6, "volume": 0.16 }
+      ],
+      "post_processing": { "color_grade": "warm_cozy", "grain": 0.015 },
+      "transition": { "type": "dip_to_black", "duration": 0.35, "easing": "ease_in_out" }
+    }
+  ]
+}

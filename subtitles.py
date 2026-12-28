@@ -56,6 +56,15 @@ def _wrap_text(
             lines.append(current)
             current = word
     lines.append(current)
+    # Tránh rớt 1 chữ đơn lẻ ở dòng cuối bằng cách kéo 1 từ từ dòng trước xuống nếu vừa khung
+    if len(lines) >= 2 and len(lines[-1].split()) == 1:
+        prev_words = lines[-2].split()
+        if len(prev_words) >= 3:
+            moved = f"{prev_words[-1]} {lines[-1]}"
+            bbox_m = draw.textbbox((0, 0), moved, font=font, stroke_width=config.SUBTITLE_STROKE_WIDTH)
+            if (bbox_m[2] - bbox_m[0]) <= max_width:
+                lines[-2] = " ".join(prev_words[:-1])
+                lines[-1] = moved
     return lines
 
 

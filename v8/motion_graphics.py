@@ -540,7 +540,8 @@ def render_motion_graphics_layer(
                 yy_cur += sz_l * 0.88
             if sub:
                 draw.line([(px - out_w * 0.16, yy_cur - 4), (px + out_w * 0.16, yy_cur - 4)], fill=(*gold_c, int(alpha * 0.45)), width=2)
-                draw.text((px, yy_cur + fsize * 0.48), sub, fill=(*sub_c, int(alpha * 0.92)), font=_font(max(16, int(fsize * 0.68))), anchor="mm")
+                sub_px = max(int(round(28 * (out_h / 1080.0))), int(fsize * 0.68))
+                draw.text((px, yy_cur + fsize * 0.56), sub, fill=(*sub_c, int(alpha * 0.94)), font=_font(sub_px), anchor="mm")
 
     if not drew_any:
         return None

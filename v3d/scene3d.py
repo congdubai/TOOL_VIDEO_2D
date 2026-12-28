@@ -240,20 +240,22 @@ def _draw_floor_shadow_3d(
     y_bias: float = 0.004,
 ) -> None:
     segs = 20
-    pts3d = [
-        (cx + math.cos(2.0 * math.pi * i / segs) * rx, y_bias, cz + math.sin(2.0 * math.pi * i / segs) * rz)
-        for i in range(segs)
-    ]
-    pts2d_arr, depths = cam.project_points(np.asarray(pts3d, dtype=np.float64))
-    if float(np.min(depths)) <= 0.18:
-        return
-    ctx.new_path()
-    ctx.move_to(float(pts2d_arr[0, 0]), float(pts2d_arr[0, 1]))
-    for i in range(1, segs):
-        ctx.line_to(float(pts2d_arr[i, 0]), float(pts2d_arr[i, 1]))
-    ctx.close_path()
-    ctx.set_source_rgba(0.05, 0.07, 0.10, alpha)
-    ctx.fill()
+    # Two-tone cartoon floor shadow: outer soft halo + inner darker contact core
+    for scale_r, sh_a in ((1.0, alpha * 0.58), (0.68, alpha * 0.95)):
+        pts3d = [
+            (cx + math.cos(2.0 * math.pi * i / segs) * rx * scale_r, y_bias, cz + math.sin(2.0 * math.pi * i / segs) * rz * scale_r)
+            for i in range(segs)
+        ]
+        pts2d_arr, depths = cam.project_points(np.asarray(pts3d, dtype=np.float64))
+        if float(np.min(depths)) <= 0.18:
+            continue
+        ctx.new_path()
+        ctx.move_to(float(pts2d_arr[0, 0]), float(pts2d_arr[0, 1]))
+        for i in range(1, segs):
+            ctx.line_to(float(pts2d_arr[i, 0]), float(pts2d_arr[i, 1]))
+        ctx.close_path()
+        ctx.set_source_rgba(0.06, 0.07, 0.10, sh_a)
+        ctx.fill()
 
 
 def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]) -> None:
@@ -262,11 +264,11 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
     rh = float(room_cfg.get("height", 3.3))
     hx, hz = rw * 0.5, rd * 0.5
 
-    wall_rgb = _rgb01(room_cfg.get("wall_color"), (0.31, 0.37, 0.45))
-    floor_rgb = _rgb01(room_cfg.get("floor_color"), (0.48, 0.41, 0.35))
-    ceil_rgb = _rgb01(room_cfg.get("ceiling_color"), (0.24, 0.29, 0.36))
-    rug_rgb = _rgb01(room_cfg.get("rug_color"), (0.39, 0.49, 0.54))
-    trim_rgb = _shade(wall_rgb, 0.72)
+    wall_rgb = _rgb01(room_cfg.get("wall_color"), (0.76, 0.72, 0.65))
+    floor_rgb = _rgb01(room_cfg.get("floor_color"), (0.69, 0.56, 0.43))
+    ceil_rgb = _rgb01(room_cfg.get("ceiling_color"), (0.86, 0.83, 0.77))
+    rug_rgb = _rgb01(room_cfg.get("rug_color"), (0.45, 0.60, 0.64))
+    trim_rgb = _shade(wall_rgb, 0.82)
 
     # Ceiling, back wall, side walls, floor
     _draw_quad_3d(ctx, cam, [(-hx, rh, -hz), (hx, rh, -hz), (hx, rh, hz), (-hx, rh, hz)], ceil_rgb, outline_w=0.0)
@@ -327,8 +329,9 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
                 ctx.move_to(pa[0], pa[1])
                 ctx.line_to(pb[0], pb[1])
                 ctx.stroke()
-        # Soft angled window light patch on floor
-        _draw_quad_3d(ctx, cam, [(wx0 + 0.1, 0.005, -hz + 0.15), (wx1 + 0.2, 0.005, -hz + 0.15), (wx1 + 0.65, 0.005, -hz + 1.55), (wx0 + 0.55, 0.005, -hz + 1.55)], (0.98, 0.93, 0.78), alpha=0.14, outline_w=0.0)
+        # Warm golden sunlight patch cast from window onto floor & wall
+        _draw_quad_3d(ctx, cam, [(wx0, 0.005, -hz + 0.05), (wx1 + 0.15, 0.005, -hz + 0.05), (wx1 + 1.05, 0.005, -hz + 2.55), (wx0 + 0.85, 0.005, -hz + 2.55)], (1.0, 0.94, 0.74), alpha=0.22, outline_w=0.0)
+        _draw_quad_3d(ctx, cam, [(wx0 + 0.05, 0.02, -hz + 0.02), (wx1, 0.02, -hz + 0.02), (wx1 + 0.15, wy0, wz + 0.002), (wx0, wy0, wz + 0.002)], (1.0, 0.94, 0.76), alpha=0.10, outline_w=0.0)
 
     # Framed wall painting on right side of back wall
     if room_cfg.get("painting", True):
@@ -377,6 +380,10 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         for _dp, wx, wz in legs:
             _draw_box_3d(ctx, cam, wx, cy, wz, leg_w, leg_h, leg_w, leg_col, yaw_deg=yaw, outline_w=2.2)
         _draw_box_3d(ctx, cam, cx, cy + leg_h, cz, w, top_t, d, wood, yaw_deg=yaw, outline_w=2.6)
+        # Small coaster + coffee cup on table_3d
+        if obj.get("show_decor", True):
+            _draw_box_3d(ctx, cam, cx - w * 0.20, cy + h, cz + d * 0.05, 0.22, 0.025, 0.16, (0.86, 0.88, 0.90), yaw_deg=yaw + 8.0, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.18, cy + h, cz - d * 0.06, 0.075, 0.095, 0.075, (0.95, 0.92, 0.84), yaw_deg=yaw, outline_w=1.8)
 
     elif otype == "bookshelf_3d":
         w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (1.1, 1.95, 0.38)
@@ -390,15 +397,57 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
             for bi in range(4):
                 bx = cx - w * 0.30 + bi * (w * 0.19)
                 _draw_box_3d(ctx, cam, bx, sy + 0.04, cz + d * 0.10, w * 0.14, 0.28 + (bi % 2) * 0.06, d * 0.72, book_cols[(si + bi) % len(book_cols)], yaw_deg=yaw, outline_w=1.8)
+        # Small decorative clock / vase on top of bookshelf
+        _draw_box_3d(ctx, cam, cx - w * 0.25, cy + h, cz, 0.14, 0.18, 0.12, (0.84, 0.62, 0.34), yaw_deg=yaw, outline_w=2.0)
+        _draw_box_3d(ctx, cam, cx + w * 0.24, cy + h, cz, 0.16, 0.12, 0.12, (0.42, 0.68, 0.56), yaw_deg=yaw, outline_w=2.0)
 
     elif otype == "plant_3d":
-        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.46, 0.95, 0.46)
-        pot_h = h * 0.36
-        _draw_box_3d(ctx, cam, cx, cy, cz, w * 0.72, pot_h, d * 0.72, (0.72, 0.43, 0.30), yaw_deg=yaw, outline_w=2.4)
-        # Layered cartoon foliage cubes/tufts in 3D
-        leaf_col = _rgb01(obj.get("color"), (0.33, 0.62, 0.45))
-        _draw_box_3d(ctx, cam, cx, cy + pot_h, cz, w * 0.88, h * 0.34, d * 0.88, leaf_col, yaw_deg=yaw + 15.0, outline_w=2.4)
-        _draw_box_3d(ctx, cam, cx, cy + pot_h + h * 0.28, cz, w * 0.62, h * 0.30, d * 0.62, _shade(leaf_col, 1.12), yaw_deg=yaw - 18.0, outline_w=2.4)
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.48, 1.02, 0.48)
+        pot_h = h * 0.34
+        # Terracotta pot + upper rim
+        _draw_box_3d(ctx, cam, cx, cy, cz, w * 0.66, pot_h * 0.82, d * 0.66, (0.74, 0.44, 0.31), yaw_deg=yaw, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx, cy + pot_h * 0.80, cz, w * 0.76, pot_h * 0.20, d * 0.76, (0.80, 0.50, 0.36), yaw_deg=yaw, outline_w=2.4)
+        # Rounded cartoon foliage leaves (projected 2D leaf lobes + black outlines, zero cubes)
+        leaf_col = _rgb01(obj.get("color"), (0.35, 0.66, 0.46))
+        leaf_hi = _shade(leaf_col, 1.14)
+        leaf_lo = _shade(leaf_col, 0.84)
+        base_p = cam.project_point((cx, cy + pot_h * 0.98, cz))
+        top_p = cam.project_point((cx, cy + h, cz))
+        side_p = cam.project_point((cx + w * 0.5, cy + pot_h + (h - pot_h) * 0.45, cz))
+        if base_p and top_p and side_p:
+            px_b, py_b, _ = base_p
+            _px_t, py_t, _ = top_p
+            span_y = max(24.0, py_b - py_t)
+            span_x = max(20.0, abs(side_p[0] - px_b) * 1.15)
+            # Stems
+            ctx.set_source_rgb(0.22, 0.44, 0.28)
+            ctx.set_line_width(3.0)
+            for dx_s, dy_s in ((-0.45, -0.58), (0.0, -0.78), (0.45, -0.55)):
+                ctx.move_to(px_b, py_b)
+                ctx.line_to(px_b + dx_s * span_x, py_b + dy_s * span_y)
+                ctx.stroke()
+            # Overlapping cartoon oval leaves (back darker, front brighter)
+            lobes = [
+                (-0.46, -0.62, -0.55, 0.38, 0.62, leaf_lo),
+                (0.46, -0.60, 0.55, 0.38, 0.62, leaf_lo),
+                (-0.26, -0.82, -0.28, 0.36, 0.66, leaf_col),
+                (0.26, -0.80, 0.28, 0.36, 0.66, leaf_col),
+                (0.0, -0.88, 0.0, 0.38, 0.72, leaf_hi),
+                (-0.34, -0.46, -0.78, 0.34, 0.54, leaf_hi),
+                (0.34, -0.44, 0.78, 0.34, 0.54, leaf_hi),
+            ]
+            for ox_l, oy_l, rot_l, rx_l, ry_l, col_l in lobes:
+                ctx.save()
+                ctx.translate(px_b + ox_l * span_x, py_b + oy_l * span_y)
+                ctx.rotate(rot_l)
+                ctx.scale(rx_l * span_x, ry_l * span_y * 0.52)
+                ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
+                ctx.restore()
+                ctx.set_source_rgb(*col_l)
+                ctx.fill_preserve()
+                ctx.set_source_rgb(*_INK_RGB)
+                ctx.set_line_width(2.4)
+                ctx.stroke()
 
     elif otype == "lamp_3d":
         h = float(sz[1]) if isinstance(sz, (list, tuple)) and len(sz) >= 2 else 1.75
@@ -421,6 +470,10 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         _draw_box_3d(ctx, cam, cx + w * 0.5 - ped_w * 0.55, cy, cz, ped_w, leg_h, d * 0.88, _shade(wood, 0.86), yaw_deg=yaw, outline_w=2.4)
         # Desktop surface
         _draw_box_3d(ctx, cam, cx, cy + leg_h, cz, w, top_t, d, wood, yaw_deg=yaw, outline_w=2.6)
+        # Small coaster + coffee cup on table_3d
+        if obj.get("show_decor", True):
+            _draw_box_3d(ctx, cam, cx - w * 0.20, cy + h, cz + d * 0.05, 0.22, 0.025, 0.16, (0.86, 0.88, 0.90), yaw_deg=yaw + 8.0, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.18, cy + h, cz - d * 0.06, 0.075, 0.095, 0.075, (0.95, 0.92, 0.84), yaw_deg=yaw, outline_w=1.8)
         # 3D Laptop on desktop (facing left toward seated character)
         if obj.get("show_laptop", True):
             lap_x = cx - w * 0.14
@@ -433,9 +486,11 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
                  (lap_x + 0.152, lap_y + 0.25, cz + 0.11), (lap_x + 0.152, lap_y + 0.25, cz - 0.11)],
                 (0.54, 0.82, 0.96), outline_w=1.4,
             )
-        # Small mug on far side of desk
+        # Small mug & notebook + pen holder on far side of desk
         if obj.get("show_cup", True):
-            _draw_box_3d(ctx, cam, cx + w * 0.32, cy + h, cz - d * 0.16, 0.08, 0.10, 0.08, (0.94, 0.92, 0.86), yaw_deg=yaw, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.30, cy + h, cz - d * 0.16, 0.08, 0.10, 0.08, (0.94, 0.92, 0.86), yaw_deg=yaw, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.14, cy + h, cz + d * 0.18, 0.22, 0.025, 0.16, (0.90, 0.78, 0.44), yaw_deg=yaw + 12.0, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.36, cy + h, cz + d * 0.14, 0.07, 0.11, 0.07, (0.36, 0.58, 0.74), yaw_deg=yaw, outline_w=1.8)
 
     elif otype == "chair_3d":
         w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.52, 0.92, 0.52)
