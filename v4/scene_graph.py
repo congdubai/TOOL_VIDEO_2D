@@ -635,6 +635,81 @@ def _get_cached_subtitle_overlay(sub_text: str, out_w: int, out_h: int, sub_sett
     return ov
 
 
+def _resolve_subtitle_overlay(
+    v4_doc: dict[str, Any],
+    scene: dict[str, Any],
+    global_t: float,
+    out_w: int,
+    out_h: int,
+) -> Image.Image | None:
+    raw_sub_settings = {**(v4_doc.get("subtitle_style") or {}), **(v4_doc.get("subtitle_settings") or {})}
+    sub_enabled = bool(raw_sub_settings.get("enabled", True)) and bool(raw_sub_settings.get("burn_in", True))
+    if not sub_enabled:
+        return None
+    from v8.karaoke_subtitle import chunk_words_into_subtitles, render_karaoke_overlay, resolve_karaoke_settings
+    sub_settings = resolve_karaoke_settings(raw_sub_settings)
+    if str(sub_settings.get("position", "bottom")).lower() == "bottom":
+        mg_bottom_ys = [
+            float(mg.get("y", 0.5))
+            for mg in (scene.get("motion_graphics") or [])
+            if isinstance(mg, dict) and 0.88 <= float(mg.get("y", 0.5)) <= 0.96
+        ]
+        if mg_bottom_ys:
+            min_mg_y = min(mg_bottom_ys)
+            safe_bm = min(110, max(int(sub_settings.get("bottom_margin", 55)), int(round((1.0 - min_mg_y) * 1080 + 40))))
+            sub_settings["bottom_margin"] = safe_bm
+    cues = v4_doc.get("_resolved_subtitle_cues")
+    if cues is None:
+        cues = subtitles.load_subtitle_cues(v4_doc)
+        if sub_settings.get("karaoke_mode") and cues:
+            cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 10)))
+        v4_doc["_resolved_subtitle_cues"] = cues
+    active_cue = subtitles.get_subtitle_cue_at_time(cues, global_t) if cues else None
+    if active_cue and sub_settings.get("karaoke_mode") and active_cue.get("words"):
+        return render_karaoke_overlay(active_cue, global_t, out_w, out_h, sub_settings)
+    sub_text = active_cue["text"] if active_cue else scene.get("subtitle")
+    if sub_text and str(sub_text).strip():
+        return _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
+    return None
+
+
+def _finalize_v4_frame(
+    v4_doc: dict[str, Any],
+    scene: dict[str, Any],
+    cam_img: Image.Image,
+    out_w: int,
+    out_h: int,
+    local_t: float,
+    scene_dur: float,
+    rng: np.random.Generator,
+    has_v8_fx: bool,
+    sub_overlay: Image.Image | None,
+) -> np.ndarray:
+    frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
+    if has_v8_fx and scene.get("post_processing"):
+        from v8.post_processing import apply_cinematic_post_processing
+        from v8.quality import resolve_quality_profile
+        frame_arr = apply_cinematic_post_processing(
+            frame_arr, scene["post_processing"], rng, resolve_quality_profile(v4_doc, scene)
+        )
+    if has_v8_fx and (scene.get("motion_graphics") or scene.get("animation_cues")):
+        from v8.cues import compile_scene_cues
+        from v8.motion_graphics import render_motion_graphics_layer
+        tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
+        compiled_cues, _ = compile_scene_cues(scene, tl_data)
+        all_mg = list(scene.get("motion_graphics") or []) + compiled_cues
+        mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur)
+        if mg_layer is not None:
+            mg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+            mg_img.alpha_composite(mg_layer)
+            frame_arr = np.asarray(mg_img.convert("RGB"), dtype=np.uint8)
+    if sub_overlay is not None:
+        frame_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+        frame_img.alpha_composite(sub_overlay)
+        return np.asarray(frame_img.convert("RGB"), dtype=np.uint8)
+    return frame_arr
+
+
 def render_v4_scene_frame(
     v4_doc: dict[str, Any],
     scene: dict[str, Any],
@@ -647,6 +722,30 @@ def render_v4_scene_frame(
     rng: np.random.Generator,
 ) -> np.ndarray:
     """Render 1 frame hoàn chỉnh của scene V4 (Compiled Scene + Multi-Level Cache + GPU Acceleration)."""
+    if str(scene.get("space", "2d")).strip().lower() == "3d":
+        from v3d.scene3d import render_3d_world_canvas
+        scene_dur_3d = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
+        canvas_3d, char_centers_3d = render_3d_world_canvas(v4_doc, scene, out_w, out_h, local_t, global_t, u)
+        if scene.get("effects"):
+            from v8.environment_fx import render_environment_effect
+            from v8.quality import resolve_quality_profile
+            v8_q3d = resolve_quality_profile(v4_doc, scene)
+            for ef in scene.get("effects", []) or []:
+                if isinstance(ef, dict):
+                    t_xy = char_centers_3d.get(str(ef.get("target_id", "")))
+                    ef_layer = render_environment_effect(
+                        ef, out_w, out_h, local_t, scene_dur_3d,
+                        particle_scale=v8_q3d.particle_scale, target_xy=t_xy,
+                    )
+                    if ef_layer is not None:
+                        canvas_3d.alpha_composite(ef_layer)
+        sub_ov_3d = _resolve_subtitle_overlay(v4_doc, scene, global_t, out_w, out_h)
+        has_v8_3d = bool(scene.get("post_processing") or scene.get("motion_graphics") or scene.get("animation_cues") or scene.get("effects"))
+        return _finalize_v4_frame(
+            v4_doc, scene, canvas_3d.convert("RGB"), out_w, out_h,
+            local_t, scene_dur_3d, rng, has_v8_3d, sub_ov_3d,
+        )
+
     st = style_lib.load_style()
     ckey = (
         id(v4_doc),
@@ -1453,35 +1552,7 @@ def render_v4_scene_frame(
     ordered_entities = sort_depth_entities(depth_entities, prev_rank_map=scene.get("_v7_prev_depth_ranks"))
     scene["_v7_prev_depth_ranks"] = {e.entity_id: r for r, e in enumerate(ordered_entities)}
 
-    raw_sub_settings = {**(v4_doc.get("subtitle_style") or {}), **(v4_doc.get("subtitle_settings") or {})}
-    sub_enabled = bool(raw_sub_settings.get("enabled", True)) and bool(raw_sub_settings.get("burn_in", True))
-    sub_overlay: Image.Image | None = None
-    if sub_enabled:
-        from v8.karaoke_subtitle import chunk_words_into_subtitles, render_karaoke_overlay, resolve_karaoke_settings
-        sub_settings = resolve_karaoke_settings(raw_sub_settings)
-        if str(sub_settings.get("position", "bottom")).lower() == "bottom":
-            mg_bottom_ys = [
-                float(mg.get("y", 0.5))
-                for mg in (scene.get("motion_graphics") or [])
-                if isinstance(mg, dict) and 0.88 <= float(mg.get("y", 0.5)) <= 0.96
-            ]
-            if mg_bottom_ys:
-                min_mg_y = min(mg_bottom_ys)
-                safe_bm = min(110, max(int(sub_settings.get("bottom_margin", 55)), int(round((1.0 - min_mg_y) * 1080 + 40))))
-                sub_settings["bottom_margin"] = safe_bm
-        cues = v4_doc.get("_resolved_subtitle_cues")
-        if cues is None:
-            cues = subtitles.load_subtitle_cues(v4_doc)
-            if sub_settings.get("karaoke_mode") and cues:
-                cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 10)))
-            v4_doc["_resolved_subtitle_cues"] = cues
-        active_cue = subtitles.get_subtitle_cue_at_time(cues, global_t) if cues else None
-        if active_cue and sub_settings.get("karaoke_mode") and active_cue.get("words"):
-            sub_overlay = render_karaoke_overlay(active_cue, global_t, out_w, out_h, sub_settings)
-        else:
-            sub_text = active_cue["text"] if active_cue else scene.get("subtitle")
-            if sub_text and str(sub_text).strip():
-                sub_overlay = _get_cached_subtitle_overlay(str(sub_text), out_w, out_h, sub_settings)
+    sub_overlay = _resolve_subtitle_overlay(v4_doc, scene, global_t, out_w, out_h)
 
     cam_box = None
     cam_cfg = scene.get("camera_effects") or scene.get("camera")
@@ -1964,27 +2035,8 @@ def render_v4_scene_frame(
     if abs(cam_roll_deg) > 0.05:
         cam_img = apply_camera_roll_pil(cam_img, cam_roll_deg)
 
-    frame_arr = animator._apply_post_processing(np.asarray(cam_img, dtype=np.uint8), rng)
-    if has_v8_fx and scene.get("post_processing"):
-        from v8.post_processing import apply_cinematic_post_processing
-        from v8.quality import resolve_quality_profile
-        frame_arr = apply_cinematic_post_processing(
-            frame_arr, scene["post_processing"], rng, resolve_quality_profile(v4_doc, scene)
-        )
-    if has_v8_fx and (scene.get("motion_graphics") or scene.get("animation_cues")):
-        from v8.cues import compile_scene_cues
-        from v8.motion_graphics import render_motion_graphics_layer
-        tl_data = v4_doc.get("timeline_data") or v4_doc.get("_timeline_data")
-        compiled_cues, _ = compile_scene_cues(scene, tl_data)
-        all_mg = list(scene.get("motion_graphics") or []) + compiled_cues
-        mg_layer = render_motion_graphics_layer(all_mg, out_w, out_h, local_t, scene_dur)
-        if mg_layer is not None:
-            mg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
-            mg_img.alpha_composite(mg_layer)
-            frame_arr = np.asarray(mg_img.convert("RGB"), dtype=np.uint8)
-    if sub_overlay is not None:
-        frame_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
-        frame_img.alpha_composite(sub_overlay)
-        return np.asarray(frame_img.convert("RGB"), dtype=np.uint8)
-    return frame_arr
+    return _finalize_v4_frame(
+        v4_doc, scene, cam_img, out_w, out_h,
+        local_t, scene_dur, rng, has_v8_fx, sub_overlay,
+    )
 

@@ -30,7 +30,7 @@ def run_smart_validation(data: dict[str, Any], rep: Any, issue_cls: Any) -> None
         dur = max(0.01, float(sc.get("end", 1.0)) - float(sc.get("start", 0.0)))
 
         props_all: list[dict[str, Any]] = []
-        for k in ("objects", "ai_props", "interactive_props"):
+        for k in ("objects", "objects_3d", "ai_props", "interactive_props"):
             if isinstance(sc.get(k), list):
                 props_all.extend(p for p in sc[k] if isinstance(p, dict))
         prop_ids = {str(p.get("id") or p.get("asset_id")) for p in props_all if (p.get("id") or p.get("asset_id"))}

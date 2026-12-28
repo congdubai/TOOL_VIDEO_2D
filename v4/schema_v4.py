@@ -160,6 +160,15 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
             rep.errors.append(ValidationIssue("error", sid, None, "scene", spath, sc, "Mỗi cảnh phải là object.", "Kiểm tra lại định dạng object."))
             continue
 
+        space_raw = sc.get("space", "2d")
+        space_val = str(space_raw).strip().lower()
+        if space_val not in ("2d", "3d"):
+            rep.errors.append(ValidationIssue("error", sid, None, "space", f"{spath}.space", space_raw, f"Giá trị space '{space_raw}' không hợp lệ.", "Chỉ dùng '2d' hoặc '3d' (bỏ trống mặc định '2d')."))
+            space_val = "2d"
+        if space_val == "3d":
+            from v3d.validator3d import validate_3d_scene
+            validate_3d_scene(sc, spath, sid, rep, ValidationIssue)
+
         start = sc.get("start")
         end = sc.get("end")
         if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or start < 0 or end <= start:
@@ -210,7 +219,7 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
                 rep.errors.append(ValidationIssue("error", sid, str(oid), "asset_id", f"{opath}.asset_id", aid, f"Không tìm thấy asset '{aid}' trong $.assets.", "Khai báo asset trong $.assets hoặc sửa asset_id."))
 
             otype = obj.get("type") or (assets.get(aid, {}).get("type") if aid else None)
-            if otype and otype not in SUPPORTED_OBJECT_TYPES:
+            if space_val != "3d" and otype and otype not in SUPPORTED_OBJECT_TYPES:
                 rep.errors.append(ValidationIssue("error", sid, str(oid), "type", f"{opath}.type", otype, f"Loại đối tượng '{otype}' không được hỗ trợ.", f"Chọn trong: {', '.join(SUPPORTED_OBJECT_TYPES)}"))
 
             if obj.get("svg"):

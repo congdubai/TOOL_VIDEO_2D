@@ -82,7 +82,7 @@ class VectorEngine(AnimationEngine):
         rep = StudioValidationReport(engine="vector", schema_version=sv)
         if is_v4_document(project_data):
             v4_rep = validate_v4_document(project_data)
-            for iss in v4_rep.issues:
+            for iss in (*v4_rep.errors, *v4_rep.warnings):
                 rep.issues.append(
                     StudioValidationIssue(
                         level=iss.level,

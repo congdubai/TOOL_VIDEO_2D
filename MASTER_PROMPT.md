@@ -92,10 +92,17 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
   `tick`, `notification`, `pop`, `click`, `tap`, `ding`, `thud`, `impact`, `whoosh`, `swoosh`, `boom`, `riser`, `sparkle`, `keyboard`, `footsteps`, `door_open`, `door_close`, `paper`, `scribble`, `shutter`, `heartbeat`, `wind`, `rain`, `thunder`, `water`, `transition` (`volume`: `0.10–0.18`).
 - **`transition`**: `cut`, `crossfade`, `dip_to_black`, `dip_to_white`, `flash`, `slide_left`, `slide_right`, `slide_up`, `slide_down`, `wipe`, `circle_reveal`, `iris_reveal`, `zoom_in`, `zoom_out`, `whip_pan`, `blur_transition`, `push_transition`.
 - **`camera` / `camera_effects`**: `"static" | "slow_zoom_in" | "slow_zoom_out" | "pan_right" | "pan_left"` hoặc `{"mode": "orbit_2d" | "time_freeze_push" | "dutch_tilt" | "impact_shake" | "keyframes" | "dolly_zoom" | "close_up" | "medium_shot" | "wide_shot" | "dolly_in" | "dolly_out" | "pan" | "tilt_up" | "tilt_down" | "focus_pull" | "follow_target" | "cinematic_push_in" | "handheld" | "camera_shake", "x": 0.5, "y": 0.5, "from_x": 0.39, "to_x": 0.61, "zoom": 1.18, "roll_from": -2.0, "roll_to": 0.8, "shake_at": 1.2, "shake_amp": 16, "bg_blur": 12.0, "bg_veil": 0.35, "keyframes": [{"t": 0.0, "x": 0.45, "zoom": 1.0, "roll": 0.0}, {"t": 3.0, "x": 0.55, "zoom": 1.22, "roll": -2.0}]}`.
+- **Cảnh Bối cảnh 3D + Nhân vật 2D (`"space": "3d"`, tùy chọn xen kẽ với cảnh `"2d"` mặc định trong cùng video)**:
+  - **Chọn không gian**: đặt `"space": "3d"` trên cảnh cần phối cảnh 3D thật (không ghi mặc định là `"2d"`).
+  - **`room_3d`**: `{"width": 7.6, "depth": 5.8, "height": 3.3, "wall_color": "#3a4759", "floor_color": "#756252", "rug_color": "#4b6470", "window": true, "painting": true}`.
+  - **`camera_3d`**: `pos_start` / `pos_end` (`[x, y, z]` mét; sàn `y = 0`, tường sau `z < 0`, camera `z ≈ 4.3–5.4`), `yaw_start` / `yaw_end`, `pitch_start` / `pitch_end` (**giới hạn tuyệt đối `±20°`**, vượt quá validator báo lỗi), `fov` (`42`), `easing`.
+  - **`objects_3d[]`**: chỉ dùng 9 loại hỗ trợ: `box_3d`, `pillar_3d`, `table_3d`, `desk_3d`, `chair_3d`, `sofa_3d`, `plant_3d`, `bookshelf_3d`, `lamp_3d` (kèm `position: [x, 0.0, z]`, tùy chọn `size: [w, h, d]`, `color`, `yaw`).
+  - **Nhân vật & Tương tác 3D**: dùng `position_3d: [x, 0.0, z]` & `move_to_3d: [x2, 0.0, z2]`; `interaction` hỗ trợ: `sit_at_desk`, `use_computer`, `sit_on_chair`, `sit_on_sofa`, `hold_phone`, `hold_book`, `read_book`, `hold_cup`, `drink_cup` (kèm `interact_with` đúng `id` trong `objects_3d`, và `hold`). `desk_3d` tự vẽ ghế `chair_3d` nếu không khai riêng.
+  - **`effects[]` hỗ trợ trong 3D**: `dust`, `floating_particles`, `sparkle`, `sunlight_rays`. Thẻ chữ (`motion_graphics`), chỉnh màu (`post_processing`), phụ đề, âm thanh (`audio_effects`) và chuyển cảnh (`transition`) dùng y hệt cảnh 2D.
 
 ---
 
-## 4. GOLDEN SAMPLE JSON CHUẨN MẪU (5 CẢNH ĐẠI DIỆN 100% HỢP QUY TẮC)
+## 4. GOLDEN SAMPLE JSON CHUẨN MẪU (6 CẢNH ĐẠI DIỆN 100% HỢP QUY TẮC)
 
 ```json
 {
@@ -314,11 +321,32 @@ Toàn bộ API hợp lệ, Quota hiệu ứng điện ảnh và JSON mẫu chu�
       "post_processing": { "color_grade": "clean_explainer", "grain": 0.025 },
       "transition": { "type": "cut", "duration": 0 },
       "camera_effects": { "mode": "slow_zoom_in", "x": 0.5, "y": 0.52, "zoom": 1.04 }
+    },
+    {
+      "id": "p01_s06_3d_room",
+      "space": "3d",
+      "start": 28.0,
+      "end": 33.0,
+      "room_3d": { "width": 7.6, "depth": 5.8, "height": 3.3, "wall_color": "#3a4759", "floor_color": "#756252", "rug_color": "#4b6470" },
+      "camera_3d": { "pos_start": [-0.55, 1.44, 4.9], "pos_end": [0.40, 1.40, 4.3], "yaw_start": -8.0, "yaw_end": 8.0, "pitch_start": -6.0, "pitch_end": -6.0, "fov": 42.0 },
+      "objects_3d": [
+        { "id": "shelf_3d_1", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_3d_1", "type": "lamp_3d", "position": [-2.70, 0.0, -2.20] },
+        { "id": "desk_3d_1", "type": "desk_3d", "position": [0.45, 0.0, -0.30], "size": [1.42, 0.76, 0.78] }
+      ],
+      "characters": [
+        { "id": "main_character", "pose": "typing", "expression": "thinking", "facing": "right", "interact_with": "desk_3d_1", "interaction": "sit_at_desk", "scale": 1.0 }
+      ],
+      "effects": [{ "type": "dust", "density": 0.35, "opacity": 0.25, "seed": 11 }],
+      "motion_graphics": [{ "type": "corner_badge", "text": "PHÒNG 3D", "x": 0.88, "y": 0.11, "accent": "#FFD166" }],
+      "audio_effects": [{ "type": "keyboard", "start_t": 0.3, "volume": 0.14 }],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.025 },
+      "transition": { "type": "crossfade", "duration": 0.3, "easing": "ease_in_out" }
     }
   ]
 }
 ```
-*(Ngoài 5 cảnh mẫu trên, giữ nguyên & nâng cấp thêm hiệu ứng cho các mô-típ kinh điển: phòng ngủ đêm `attach` phone vào `r_hand` + `screen_light` `#7fe5ff` + `color_grade: "night"`; đồng hồ SVG quay kim kèm mốc `5 min → 20 min → 1 hour`; 6–8 quân domino xoay `rotation: 0 -> 65` lệch pha `0.4s`; dãy 3 lịch `YEAR 1 → YEAR 3 → YEAR 5`; 3 icon vòng lặp nối bằng `<path>` mũi tên cong; 5 khối công việc `slide_in` chồng dần lên cao; 6 bậc thang `pop_in` dẫn lên đỉnh núi.)*
+*(Ngoài 6 cảnh mẫu trên, giữ nguyên & nâng cấp thêm hiệu ứng cho các mô-típ kinh điển: phòng ngủ đêm `attach` phone vào `r_hand` + `screen_light` `#7fe5ff` + `color_grade: "night"`; đồng hồ SVG quay kim kèm mốc `5 min → 20 min → 1 hour`; 6–8 quân domino xoay `rotation: 0 -> 65` lệch pha `0.4s`; dãy 3 lịch `YEAR 1 → YEAR 3 → YEAR 5`; 3 icon vòng lặp nối bằng `<path>` mũi tên cong; 5 khối công việc `slide_in` chồng dần lên cao; 6 bậc thang `pop_in` dẫn lên đỉnh núi.)*
 
 ---
 - Chưa có chủ đề → gợi ý chủ đề; có chủ đề chưa có timeline → viết kịch bản chuẩn Voice TTS; có `timeline.json` / `.srt` → **xuất ngay JSON** theo đúng Quota & Quy tắc trên (cụm ~90s nếu dài > 100s).

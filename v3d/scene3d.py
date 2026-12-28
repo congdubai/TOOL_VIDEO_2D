@@ -1,0 +1,761 @@
+"""3D cartoon room, flat-shaded outlined 3D props, and 2D character compositing in 3D space."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import cairo
+import numpy as np
+from PIL import Image
+
+import character
+import config
+import style as style_lib
+from v3d.camera3d import Camera3D, evaluate_camera_3d
+from v4.svg_renderer import parse_color
+
+SUPPORTED_3D_OBJECT_TYPES: tuple[str, ...] = (
+    "box_3d",
+    "pillar_3d",
+    "table_3d",
+    "desk_3d",
+    "chair_3d",
+    "sofa_3d",
+    "plant_3d",
+    "bookshelf_3d",
+    "lamp_3d",
+)
+
+SUPPORTED_3D_INTERACTIONS: tuple[str, ...] = (
+    "sit_at_desk",
+    "use_computer",
+    "sit_on_chair",
+    "sit_on_sofa",
+    "hold_phone",
+    "hold_book",
+    "read_book",
+    "hold_cup",
+    "drink_cup",
+)
+
+SUPPORTED_3D_POSES: tuple[str, ...] = (
+    "idle",
+    "static",
+    "standing",
+    "standing_talk",
+    "talking",
+    "walking",
+    "slow_walk",
+    "tired_walk",
+    "sad_walk",
+    "confident_walk",
+    "start_walk",
+    "stop_walk",
+    "running",
+    "walk_with_phone",
+    "walk_with_book",
+    "walk_with_cup",
+    "waving",
+    "hand_waving",
+    "thinking",
+    "pointing",
+    "hands_on_hips",
+    "crossed_arms",
+    "shrug",
+    "shrugging",
+    "celebrating",
+    "worried",
+    "frustrated",
+    "focused",
+    "nodding",
+    "head_shake",
+    "looking_around",
+    "looking_up",
+    "looking_down",
+    "sitting",
+    "sitting_relaxed",
+    "sitting_work",
+    "sitting_talk",
+    "sitting_phone",
+    "sofa_relax",
+    "sofa_watch_tv",
+    "sofa_recline",
+    "sofa_phone",
+    "typing",
+    "using_mouse",
+    "writing",
+    "holding_phone",
+    "using_phone",
+    "phone_call",
+    "holding_book",
+    "reading",
+    "holding_cup",
+    "drinking",
+)
+
+SUPPORTED_3D_EFFECTS: tuple[str, ...] = (
+    "dust",
+    "floating_particles",
+    "sparkle",
+    "sunlight_rays",
+)
+
+_INK_RGB = (0.08, 0.09, 0.12)
+
+
+def _rgb01(col_val: Any, default: tuple[float, float, float]) -> tuple[float, float, float]:
+    parsed = parse_color(col_val, {}, None)
+    if parsed is None:
+        return default
+    return (parsed[0] / 255.0, parsed[1] / 255.0, parsed[2] / 255.0)
+
+
+def _shade(rgb: tuple[float, float, float], factor: float) -> tuple[float, float, float]:
+    return (
+        max(0.0, min(1.0, rgb[0] * factor)),
+        max(0.0, min(1.0, rgb[1] * factor)),
+        max(0.0, min(1.0, rgb[2] * factor)),
+    )
+
+
+def _poly_signed_area(pts2d: list[tuple[float, float]]) -> float:
+    area = 0.0
+    n = len(pts2d)
+    for i in range(n):
+        x0, y0 = pts2d[i]
+        x1, y1 = pts2d[(i + 1) % n]
+        area += x0 * y1 - x1 * y0
+    return area * 0.5
+
+
+def _draw_quad_3d(
+    ctx: cairo.Context,
+    cam: Camera3D,
+    corners_3d: list[tuple[float, float, float]],
+    fill_rgb: tuple[float, float, float],
+    *,
+    alpha: float = 1.0,
+    outline_w: float = 2.6,
+    cull_backface: bool = False,
+) -> bool:
+    arr = np.asarray(corners_3d, dtype=np.float64)
+    pts2d_arr, depths = cam.project_points(arr)
+    if float(np.min(depths)) <= 0.18:
+        return False
+    pts2d = [(float(p[0]), float(p[1])) for p in pts2d_arr]
+    if cull_backface and _poly_signed_area(pts2d) >= 0.0:
+        return False
+    ctx.new_path()
+    ctx.move_to(pts2d[0][0], pts2d[0][1])
+    for px, py in pts2d[1:]:
+        ctx.line_to(px, py)
+    ctx.close_path()
+    ctx.set_source_rgba(fill_rgb[0], fill_rgb[1], fill_rgb[2], alpha)
+    if outline_w > 0.0:
+        ctx.fill_preserve()
+        ctx.set_source_rgba(_INK_RGB[0], _INK_RGB[1], _INK_RGB[2], alpha)
+        ctx.set_line_width(outline_w)
+        ctx.stroke()
+    else:
+        ctx.fill()
+    return True
+
+
+def _box_faces_world(
+    cx: float,
+    y0: float,
+    cz: float,
+    w: float,
+    h: float,
+    d: float,
+    yaw_deg: float = 0.0,
+) -> list[tuple[str, list[tuple[float, float, float]], float]]:
+    """Return 6 faces of an oriented 3D box with bottom centered at (cx, y0, cz)."""
+    hw, hd = w * 0.5, d * 0.5
+    yr = math.radians(yaw_deg)
+    cy, sy = math.cos(yr), math.sin(yr)
+
+    def _p(lx: float, ly: float, lz: float) -> tuple[float, float, float]:
+        rx = lx * cy + lz * sy
+        rz = -lx * sy + lz * cy
+        return (cx + rx, y0 + ly, cz + rz)
+
+    # 8 corners: bottom (0..3) & top (4..7)
+    b0 = _p(-hw, 0.0, -hd)
+    b1 = _p(hw, 0.0, -hd)
+    b2 = _p(hw, 0.0, hd)
+    b3 = _p(-hw, 0.0, hd)
+    t0 = _p(-hw, h, -hd)
+    t1 = _p(hw, h, -hd)
+    t2 = _p(hw, h, hd)
+    t3 = _p(-hw, h, hd)
+
+    # CCW outward winding when viewed from outside (in screen coords where Y is down, visible faces have signed area < 0)
+    return [
+        ("top", [t0, t3, t2, t1], 1.12),
+        ("front", [b3, b2, t2, t3], 1.00),
+        ("back", [b1, b0, t0, t1], 0.84),
+        ("right", [b2, b1, t1, t2], 0.88),
+        ("left", [b0, b3, t3, t0], 0.82),
+        ("bottom", [b3, b2, b1, b0], 0.70),
+    ]
+
+
+def _draw_box_3d(
+    ctx: cairo.Context,
+    cam: Camera3D,
+    cx: float,
+    y0: float,
+    cz: float,
+    w: float,
+    h: float,
+    d: float,
+    base_rgb: tuple[float, float, float],
+    *,
+    yaw_deg: float = 0.0,
+    outline_w: float = 2.6,
+) -> None:
+    faces = _box_faces_world(cx, y0, cz, w, h, d, yaw_deg=yaw_deg)
+    # Sort faces back-to-front by average camera depth
+    sortable: list[tuple[float, list[tuple[float, float, float]], float]] = []
+    for _name, pts, sh in faces:
+        cam_pts = cam.world_to_camera(np.asarray(pts, dtype=np.float64))
+        avg_depth = float(np.mean(-cam_pts[:, 2]))
+        sortable.append((avg_depth, pts, sh))
+    sortable.sort(key=lambda it: it[0], reverse=True)
+    for _d, pts, sh in sortable:
+        _draw_quad_3d(ctx, cam, pts, _shade(base_rgb, sh), outline_w=outline_w, cull_backface=True)
+
+
+def _draw_floor_shadow_3d(
+    ctx: cairo.Context,
+    cam: Camera3D,
+    cx: float,
+    cz: float,
+    rx: float,
+    rz: float,
+    *,
+    alpha: float = 0.22,
+    y_bias: float = 0.004,
+) -> None:
+    segs = 20
+    pts3d = [
+        (cx + math.cos(2.0 * math.pi * i / segs) * rx, y_bias, cz + math.sin(2.0 * math.pi * i / segs) * rz)
+        for i in range(segs)
+    ]
+    pts2d_arr, depths = cam.project_points(np.asarray(pts3d, dtype=np.float64))
+    if float(np.min(depths)) <= 0.18:
+        return
+    ctx.new_path()
+    ctx.move_to(float(pts2d_arr[0, 0]), float(pts2d_arr[0, 1]))
+    for i in range(1, segs):
+        ctx.line_to(float(pts2d_arr[i, 0]), float(pts2d_arr[i, 1]))
+    ctx.close_path()
+    ctx.set_source_rgba(0.05, 0.07, 0.10, alpha)
+    ctx.fill()
+
+
+def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]) -> None:
+    rw = float(room_cfg.get("width", 7.4))
+    rd = float(room_cfg.get("depth", 5.6))
+    rh = float(room_cfg.get("height", 3.3))
+    hx, hz = rw * 0.5, rd * 0.5
+
+    wall_rgb = _rgb01(room_cfg.get("wall_color"), (0.31, 0.37, 0.45))
+    floor_rgb = _rgb01(room_cfg.get("floor_color"), (0.48, 0.41, 0.35))
+    ceil_rgb = _rgb01(room_cfg.get("ceiling_color"), (0.24, 0.29, 0.36))
+    rug_rgb = _rgb01(room_cfg.get("rug_color"), (0.39, 0.49, 0.54))
+    trim_rgb = _shade(wall_rgb, 0.72)
+
+    # Ceiling, back wall, side walls, floor
+    _draw_quad_3d(ctx, cam, [(-hx, rh, -hz), (hx, rh, -hz), (hx, rh, hz), (-hx, rh, hz)], ceil_rgb, outline_w=0.0)
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, rh, -hz), (-hx, rh, -hz)], wall_rgb, outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, hz), (-hx, 0.0, -hz), (-hx, rh, -hz), (-hx, rh, hz)], _shade(wall_rgb, 0.86), outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(hx, 0.0, -hz), (hx, 0.0, hz), (hx, rh, hz), (hx, rh, -hz)], _shade(wall_rgb, 0.90), outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz), (-hx, 0.0, hz)], floor_rgb, outline_w=2.4)
+
+    # Subtle perspective floorboard grid lines (gives clear spatial depth & lets user verify zero foot sliding)
+    ctx.set_source_rgba(0.12, 0.10, 0.09, 0.20)
+    ctx.set_line_width(1.5)
+    for xi in range(-int(hx), int(hx) + 1):
+        p0 = cam.project_point((float(xi), 0.001, -hz))
+        p1 = cam.project_point((float(xi), 0.001, hz))
+        if p0 and p1:
+            ctx.move_to(p0[0], p0[1])
+            ctx.line_to(p1[0], p1[1])
+            ctx.stroke()
+    z_step = 0.8
+    zv = -hz + z_step
+    while zv < hz - 0.1:
+        p0 = cam.project_point((-hx, 0.001, zv))
+        p1 = cam.project_point((hx, 0.001, zv))
+        if p0 and p1:
+            ctx.move_to(p0[0], p0[1])
+            ctx.line_to(p1[0], p1[1])
+            ctx.stroke()
+        zv += z_step
+
+    # Baseboard along back & side walls
+    bb_h = 0.14
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz + 0.01), (hx, 0.0, -hz + 0.01), (hx, bb_h, -hz + 0.01), (-hx, bb_h, -hz + 0.01)], trim_rgb, outline_w=1.8)
+    _draw_quad_3d(ctx, cam, [(-hx + 0.01, 0.0, hz), (-hx + 0.01, 0.0, -hz), (-hx + 0.01, bb_h, -hz), (-hx + 0.01, bb_h, hz)], _shade(trim_rgb, 0.90), outline_w=1.8)
+    _draw_quad_3d(ctx, cam, [(hx - 0.01, 0.0, -hz), (hx - 0.01, 0.0, hz), (hx - 0.01, bb_h, hz), (hx - 0.01, bb_h, -hz)], _shade(trim_rgb, 0.92), outline_w=1.8)
+
+    # Flat cartoon rug in room center
+    if room_cfg.get("rug", True):
+        rx, rz = min(hx * 0.62, 2.2), min(hz * 0.56, 1.45)
+        _draw_quad_3d(ctx, cam, [(-rx, 0.003, -rz), (rx, 0.003, -rz), (rx, 0.003, rz), (-rx, 0.003, rz)], rug_rgb, outline_w=2.2)
+        _draw_quad_3d(ctx, cam, [(-rx + 0.14, 0.004, -rz + 0.14), (rx - 0.14, 0.004, -rz + 0.14), (rx - 0.14, 0.004, rz - 0.14), (-rx + 0.14, 0.004, rz - 0.14)], _shade(rug_rgb, 1.08), outline_w=1.2)
+
+    # Back-wall window (modern architectural window with sky & mullions)
+    if room_cfg.get("window", True):
+        wx0, wx1 = -2.25, -0.35
+        wy0, wy1 = 1.05, 2.55
+        wz = -hz + 0.015
+        _draw_quad_3d(ctx, cam, [(wx0 - 0.08, wy0 - 0.08, wz), (wx1 + 0.08, wy0 - 0.08, wz), (wx1 + 0.08, wy1 + 0.08, wz), (wx0 - 0.08, wy1 + 0.08, wz)], (0.24, 0.28, 0.34), outline_w=2.4)
+        _draw_quad_3d(ctx, cam, [(wx0, wy0, wz + 0.004), (wx1, wy0, wz + 0.004), (wx1, wy1, wz + 0.004), (wx0, wy1, wz + 0.004)], (0.58, 0.74, 0.84), outline_w=2.0)
+        # Window mullions
+        wmx = (wx0 + wx1) * 0.5
+        wmy = (wy0 + wy1) * 0.5
+        for p_a, p_b in (((wmx, wy0, wz + 0.008), (wmx, wy1, wz + 0.008)), ((wx0, wmy, wz + 0.008), (wx1, wmy, wz + 0.008))):
+            pa = cam.project_point(p_a)
+            pb = cam.project_point(p_b)
+            if pa and pb:
+                ctx.set_source_rgb(0.90, 0.92, 0.94)
+                ctx.set_line_width(4.0)
+                ctx.move_to(pa[0], pa[1])
+                ctx.line_to(pb[0], pb[1])
+                ctx.stroke()
+        # Soft angled window light patch on floor
+        _draw_quad_3d(ctx, cam, [(wx0 + 0.1, 0.005, -hz + 0.15), (wx1 + 0.2, 0.005, -hz + 0.15), (wx1 + 0.65, 0.005, -hz + 1.55), (wx0 + 0.55, 0.005, -hz + 1.55)], (0.98, 0.93, 0.78), alpha=0.14, outline_w=0.0)
+
+    # Framed wall painting on right side of back wall
+    if room_cfg.get("painting", True):
+        px0, px1 = 0.85, 2.15
+        py0, py1 = 1.45, 2.35
+        pz = -hz + 0.015
+        _draw_quad_3d(ctx, cam, [(px0, py0, pz), (px1, py0, pz), (px1, py1, pz), (px0, py1, pz)], (0.36, 0.28, 0.22), outline_w=2.4)
+        _draw_quad_3d(ctx, cam, [(px0 + 0.08, py0 + 0.08, pz + 0.004), (px1 - 0.08, py0 + 0.08, pz + 0.004), (px1 - 0.08, py1 - 0.08, pz + 0.004), (px0 + 0.08, py1 - 0.08, pz + 0.004)], (0.86, 0.82, 0.74), outline_w=1.6)
+        _draw_quad_3d(ctx, cam, [(px0 + 0.12, py0 + 0.10, pz + 0.007), (px1 - 0.12, py0 + 0.10, pz + 0.007), (px0 + 0.72, py0 + 0.55, pz + 0.007), (px0 + 0.35, py0 + 0.42, pz + 0.007)], (0.42, 0.56, 0.50), outline_w=1.4)
+
+
+def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> None:
+    otype = str(obj.get("type", "box_3d")).strip().lower()
+    pos = obj.get("position") or [obj.get("x", 0.0), obj.get("y", 0.0), obj.get("z", 0.0)]
+    cx, cy, cz = float(pos[0]), float(pos[1]), float(pos[2])
+    yaw = float(obj.get("yaw", obj.get("rotation_y", 0.0)))
+    sz = obj.get("size")
+
+    if otype == "box_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.7, 0.7, 0.7)
+        col = _rgb01(obj.get("color", obj.get("fill")), (0.68, 0.52, 0.36))
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, h, d, col, yaw_deg=yaw)
+
+    elif otype == "pillar_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.45, 3.2, 0.45)
+        col = _rgb01(obj.get("color", obj.get("fill")), (0.56, 0.60, 0.66))
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, h, d, col, yaw_deg=yaw)
+
+    elif otype == "table_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (1.35, 0.74, 0.75)
+        wood = _rgb01(obj.get("color", obj.get("fill")), (0.62, 0.44, 0.29))
+        leg_col = _shade(wood, 0.76)
+        top_t = 0.07
+        leg_w = 0.07
+        leg_h = max(0.1, h - top_t)
+        ox, oz = w * 0.5 - leg_w * 0.85, d * 0.5 - leg_w * 0.85
+        yr = math.radians(yaw)
+        cs, sn = math.cos(yr), math.sin(yr)
+        legs = []
+        for lx, lz in ((-ox, -oz), (ox, -oz), (ox, oz), (-ox, oz)):
+            wx = cx + lx * cs + lz * sn
+            wz = cz - lx * sn + lz * cs
+            dp = float(-cam.world_to_camera(np.array([wx, cy + leg_h * 0.5, wz]))[2])
+            legs.append((dp, wx, wz))
+        legs.sort(key=lambda it: it[0], reverse=True)
+        for _dp, wx, wz in legs:
+            _draw_box_3d(ctx, cam, wx, cy, wz, leg_w, leg_h, leg_w, leg_col, yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + leg_h, cz, w, top_t, d, wood, yaw_deg=yaw, outline_w=2.6)
+
+    elif otype == "bookshelf_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (1.1, 1.95, 0.38)
+        wood = _rgb01(obj.get("color", obj.get("fill")), (0.55, 0.37, 0.24))
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, h, d, wood, yaw_deg=yaw, outline_w=2.6)
+        # Colored book blocks embedded on front face
+        book_cols = [(0.82, 0.36, 0.32), (0.28, 0.56, 0.76), (0.88, 0.72, 0.30), (0.36, 0.66, 0.52)]
+        for si in range(3):
+            sy = cy + 0.28 + si * 0.52
+            _draw_box_3d(ctx, cam, cx, sy, cz + d * 0.08, w * 0.86, 0.04, d * 0.86, _shade(wood, 1.15), yaw_deg=yaw, outline_w=1.8)
+            for bi in range(4):
+                bx = cx - w * 0.30 + bi * (w * 0.19)
+                _draw_box_3d(ctx, cam, bx, sy + 0.04, cz + d * 0.10, w * 0.14, 0.28 + (bi % 2) * 0.06, d * 0.72, book_cols[(si + bi) % len(book_cols)], yaw_deg=yaw, outline_w=1.8)
+
+    elif otype == "plant_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.46, 0.95, 0.46)
+        pot_h = h * 0.36
+        _draw_box_3d(ctx, cam, cx, cy, cz, w * 0.72, pot_h, d * 0.72, (0.72, 0.43, 0.30), yaw_deg=yaw, outline_w=2.4)
+        # Layered cartoon foliage cubes/tufts in 3D
+        leaf_col = _rgb01(obj.get("color"), (0.33, 0.62, 0.45))
+        _draw_box_3d(ctx, cam, cx, cy + pot_h, cz, w * 0.88, h * 0.34, d * 0.88, leaf_col, yaw_deg=yaw + 15.0, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx, cy + pot_h + h * 0.28, cz, w * 0.62, h * 0.30, d * 0.62, _shade(leaf_col, 1.12), yaw_deg=yaw - 18.0, outline_w=2.4)
+
+    elif otype == "lamp_3d":
+        h = float(sz[1]) if isinstance(sz, (list, tuple)) and len(sz) >= 2 else 1.75
+        _draw_box_3d(ctx, cam, cx, cy, cz, 0.34, 0.06, 0.34, (0.28, 0.31, 0.36), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + 0.06, cz, 0.05, h - 0.42, 0.05, (0.36, 0.40, 0.46), yaw_deg=yaw, outline_w=2.0)
+        _draw_box_3d(ctx, cam, cx, cy + h - 0.36, cz, 0.42, 0.34, 0.42, (0.94, 0.85, 0.64), yaw_deg=yaw, outline_w=2.4)
+
+    elif otype == "desk_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (1.42, 0.76, 0.78)
+        wood = _rgb01(obj.get("color", obj.get("fill")), (0.66, 0.46, 0.30))
+        leg_col = _shade(wood, 0.72)
+        top_t = 0.065
+        leg_w = 0.075
+        leg_h = max(0.2, h - top_t)
+        # Left legs & right drawer pedestal
+        ox, oz = w * 0.5 - leg_w * 0.85, d * 0.5 - leg_w * 0.85
+        _draw_box_3d(ctx, cam, cx - ox, cy, cz - oz, leg_w, leg_h, leg_w, leg_col, yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx - ox, cy, cz + oz, leg_w, leg_h, leg_w, leg_col, yaw_deg=yaw, outline_w=2.2)
+        ped_w = min(0.42, w * 0.32)
+        _draw_box_3d(ctx, cam, cx + w * 0.5 - ped_w * 0.55, cy, cz, ped_w, leg_h, d * 0.88, _shade(wood, 0.86), yaw_deg=yaw, outline_w=2.4)
+        # Desktop surface
+        _draw_box_3d(ctx, cam, cx, cy + leg_h, cz, w, top_t, d, wood, yaw_deg=yaw, outline_w=2.6)
+        # 3D Laptop on desktop (facing left toward seated character)
+        if obj.get("show_laptop", True):
+            lap_x = cx - w * 0.14
+            lap_y = cy + h
+            _draw_box_3d(ctx, cam, lap_x, lap_y, cz, 0.36, 0.025, 0.28, (0.28, 0.32, 0.38), yaw_deg=yaw, outline_w=2.0)
+            _draw_box_3d(ctx, cam, lap_x + 0.17, lap_y + 0.025, cz, 0.03, 0.26, 0.28, (0.22, 0.26, 0.32), yaw_deg=yaw, outline_w=2.0)
+            _draw_quad_3d(
+                ctx, cam,
+                [(lap_x + 0.152, lap_y + 0.05, cz - 0.11), (lap_x + 0.152, lap_y + 0.05, cz + 0.11),
+                 (lap_x + 0.152, lap_y + 0.25, cz + 0.11), (lap_x + 0.152, lap_y + 0.25, cz - 0.11)],
+                (0.54, 0.82, 0.96), outline_w=1.4,
+            )
+        # Small mug on far side of desk
+        if obj.get("show_cup", True):
+            _draw_box_3d(ctx, cam, cx + w * 0.32, cy + h, cz - d * 0.16, 0.08, 0.10, 0.08, (0.94, 0.92, 0.86), yaw_deg=yaw, outline_w=1.8)
+
+    elif otype == "chair_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.52, 0.92, 0.52)
+        seat_h = float(obj.get("seat_height", 0.44))
+        col = _rgb01(obj.get("color", obj.get("fill")), (0.34, 0.46, 0.58))
+        leg_col = (0.24, 0.27, 0.32)
+        ox, oz = w * 0.40, d * 0.40
+        for lx, lz in ((-ox, -oz), (ox, -oz), (ox, oz), (-ox, oz)):
+            _draw_box_3d(ctx, cam, cx + lx, cy, cz + lz, 0.045, seat_h - 0.04, 0.045, leg_col, yaw_deg=yaw, outline_w=2.0)
+        # Seat cushion
+        _draw_box_3d(ctx, cam, cx, cy + seat_h - 0.05, cz, w, 0.07, d, col, yaw_deg=yaw, outline_w=2.4)
+        # Backrest (on left side by default so character faces right toward desk)
+        back_side = str(obj.get("facing", "right")).lower()
+        bx = cx - w * 0.42 if back_side == "right" else (cx + w * 0.42 if back_side == "left" else cx)
+        bz = cz - d * 0.42 if back_side == "front" else cz
+        bw = 0.08 if back_side in ("right", "left") else w
+        bd = d if back_side in ("right", "left") else 0.08
+        _draw_box_3d(ctx, cam, bx, cy + seat_h + 0.02, bz, bw, max(0.32, h - seat_h), bd, _shade(col, 0.92), yaw_deg=yaw, outline_w=2.4)
+
+    elif otype == "sofa_3d":
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (2.15, 0.92, 0.90)
+        seat_h = float(obj.get("seat_height", 0.45))
+        fabric = _rgb01(obj.get("color", obj.get("fill")), (0.78, 0.40, 0.30))
+        arm_w = 0.22
+        back_d = 0.22
+        # Wooden legs
+        for lx, lz in ((-w * 0.44, -d * 0.38), (w * 0.44, -d * 0.38), (w * 0.44, d * 0.38), (-w * 0.44, d * 0.38)):
+            _draw_box_3d(ctx, cam, cx + lx, cy, cz + lz, 0.07, 0.12, 0.07, (0.34, 0.24, 0.18), yaw_deg=yaw, outline_w=2.0)
+        # Backrest
+        _draw_box_3d(ctx, cam, cx, cy + 0.12, cz - d * 0.5 + back_d * 0.5, w, h - 0.12, back_d, _shade(fabric, 0.88), yaw_deg=yaw, outline_w=2.6)
+        # Base & seat cushions
+        _draw_box_3d(ctx, cam, cx, cy + 0.12, cz + back_d * 0.35, w - arm_w * 1.6, seat_h - 0.12, d - back_d * 0.65, fabric, yaw_deg=yaw, outline_w=2.6)
+        # Left & right armrests
+        arm_h = seat_h + 0.22
+        _draw_box_3d(ctx, cam, cx - w * 0.5 + arm_w * 0.5, cy + 0.12, cz + 0.04, arm_w, arm_h - 0.12, d * 0.92, _shade(fabric, 0.94), yaw_deg=yaw, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx + w * 0.5 - arm_w * 0.5, cy + 0.12, cz + 0.04, arm_w, arm_h - 0.12, d * 0.92, _shade(fabric, 0.94), yaw_deg=yaw, outline_w=2.4)
+        # Accent throw pillow
+        _draw_box_3d(ctx, cam, cx + w * 0.28, cy + seat_h, cz - d * 0.16, 0.34, 0.30, 0.14, (0.92, 0.74, 0.36), yaw_deg=yaw - 10.0, outline_w=2.2)
+
+
+def _prop_shadow_radii(obj: dict[str, Any]) -> tuple[float, float]:
+    sz = obj.get("size")
+    if isinstance(sz, (list, tuple)) and len(sz) >= 3:
+        return (float(sz[0]) * 0.56, float(sz[2]) * 0.56)
+    otype = str(obj.get("type", "box_3d")).lower()
+    defaults = {
+        "table_3d": (0.72, 0.42),
+        "desk_3d": (0.76, 0.44),
+        "chair_3d": (0.30, 0.30),
+        "sofa_3d": (1.12, 0.50),
+        "bookshelf_3d": (0.58, 0.24),
+        "plant_3d": (0.28, 0.28),
+        "lamp_3d": (0.22, 0.22),
+        "pillar_3d": (0.28, 0.28),
+    }
+    return defaults.get(otype, (0.38, 0.38))
+
+
+def _eval_char_3d_pos(ch: dict[str, Any], local_t: float, scene_dur: float) -> tuple[tuple[float, float, float], float, float]:
+    """Return ((x, y, z), distance_m, dx_world)."""
+    raw_p = ch.get("position_3d") or ch.get("position") or [0.0, 0.0, 0.0]
+    p0 = (float(raw_p[0]), float(raw_p[1]) if len(raw_p) >= 3 else 0.0, float(raw_p[2]) if len(raw_p) >= 3 else 0.0)
+    mt = ch.get("move_to_3d") or ch.get("move_to")
+    if isinstance(mt, (list, tuple)) and len(mt) >= 3:
+        p1 = (float(mt[0]), float(mt[1]), float(mt[2]))
+        mdur = max(0.01, float(ch.get("move_duration", scene_dur)))
+        mstart = float(ch.get("move_start", 0.0))
+        mu = max(0.0, min(1.0, (local_t - mstart) / mdur))
+        cur = (
+            p0[0] + (p1[0] - p0[0]) * mu,
+            p0[1] + (p1[1] - p0[1]) * mu,
+            p0[2] + (p1[2] - p0[2]) * mu,
+        )
+        dist_m = math.hypot(cur[0] - p0[0], cur[2] - p0[2])
+        return cur, dist_m, (p1[0] - p0[0])
+    return p0, 0.0, 0.0
+
+
+def render_3d_world_canvas(
+    v4_doc: dict[str, Any],
+    scene: dict[str, Any],
+    out_w: int,
+    out_h: int,
+    local_t: float,
+    global_t: float,
+    u: float,
+) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
+    """Render 3D room + 3D props + depth-sorted 2D characters into an RGBA canvas (out_w, out_h)."""
+    del global_t
+    scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
+    cam_cfg = scene.get("camera_3d") if isinstance(scene.get("camera_3d"), dict) else (scene.get("camera") if isinstance(scene.get("camera"), dict) else {})
+    cam = evaluate_camera_3d(cam_cfg, u, out_w, out_h)
+
+    room_cfg = scene.get("room_3d") if isinstance(scene.get("room_3d"), dict) else {}
+
+    # 1. Draw 3D room shell + all floor contact shadows on a Cairo surface
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, out_w, out_h)
+    ctx = cairo.Context(surf)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.set_source_rgb(0.14, 0.17, 0.22)
+    ctx.paint()
+
+    _draw_room_shell(ctx, cam, room_cfg)
+
+    objs_3d: list[dict[str, Any]] = []
+    objs_3d_by_id: dict[str, dict[str, Any]] = {}
+    for key in ("objects_3d", "objects"):
+        raw_list = scene.get(key)
+        if isinstance(raw_list, list):
+            for o in raw_list:
+                if isinstance(o, dict) and str(o.get("type", "")).lower() in SUPPORTED_3D_OBJECT_TYPES:
+                    objs_3d.append(o)
+                    if o.get("id"):
+                        objs_3d_by_id[str(o["id"])] = o
+
+    # Auto-add a matching chair_3d when a character uses sit_at_desk / use_computer without an explicit chair_3d nearby
+    has_explicit_chair = any(str(o.get("type", "")).lower() == "chair_3d" for o in objs_3d)
+    for ch in scene.get("characters", []) or []:
+        if not isinstance(ch, dict):
+            continue
+        inter = str(ch.get("interaction") or "").strip().lower()
+        iw = str(ch.get("interact_with") or "")
+        if inter in ("sit_at_desk", "use_computer") and iw in objs_3d_by_id and not has_explicit_chair:
+            d_obj = objs_3d_by_id[iw]
+            dp = d_obj.get("position") or [0.0, 0.0, 0.0]
+            dsz = d_obj.get("size") or [1.42, 0.76, 0.78]
+            auto_ch = {
+                "id": f"__auto_chair_{iw}",
+                "type": "chair_3d",
+                "position": [float(dp[0]) - float(dsz[0]) * 0.56, float(dp[1]), float(dp[2]) - 0.04],
+                "facing": "right",
+                "color": "#455a6e",
+            }
+            objs_3d.append(auto_ch)
+            objs_3d_by_id[auto_ch["id"]] = auto_ch
+
+    # Floor shadows for 3D objects
+    for o in objs_3d:
+        pos = o.get("position") or [o.get("x", 0.0), o.get("y", 0.0), o.get("z", 0.0)]
+        srx, srz = _prop_shadow_radii(o)
+        _draw_floor_shadow_3d(ctx, cam, float(pos[0]), float(pos[2]), srx, srz, alpha=0.22)
+
+    # Prepare 2D characters in 3D space + their floor shadows
+    char_items: list[dict[str, Any]] = []
+    char_centers: dict[str, tuple[float, float]] = {}
+    _HERO_M_TO_PX = 255.0 / 1.72
+    f_px = cam.focal_px
+
+    for ch in scene.get("characters", []) or []:
+        if not isinstance(ch, dict):
+            continue
+        cid = str(ch.get("id", "main_character"))
+        inter = str(ch.get("interaction") or "").strip().lower()
+        iw = str(ch.get("interact_with") or "")
+        target_3d = objs_3d_by_id.get(iw) if iw else None
+
+        wpos, dist_m, travel_dx = _eval_char_3d_pos(ch, local_t, scene_dur)
+        pose = str(ch.get("pose", "idle"))
+        expr = str(ch.get("expression", "neutral"))
+        facing = str(ch.get("facing", "right" if travel_dx >= 0.0 else "left"))
+        is_sitting = pose in (
+            "sitting", "sitting_relaxed", "sitting_work", "sitting_talk", "sitting_phone",
+            "sofa_relax", "sofa_watch_tv", "sofa_recline", "sofa_phone", "typing", "using_mouse", "writing",
+        )
+        resolved_hold = ch.get("hold")
+        l_gest = ch.get("l_hand_gesture")
+        r_gest = ch.get("r_hand_gesture")
+        ik_world_3d: dict[str, tuple[float, float, float]] = {}
+        depth_bias = 0.0
+
+        # Resolve 3D furniture interactions (sit_at_desk, sit_on_chair, sit_on_sofa, hold_*)
+        if inter in ("sit_at_desk", "use_computer") and target_3d is not None:
+            dp = target_3d.get("position") or [0.0, 0.0, 0.0]
+            dsz = target_3d.get("size") or [1.42, 0.76, 0.78]
+            wpos = (float(dp[0]) - float(dsz[0]) * 0.56, float(dp[1]), float(dp[2]) + 0.02)
+            is_sitting = True
+            if "pose" not in ch:
+                pose = "typing"
+            if "facing" not in ch:
+                facing = "right"
+            # Keyboard on top of desk_3d laptop
+            kb_x = float(dp[0]) - float(dsz[0]) * 0.18
+            kb_y = float(dp[1]) + float(dsz[1]) + 0.03
+            kb_z = float(dp[2])
+            ik_world_3d["l_hand"] = (kb_x - 0.05, kb_y, kb_z - 0.04)
+            ik_world_3d["r_hand"] = (kb_x + 0.04, kb_y, kb_z + 0.04)
+            l_gest = l_gest or "keyboard_rest"
+            r_gest = r_gest or "keyboard_press"
+            # Render seated character slightly in front of desk & chair so hands sit on top of keyboard cleanly
+            depth_bias = -0.14
+        elif inter == "sit_on_chair" and target_3d is not None:
+            cp = target_3d.get("position") or [0.0, 0.0, 0.0]
+            wpos = (float(cp[0]) + 0.03, float(cp[1]), float(cp[2]) + 0.04)
+            is_sitting = True
+            if "pose" not in ch:
+                pose = "sitting_relaxed"
+            depth_bias = -0.12
+        elif inter == "sit_on_sofa" and target_3d is not None:
+            sp = target_3d.get("position") or [0.0, 0.0, 0.0]
+            ssz = target_3d.get("size") or [2.15, 0.92, 0.90]
+            seat_x_off = float(ch.get("seat_offset_x", -0.25))
+            wpos = (float(sp[0]) + seat_x_off, float(sp[1]), float(sp[2]) + float(ssz[2]) * 0.22)
+            is_sitting = True
+            if "pose" not in ch:
+                pose = "sofa_relax"
+            if "facing" not in ch:
+                facing = "right"
+            depth_bias = -0.26
+        elif inter in ("hold_phone", "hold_book", "read_book", "hold_cup", "drink_cup"):
+            item_map = {"hold_phone": "phone", "hold_book": "book", "read_book": "book", "hold_cup": "coffee_mug", "drink_cup": "coffee_mug"}
+            if resolved_hold is None:
+                resolved_hold = {"right": item_map[inter], "hand": "both" if inter == "read_book" else "right"}
+            if "pose" not in ch:
+                pose = {"hold_phone": "holding_phone", "hold_book": "holding_book", "read_book": "reading", "hold_cup": "holding_cup", "drink_cup": "drinking"}[inter]
+
+        if resolved_hold is None:
+            _pose_default_hold = {
+                "holding_phone": {"right": "phone"}, "using_phone": {"right": "phone"}, "phone_call": {"right": "phone"},
+                "sitting_phone": {"right": "phone"}, "sofa_phone": {"right": "phone"}, "walk_with_phone": {"right": "phone"},
+                "holding_book": {"right": "book"}, "reading": {"right": "book"}, "walk_with_book": {"right": "book"},
+                "holding_cup": {"right": "coffee_mug"}, "drinking": {"right": "coffee_mug"}, "walk_with_cup": {"right": "coffee_mug"},
+            }
+            resolved_hold = _pose_default_hold.get(pose)
+
+        proj = cam.project_point(wpos)
+        if proj is None:
+            continue
+        fx, fy, depth = proj
+        _draw_floor_shadow_3d(ctx, cam, wpos[0], wpos[2], 0.34, 0.20, alpha=0.22)
+
+        user_scale = float(ch.get("scale", 1.0))
+        proj_scale = max(0.25, min(2.8, user_scale * (1.72 * f_px / depth) / 255.0))
+        dist_px = dist_m * _HERO_M_TO_PX * proj_scale
+
+        # Convert any 3D IK targets (e.g. desk keyboard) into character patch-local coordinates
+        ik_local: dict[str, tuple[float, float]] = {}
+        if ik_world_3d:
+            base_h = config.CHARACTER_BASE_HEIGHT * proj_scale
+            pw = max(260, int(round(base_h * 1.45)))
+            ph = max(300, int(round(base_h * 1.50)))
+            pcx, pgy = pw * 0.5, ph * 0.88
+            for tk, w3 in ik_world_3d.items():
+                tp = cam.project_point(w3)
+                if tp is not None:
+                    lx = pcx + (tp[0] - fx)
+                    if facing == "left":
+                        lx = pw - lx
+                    ly = pgy + (tp[1] - fy)
+                    ik_local[tk] = (lx, ly)
+
+        char_rgba = character.draw_character(
+            char_id=cid,
+            pose=pose,
+            t=local_t,
+            position=(fx, fy),
+            scale=proj_scale,
+            facing=facing,
+            expression=expr,
+            distance_px=dist_px,
+            scene_u=u,
+            speaking=bool(ch.get("speaking", False)),
+            hold=resolved_hold,
+            is_sitting=is_sitting,
+            ik_targets=ik_local or None,
+            l_hand_gesture=str(l_gest) if l_gest else None,
+            r_hand_gesture=str(r_gest) if r_gest else None,
+            shirt_color_override=ch.get("shirt_color"),
+            npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+            role=ch.get("role"),
+            clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+            limb_visibility={"shadow": False},  # 3D floor shadow already drawn on floor plane!
+        )
+        char_centers[cid] = (fx, fy - 140.0 * proj_scale)
+        char_items.append({
+            "kind": "character",
+            "depth": depth + depth_bias,
+            "rgba": char_rgba,
+            "foot_xy": (fx, fy),
+        })
+
+    canvas_rgba = style_lib.surface_to_pil(surf)
+
+    # 2. Sort 3D props and 2D characters back-to-front by camera depth so occlusion is exact
+    render_queue: list[dict[str, Any]] = []
+    for o in objs_3d:
+        pos = o.get("position") or [o.get("x", 0.0), o.get("y", 0.0), o.get("z", 0.0)]
+        cam_p = cam.world_to_camera(np.array([float(pos[0]), float(pos[1]), float(pos[2])], dtype=np.float64))
+        depth_o = float(-cam_p[2])
+        if depth_o > 0.18:
+            render_queue.append({"kind": "prop_3d", "depth": depth_o, "obj": o})
+    render_queue.extend(char_items)
+    render_queue.sort(key=lambda it: it["depth"], reverse=True)
+
+    # 3. Composite sorted entities (batch consecutive 3D props on a fresh cairo surface for speed)
+    prop_batch: list[dict[str, Any]] = []
+
+    def _flush_props() -> None:
+        nonlocal prop_batch
+        if not prop_batch:
+            return
+        psurf = cairo.ImageSurface(cairo.FORMAT_ARGB32, out_w, out_h)
+        pctx = cairo.Context(psurf)
+        pctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        pctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        for po in prop_batch:
+            _draw_prop_3d(pctx, cam, po)
+        canvas_rgba.alpha_composite(style_lib.surface_to_pil(psurf))
+        prop_batch = []
+
+    for item in render_queue:
+        if item["kind"] == "prop_3d":
+            prop_batch.append(item["obj"])
+        else:
+            _flush_props()
+            ch_im = item["rgba"]
+            fx, fy = item["foot_xy"]
+            ax, ay = ch_im.info.get("anchor", (ch_im.width // 2, int(ch_im.height * 0.88)))
+            canvas_rgba.alpha_composite(ch_im, dest=(int(round(fx - ax)), int(round(fy - ay))))
+    _flush_props()
+
+    return canvas_rgba, char_centers
+

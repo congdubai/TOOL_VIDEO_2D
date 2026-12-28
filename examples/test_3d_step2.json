@@ -1,0 +1,141 @@
+{
+  "schema_version": "8.0",
+  "title": "Test_3D_Step2_Desk_Sofa_Hold",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 42,
+  "subtitle_style": { "enabled": true, "burn_in": true },
+  "scenes": [
+    {
+      "id": "s01_3d_sit_at_desk",
+      "space": "3d",
+      "start": 0.0,
+      "end": 2.5,
+      "subtitle": "Bước 2A: Ngồi bàn làm việc 3D (gõ laptop + tự động vẽ ghế 3D + camera xoay ±8°)",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#3d4a5c",
+        "floor_color": "#7b6756",
+        "rug_color": "#4f6873"
+      },
+      "camera_3d": {
+        "pos_start": [-0.55, 1.44, 4.9],
+        "pos_end": [0.45, 1.40, 4.25],
+        "yaw_start": -8.0,
+        "yaw_end": 8.0,
+        "pitch_start": -6.0,
+        "pitch_end": -6.0,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "shelf_1", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_1", "type": "lamp_3d", "position": [-2.70, 0.0, -2.20] },
+        { "id": "desk_1", "type": "desk_3d", "position": [0.45, 0.0, -0.30], "size": [1.42, 0.76, 0.78] },
+        { "id": "plant_1", "type": "plant_3d", "position": [-2.10, 0.0, 0.55] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "typing",
+          "expression": "thinking",
+          "facing": "right",
+          "interact_with": "desk_1",
+          "interaction": "sit_at_desk",
+          "scale": 1.0
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.02 },
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "s02_3d_sit_on_sofa_phone",
+      "space": "3d",
+      "start": 2.5,
+      "end": 5.0,
+      "subtitle": "Bước 2B: Ngồi sofa 3D cầm điện thoại (camera tiến vào & lia nhẹ)",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#394656",
+        "floor_color": "#746050",
+        "rug_color": "#586b72"
+      },
+      "camera_3d": {
+        "pos_start": [0.50, 1.45, 5.1],
+        "pos_end": [-0.35, 1.38, 4.35],
+        "yaw_start": 7.0,
+        "yaw_end": -7.0,
+        "pitch_start": -6.0,
+        "pitch_end": -5.5,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "lamp_2", "type": "lamp_3d", "position": [-2.35, 0.0, -1.65] },
+        { "id": "sofa_1", "type": "sofa_3d", "position": [-0.15, 0.0, -0.95], "size": [2.25, 0.94, 0.92] },
+        { "id": "table_coffee", "type": "table_3d", "position": [0.35, 0.0, 0.85], "size": [1.15, 0.46, 0.58] },
+        { "id": "plant_2", "type": "plant_3d", "position": [2.25, 0.0, -1.35] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "sofa_phone",
+          "expression": "happy",
+          "facing": "right",
+          "interact_with": "sofa_1",
+          "interaction": "sit_on_sofa",
+          "seat_offset_x": -0.30,
+          "scale": 1.0
+        }
+      ],
+      "post_processing": { "color_grade": "warm_cozy", "grain": 0.02 },
+      "transition": { "type": "crossfade", "duration": 0.3, "easing": "ease_in_out" }
+    },
+    {
+      "id": "s03_3d_walk_with_cup",
+      "space": "3d",
+      "start": 5.0,
+      "end": 7.5,
+      "subtitle": "Bước 2C: Đi bộ cầm cốc cà phê trong phòng 3D",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#3d4a5c",
+        "floor_color": "#7b6756",
+        "rug_color": "#4f6873"
+      },
+      "camera_3d": {
+        "pos_start": [-0.25, 1.46, 5.0],
+        "pos_end": [0.35, 1.46, 4.65],
+        "yaw_start": -5.0,
+        "yaw_end": 5.0,
+        "pitch_start": -6.0,
+        "pitch_end": -6.0,
+        "fov": 42.0
+      },
+      "objects_3d": [
+        { "id": "shelf_3", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "table_3", "type": "table_3d", "position": [0.55, 0.0, 1.15], "size": [1.30, 0.72, 0.68] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walk_with_cup",
+          "expression": "happy",
+          "facing": "right",
+          "position_3d": [-1.75, 0.0, -0.75],
+          "move_to_3d": [1.25, 0.0, 0.35],
+          "move_duration": 2.5,
+          "hold": { "right": "coffee_mug" },
+          "scale": 1.0
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.02 },
+      "transition": { "type": "crossfade", "duration": 0.3, "easing": "ease_in_out" }
+    }
+  ]
+}
+

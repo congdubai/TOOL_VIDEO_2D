@@ -1,0 +1,106 @@
+{
+  "schema_version": "8.0",
+  "title": "Test_3D_Step1_Room_Stand_Walk",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 42,
+  "subtitle_style": { "enabled": true, "burn_in": true },
+  "scenes": [
+    {
+      "id": "s01_3d_stand_cam_orbit",
+      "space": "3d",
+      "start": 0.0,
+      "end": 3.0,
+      "subtitle": "Bước 1A: Nhân vật 2D đứng yên trên sàn 3D khi camera lia ngang, tiến vào & xoay ±12°",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#3d4a5c",
+        "floor_color": "#7b6756",
+        "rug_color": "#4f6873",
+        "window": true,
+        "painting": true
+      },
+      "camera_3d": {
+        "pos_start": [-0.9, 1.48, 5.4],
+        "pos_end": [0.85, 1.42, 4.35],
+        "yaw_start": -12.0,
+        "yaw_end": 12.0,
+        "pitch_start": -6.5,
+        "pitch_end": -5.5,
+        "fov": 42.0,
+        "easing": "ease_in_out"
+      },
+      "objects_3d": [
+        { "id": "shelf_back", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_back", "type": "lamp_3d", "position": [-2.75, 0.0, -2.25] },
+        { "id": "plant_mid", "type": "plant_3d", "position": [-2.25, 0.0, -0.45] },
+        { "id": "table_fg", "type": "table_3d", "position": [1.35, 0.0, 1.25], "size": [1.25, 0.72, 0.68] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "waving",
+          "expression": "happy",
+          "facing": "right",
+          "position_3d": [-0.2, 0.0, -0.25],
+          "scale": 1.0
+        }
+      ],
+      "effects": [
+        { "type": "dust", "density": 0.35, "opacity": 0.25, "seed": 11 }
+      ],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.02 },
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "s02_3d_walk_occlusion",
+      "space": "3d",
+      "start": 3.0,
+      "end": 6.5,
+      "subtitle": "Bước 1B: Nhân vật đi từ xa lại gần & đi ngang phía sau bàn 3D (đúng tỉ lệ & che khuất)",
+      "room_3d": {
+        "width": 7.6,
+        "depth": 5.8,
+        "height": 3.3,
+        "wall_color": "#3d4a5c",
+        "floor_color": "#7b6756",
+        "rug_color": "#4f6873",
+        "window": true,
+        "painting": true
+      },
+      "camera_3d": {
+        "pos_start": [0.3, 1.46, 5.1],
+        "pos_end": [-0.35, 1.46, 4.75],
+        "yaw_start": 6.0,
+        "yaw_end": -6.0,
+        "pitch_start": -6.0,
+        "pitch_end": -6.0,
+        "fov": 42.0,
+        "easing": "ease_in_out"
+      },
+      "objects_3d": [
+        { "id": "shelf_back_2", "type": "bookshelf_3d", "position": [2.45, 0.0, -2.55] },
+        { "id": "lamp_back_2", "type": "lamp_3d", "position": [-2.75, 0.0, -2.25] },
+        { "id": "plant_fg_2", "type": "plant_3d", "position": [-1.85, 0.0, 1.15] },
+        { "id": "table_fg_2", "type": "table_3d", "position": [0.55, 0.0, 1.15], "size": [1.35, 0.74, 0.72] }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "pose": "walking",
+          "expression": "happy",
+          "facing": "right",
+          "position_3d": [-1.95, 0.0, -1.35],
+          "move_to_3d": [1.65, 0.0, 0.55],
+          "move_duration": 3.5,
+          "scale": 1.0
+        }
+      ],
+      "post_processing": { "color_grade": "clean_explainer", "grain": 0.02 },
+      "transition": { "type": "crossfade", "duration": 0.3, "easing": "ease_in_out" }
+    }
+  ]
+}
+
