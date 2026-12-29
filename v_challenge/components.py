@@ -17,6 +17,9 @@ SUPPORTED_CHALLENGE_COMPONENTS: tuple[str, ...] = (
     "word_pop",
     "question_card",
     "stat_board",
+    "comic_tag",
+    "item_cards",
+    "wooden_board",
 )
 
 
@@ -237,6 +240,115 @@ def render_challenge_components(
                 draw.rounded_rectangle([x0 + int(16 * sc), ry, x0 + bw - int(16 * sc), ry + row_h], radius=int(10 * sc), fill=(30, 41, 64, 255))
                 draw.text((x0 + int(28 * sc), ry + row_h * 0.5), str(r_it.get("label", "")), font=_font(int(24 * sc)), fill=(226, 232, 240, 255), anchor="lm")
                 draw.text((x0 + bw - int(28 * sc), ry + row_h * 0.5), str(r_it.get("value", "")), font=_font(int(28 * sc)), fill=(*rcol, 255), anchor="rm")
+
+        elif ctype == "comic_tag":
+            # Tilted comic sticker pill with thick black border & hard offset shadow (like "5 PHÚT SAU" / "1 XẤP BẠT")
+            txt = str(comp.get("text", "5 MINUTES LATER")).upper()
+            bg = _rgb(comp.get("bg_color"), (250, 204, 21))
+            fg = _rgb(comp.get("text_color"), (20, 24, 34))
+            cx = float(comp.get("x", 0.5)) * out_w
+            cy = float(comp.get("y", 0.14)) * out_h
+            tilt = float(comp.get("tilt_deg", -2.5))
+            fsz = int(float(comp.get("font_size", 48)) * sc)
+            fnt = _font(fsz)
+            tb = draw.textbbox((0, 0), txt, font=fnt)
+            tw, th = tb[2] - tb[0], tb[3] - tb[1]
+            pad_x, pad_y = int(34 * sc), int(18 * sc)
+            bw, bh = tw + pad_x * 2, th + pad_y * 2
+            tag_im = Image.new("RGBA", (bw + 20, bh + 20), (0, 0, 0, 0))
+            td = ImageDraw.Draw(tag_im, "RGBA")
+            off = max(4, int(7 * sc))
+            td.rounded_rectangle([8 + off, 8 + off, 8 + bw + off, 8 + bh + off], radius=int(18 * sc), fill=(20, 22, 28, 255))
+            td.rounded_rectangle([8, 8, 8 + bw, 8 + bh], radius=int(18 * sc), fill=(*bg, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+            td.text((8 + bw * 0.5, 8 + bh * 0.5), txt, font=fnt, fill=(*fg, 255), anchor="mm")
+            rot = tag_im.rotate(tilt, resample=Image.Resampling.BICUBIC, expand=True)
+            layer.alpha_composite(rot, dest=(int(cx - rot.width * 0.5), int(cy - rot.height * 0.5)))
+            draw = ImageDraw.Draw(layer, "RGBA")
+
+        elif ctype == "item_cards":
+            # Sequential comic inventory cards: cream body, thick black outline, hard shadow, yellow label footer
+            items = comp.get("items") or [
+                {"icon": "firewood", "label": "FIREWOOD"},
+                {"icon": "coconut", "label": "COCONUTS"},
+                {"icon": "knife", "label": "1 KNIFE"},
+            ]
+            cx_g = float(comp.get("x", 0.62)) * out_w
+            cy_g = float(comp.get("y", 0.46)) * out_h
+            cw, ch_c = int(260 * sc), int(270 * sc)
+            gap = int(28 * sc)
+            n_it = min(4, len(items))
+            stagger = float(comp.get("stagger", 0.35))
+            cols = min(2, n_it) if n_it > 2 else n_it
+            rows_n = math.ceil(n_it / max(1, cols))
+            tot_w = cols * cw + (cols - 1) * gap
+            tot_h = rows_n * ch_c + (rows_n - 1) * gap
+            sx0 = int(cx_g - tot_w * 0.5)
+            sy0 = int(cy_g - tot_h * 0.5)
+            st_ic = float(comp.get("start_t", 0.0))
+            for idx_i, it in enumerate(items[:4]):
+                if local_t < st_ic + idx_i * stagger:
+                    continue
+                r_i, c_i = idx_i // cols, idx_i % cols
+                bx = sx0 + c_i * (cw + gap)
+                by = sy0 + r_i * (ch_c + gap)
+                off = max(5, int(9 * sc))
+                # Hard offset shadow + cream card
+                draw.rounded_rectangle([bx + off, by + off, bx + cw + off, by + ch_c + off], radius=int(22 * sc), fill=(20, 22, 28, 255))
+                draw.rounded_rectangle([bx, by, bx + cw, by + ch_c], radius=int(22 * sc), fill=(255, 253, 240, 255), outline=(20, 22, 28, 255), width=max(3, int(6 * sc)))
+                # Yellow footer bar
+                fh = int(62 * sc)
+                draw.rounded_rectangle([bx, by + ch_c - fh, bx + cw, by + ch_c], radius=int(20 * sc), fill=(250, 204, 21, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                draw.text((bx + cw * 0.5, by + ch_c - fh * 0.5), str(it.get("label", "")).upper(), font=_font(int(26 * sc)), fill=(20, 24, 34, 255), anchor="mm")
+                # Clean vector icon in card center
+                icx, icy = bx + cw // 2, by + int((ch_c - fh) * 0.52)
+                icon = str(it.get("icon", "firewood")).lower()
+                if icon == "firewood":
+                    for dy_w in (-18, 2, 22):
+                        draw.rounded_rectangle([icx - int(62 * sc), icy + int(dy_w * sc), icx + int(62 * sc), icy + int((dy_w + 18) * sc)], radius=int(7 * sc), fill=(150, 96, 52, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                elif icon == "coconut":
+                    for ox_c, oy_c in ((-28, 12), (28, 12), (0, -24)):
+                        r_c = int(30 * sc)
+                        draw.ellipse([icx + int(ox_c * sc) - r_c, icy + int(oy_c * sc) - r_c, icx + int(ox_c * sc) + r_c, icy + int(oy_c * sc) + r_c], fill=(122, 74, 38, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                elif icon == "fish":
+                    draw.polygon([(icx + int(34 * sc), icy), (icx + int(72 * sc), icy - int(28 * sc)), (icx + int(72 * sc), icy + int(28 * sc))], fill=(56, 168, 224, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                    draw.ellipse([icx - int(64 * sc), icy - int(32 * sc), icx + int(44 * sc), icy + int(32 * sc)], fill=(82, 196, 246, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                    draw.ellipse([icx - int(38 * sc), icy - int(10 * sc), icx - int(24 * sc), icy + int(4 * sc)], fill=(255, 255, 255, 255), outline=(20, 22, 28, 255), width=2)
+                elif icon == "knife":
+                    draw.rounded_rectangle([icx - int(72 * sc), icy - int(18 * sc), icx - int(6 * sc), icy + int(18 * sc)], radius=int(8 * sc), fill=(196, 54, 46, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                    draw.polygon([(icx - int(8 * sc), icy - int(16 * sc)), (icx + int(58 * sc), icy - int(16 * sc)), (icx + int(76 * sc), icy + int(4 * sc)), (icx + int(56 * sc), icy + int(16 * sc)), (icx - int(8 * sc), icy + int(16 * sc))], fill=(216, 224, 236, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+                else:
+                    draw.rounded_rectangle([icx - int(56 * sc), icy - int(36 * sc), icx + int(56 * sc), icy + int(36 * sc)], radius=int(12 * sc), fill=(56, 130, 226, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+
+        elif ctype == "wooden_board":
+            # In-world wooden-framed leaderboard standing on two wooden posts (inspired by reference!)
+            rows = comp.get("rows") or [
+                {"rank": 1, "name": "1 PERSON (Solo)", "score": "92 pts", "highlight": True},
+                {"rank": 2, "name": "100 PEOPLE (Crowd)", "score": "48 pts", "highlight": False},
+            ]
+            title_wb = str(comp.get("title", "LEADERBOARD")).upper()
+            cx = float(comp.get("x", 0.34)) * out_w
+            cy = float(comp.get("y", 0.48)) * out_h
+            bw = int(float(comp.get("width", 0.40)) * out_w)
+            row_h = int(68 * sc)
+            bh = int(105 * sc) + len(rows) * (row_h + int(10 * sc))
+            x0, y0 = int(cx - bw * 0.5), int(cy - bh * 0.5)
+            # Two wooden support posts going down into the sand
+            pw_p = int(22 * sc)
+            for px_p in (x0 + int(bw * 0.22), x0 + int(bw * 0.78)):
+                draw.rectangle([px_p - pw_p // 2, y0 + bh - 6, px_p + pw_p // 2, out_h], fill=(132, 86, 48, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+            # Wooden frame + cream board face
+            pad = int(16 * sc)
+            draw.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=int(18 * sc), fill=(166, 112, 62, 255), outline=(20, 22, 28, 255), width=max(3, int(6 * sc)))
+            draw.rounded_rectangle([x0 + pad, y0 + pad, x0 + bw - pad, y0 + bh - pad], radius=int(10 * sc), fill=(255, 252, 238, 255), outline=(20, 22, 28, 255), width=max(2, int(4 * sc)))
+            draw.text((cx, y0 + int(52 * sc)), title_wb, font=_font(int(40 * sc)), fill=(214, 42, 42, 255), anchor="mm")
+            for idx_r, row in enumerate(rows[:6]):
+                ry = y0 + int(92 * sc) + idx_r * (row_h + int(10 * sc))
+                if row.get("highlight"):
+                    draw.rectangle([x0 + pad + 4, ry, x0 + bw - pad - 4, ry + row_h], fill=(254, 215, 215, 255))
+                draw.text((x0 + int(46 * sc), ry + row_h * 0.5), str(row.get("rank", idx_r + 1)), font=_font(int(34 * sc)), fill=(214, 42, 42, 255) if row.get("highlight") else (46, 56, 132, 255), anchor="lm")
+                draw.text((x0 + int(105 * sc), ry + row_h * 0.5), str(row.get("name", "")).upper(), font=_font(int(30 * sc)), fill=(24, 28, 36, 255), anchor="lm")
+                if row.get("score"):
+                    draw.text((x0 + bw - int(36 * sc), ry + row_h * 0.5), str(row.get("score", "")), font=_font(int(30 * sc)), fill=(24, 28, 36, 255), anchor="rm")
 
     return layer if drew else None
 

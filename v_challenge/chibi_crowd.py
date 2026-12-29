@@ -476,6 +476,7 @@ def render_chibi_sprite(
     outfit: str = "tshirt",
     accessory: str = "none",
     face_style: str = "chibi",
+    hold_item: str = "none",
     size_px: int = 160,
 ) -> Image.Image:
     """Render 1 high-craft 2D Cartoon Chibi Vector sprite (cached by visual attributes)."""
@@ -487,9 +488,10 @@ def render_chibi_sprite(
     of = str(outfit or "tshirt").strip().lower()
     ac = str(accessory or "none").strip().lower()
     fs = str(face_style or "chibi").strip().lower()
+    hi = str(hold_item or "none").strip().lower()
     sz = max(36, int(round(size_px / 8.0) * 8))
 
-    ckey = (hs, str(hair_color), str(skin_color), str(shirt_color), str(pants_color), ex, gl, ps, fc, of, ac, fs, sz)
+    ckey = (hs, str(hair_color), str(skin_color), str(shirt_color), str(pants_color), ex, gl, ps, fc, of, ac, fs, hi, sz)
     cached = _CHIBI_SPRITE_CACHE.get(ckey)
     if cached is not None:
         return cached
@@ -712,6 +714,74 @@ def render_chibi_sprite(
                 ctx.curve_to(100.0, 52.0, 60.0, 52.0, 31.0, 60.0)
                 ctx.close_path()
                 _fill_stroke(ctx, (0.94, 0.28, 0.24), 2.6)
+
+    # 8. Optional Held Action Item (drawn in front of torso/hands so actions read clearly!)
+    if hi == "firewood":
+        # Bundle of 3 wooden logs hugged in front of chest + hugging hands
+        for ly_w in (144.0, 134.0, 125.0):
+            _rounded_rect(ctx, 44.0, ly_w, 72.0, 13.0, 5.0)
+            _fill_stroke(ctx, (0.56, 0.36, 0.20), 2.6)
+        for hx in (49.0, 111.0):
+            ctx.arc(hx, 138.0, 7.6, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, skin_rgb, 2.6)
+    elif hi == "coconut":
+        # Hugging a round tropical coconut with both hands
+        ctx.arc(80.0, 138.0, 19.0, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, (0.46, 0.28, 0.14), 2.8)
+        for dx_d, dy_d in ((-5.0, -4.0), (5.0, -4.0), (0.0, 4.0)):
+            ctx.arc(80.0 + dx_d, 138.0 + dy_d, 2.5, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(0.24, 0.14, 0.08)
+            ctx.fill()
+        for hx in (59.0, 101.0):
+            ctx.arc(hx, 140.0, 7.5, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, skin_rgb, 2.6)
+    elif hi == "hammer":
+        # Wooden handle + metal head raised cleanly outside right shoulder (no face overlap!)
+        ctx.save()
+        ctx.translate(130.0, 124.0)
+        ctx.rotate(0.32)
+        _rounded_rect(ctx, -4.0, -34.0, 8.0, 40.0, 3.0)
+        _fill_stroke(ctx, (0.62, 0.40, 0.22), 2.4)
+        _rounded_rect(ctx, -16.0, -44.0, 32.0, 14.0, 4.0)
+        _fill_stroke(ctx, (0.42, 0.46, 0.54), 2.6)
+        ctx.restore()
+    elif hi == "fish":
+        # Holding a wriggling blue cartoon fish in both hands
+        ctx.save()
+        ctx.translate(82.0, 140.0)
+        ctx.move_to(22.0, 0.0)
+        ctx.line_to(35.0, -11.0)
+        ctx.line_to(35.0, 11.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.20, 0.64, 0.88), 2.4)
+        ctx.save()
+        ctx.scale(24.0, 12.0)
+        ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
+        ctx.restore()
+        _fill_stroke(ctx, (0.30, 0.78, 0.96), 2.6)
+        ctx.arc(-11.0, -2.0, 3.2, 0, 2.0 * math.pi)
+        ctx.set_source_rgb(1.0, 1.0, 1.0)
+        ctx.fill()
+        ctx.arc(-12.0, -2.0, 1.6, 0, 2.0 * math.pi)
+        ctx.set_source_rgb(*_INK)
+        ctx.fill()
+        ctx.restore()
+        for hx in (56.0, 102.0):
+            ctx.arc(hx, 142.0, 7.2, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, skin_rgb, 2.5)
+    elif hi == "torch":
+        # Lit survival torch in right hand (lighting campfire!)
+        ctx.save()
+        ctx.translate(124.0, 116.0)
+        ctx.rotate(0.25)
+        _rounded_rect(ctx, -4.5, -24.0, 9.0, 38.0, 3.5)
+        _fill_stroke(ctx, (0.52, 0.32, 0.18), 2.4)
+        ctx.arc(0.0, -30.0, 12.0, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, (0.98, 0.46, 0.12), 2.4)
+        ctx.arc(0.0, -28.0, 6.5, 0, 2.0 * math.pi)
+        ctx.set_source_rgb(1.0, 0.88, 0.24)
+        ctx.fill()
+        ctx.restore()
 
     ctx.restore()
     img = style_lib.surface_to_pil(surf)
