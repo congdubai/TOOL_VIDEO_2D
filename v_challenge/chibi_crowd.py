@@ -29,6 +29,7 @@ SUPPORTED_CHIBI_EXPRESSIONS: tuple[str, ...] = (
     "happy",
     "neutral",
     "shocked",
+    "o_eyes",
     "angry",
     "tired",
     "smug",
@@ -290,13 +291,20 @@ def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
             ctx.set_source_rgb(*_INK)
             ctx.set_line_width(3.6)
             ctx.stroke()
-        elif ex in ("shocked", "scared"):
-            r_eye = 9.0 if ex == "shocked" else 8.4
+        elif ex in ("shocked", "scared", "o_eyes"):
+            r_eye = 11.2 if ex == "o_eyes" else (9.2 if ex == "shocked" else 8.4)
             ctx.arc(ex_p, eye_y, r_eye, 0, 2.0 * math.pi)
-            _fill_stroke(ctx, (1.0, 1.0, 1.0), 2.6)
-            ctx.arc(ex_p, eye_y + (1.0 if ex == "scared" else 0.0), 2.8, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, (1.0, 1.0, 1.0), 3.0 if ex == "o_eyes" else 2.6)
+            pr = 2.2 if ex == "o_eyes" else 2.8
+            ctx.arc(ex_p, eye_y + (1.0 if ex == "scared" else 0.0), pr, 0, 2.0 * math.pi)
             ctx.set_source_rgb(*_INK)
             ctx.fill()
+            if ex == "o_eyes":
+                # Concentric comic shock ring inside wide O-eye
+                ctx.arc(ex_p, eye_y, 6.2, 0, 2.0 * math.pi)
+                ctx.set_source_rgba(0.10, 0.12, 0.18, 0.25)
+                ctx.set_line_width(1.4)
+                ctx.stroke()
         elif ex == "tired":
             # Half-closed heavy eyelids
             ctx.arc(ex_p, eye_y + 1.0, 6.2, 0.0, math.pi)
@@ -357,8 +365,8 @@ def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
             tilt = -4.5 if idx == 0 else 4.5
             ctx.move_to(ex_p - 7.5, eye_y - 13.0 - tilt)
             ctx.line_to(ex_p + 7.5, eye_y - 13.0 + tilt)
-        elif ex == "shocked":
-            ctx.arc(ex_p, eye_y - 13.0, 7.5, math.pi * 1.15, math.pi * 1.85)
+        elif ex in ("shocked", "o_eyes"):
+            ctx.arc(ex_p, eye_y - (15.5 if ex == "o_eyes" else 13.0), 7.8, math.pi * 1.15, math.pi * 1.85)
         elif ex in ("confused", "thinking"):
             if idx == 0:
                 ctx.move_to(ex_p - 7.0, eye_y - 11.5)
@@ -396,13 +404,21 @@ def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
         ctx.move_to(71.0, my + 1.0)
         ctx.curve_to(78.0, my + 6.0, 87.0, my + 4.0, 92.0, my - 2.0)
         ctx.stroke()
-    elif ex == "shocked":
+    elif ex in ("shocked", "o_eyes"):
         ctx.save()
-        ctx.translate(80.0, my + 1.5)
-        ctx.scale(6.8, 8.2)
+        ctx.translate(80.0, my + 2.0)
+        ctx.scale(8.4 if ex == "o_eyes" else 6.8, 10.2 if ex == "o_eyes" else 8.2)
         ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
         ctx.restore()
-        _fill_stroke(ctx, (0.74, 0.22, 0.28), 2.8)
+        _fill_stroke(ctx, (0.74, 0.22, 0.28), 3.0)
+        if ex == "o_eyes":
+            ctx.save()
+            ctx.translate(80.0, my + 6.5)
+            ctx.scale(5.0, 3.2)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
+            ctx.set_source_rgb(0.98, 0.56, 0.58)
+            ctx.fill()
     elif ex == "scared":
         # Wavy trembling mouth
         ctx.move_to(70.0, my + 3.0)
@@ -426,14 +442,28 @@ def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
         ctx.curve_to(77.0, my + 4.0, 83.0, my + 4.0, 88.0, my + 1.0)
         ctx.stroke()
 
-    # Emotion accents (sweat drop / anger mark)
-    if ex in ("sweating", "worried", "scared", "tired"):
-        ctx.new_path()
-        ctx.move_to(120.0, 50.0)
-        ctx.curve_to(127.0, 61.0, 126.0, 70.0, 120.0, 70.0)
-        ctx.curve_to(114.0, 70.0, 113.0, 61.0, 120.0, 50.0)
-        ctx.close_path()
-        _fill_stroke(ctx, (0.42, 0.84, 0.98), 2.2)
+    # Emotion accents (sweat drops / shock lines / anger mark)
+    if ex in ("sweating", "worried", "scared", "tired", "o_eyes"):
+        drops = ((121.0, 48.0, 1.0), (132.0, 66.0, 0.72)) if ex in ("sweating", "o_eyes") else ((120.0, 50.0, 1.0),)
+        for dx_s, dy_s, dsc in drops:
+            ctx.save()
+            ctx.translate(dx_s, dy_s)
+            ctx.scale(dsc, dsc)
+            ctx.new_path()
+            ctx.move_to(0.0, 0.0)
+            ctx.curve_to(7.5, 11.5, 6.5, 21.0, 0.0, 21.0)
+            ctx.curve_to(-6.5, 21.0, -7.5, 11.5, 0.0, 0.0)
+            ctx.close_path()
+            _fill_stroke(ctx, (0.42, 0.84, 0.98), 2.2)
+            ctx.restore()
+        if ex == "o_eyes":
+            # Comic shock rays above/beside head
+            ctx.set_source_rgb(0.98, 0.78, 0.14)
+            ctx.set_line_width(3.0)
+            for rx0, ry0, rx1, ry1 in ((22, 34, 10, 22), (18, 52, 6, 48), (138, 34, 150, 22), (142, 52, 154, 48)):
+                ctx.move_to(rx0, ry0)
+                ctx.line_to(rx1, ry1)
+                ctx.stroke()
     elif ex == "angry":
         # Classic anime/cartoon anger cross mark on temple
         ctx.set_source_rgb(0.92, 0.24, 0.24)
@@ -517,42 +547,82 @@ def render_chibi_sprite(
     pants_rgb = _rgb01(pants_color, (0.18, 0.24, 0.34))
     sw = 3.2
 
-    # 1. Soft ground contact shadow
+    # 1. Soft ground contact shadow (smaller when jumping, shifted when falling)
+    sh_rx = 22.0 if ps == "jump" else (42.0 if ps == "fall" else 34.0)
+    sh_al = 0.14 if ps == "jump" else 0.22
     ctx.save()
     ctx.translate(80.0, 195.0)
-    ctx.scale(34.0, 7.2)
+    ctx.scale(sh_rx, 7.2)
     ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
     ctx.restore()
-    ctx.set_source_rgba(0.05, 0.06, 0.09, 0.22)
+    ctx.set_source_rgba(0.05, 0.06, 0.09, sh_al)
     ctx.fill()
+
+    # Dynamic body-level pose transform (jump lift, run lean, grab lunge, fall tumble!)
+    body_transformed = ps in ("jump", "fall", "grab", "tug", "run")
+    if body_transformed:
+        ctx.save()
+        if ps == "jump":
+            ctx.translate(0.0, -14.0)
+        elif ps == "fall":
+            ctx.translate(80.0, 122.0)
+            ctx.scale(0.84, 0.84)
+            ctx.rotate(-0.46)
+            ctx.translate(-80.0, -122.0)
+        elif ps in ("grab", "tug"):
+            ctx.translate(80.0, 175.0)
+            ctx.rotate(0.18)
+            ctx.translate(-80.0, -175.0)
+        elif ps == "run":
+            ctx.translate(80.0, 180.0)
+            ctx.rotate(0.10)
+            ctx.translate(-80.0, -180.0)
 
     # 1b. Optional backpack behind torso
     if ac == "backpack":
         _rounded_rect(ctx, 44.0, 114.0, 72.0, 48.0, 14.0)
         _fill_stroke(ctx, (0.54, 0.36, 0.22), sw)
 
-    # 2. Chibi stubby legs & detailed sneakers (with white sole)
-    leg_dx = 12.5
-    step_l = -5.5 if ps in ("run", "walk") else 0.0
-    step_r = 5.5 if ps in ("run", "walk") else 0.0
-    for idx_l, (lx, sy) in enumerate(((80.0 - leg_dx, step_l), (80.0 + leg_dx, step_r))):
-        _rounded_rect(ctx, lx - 8.0, 152.0 + sy, 16.0, 29.0, 7.0)
+    # 2. Chibi stubby legs & detailed sneakers (dynamic per pose: run, jump, fall, grab/tug!)
+    leg_dx = 15.5 if ps in ("run", "jump", "fall", "grab", "tug") else 12.5
+    if ps == "run":
+        leg_angles = (0.48, -0.48)
+        leg_ys = (-6.0, 4.0)
+    elif ps == "jump":
+        leg_angles = (0.52, -0.52)
+        leg_ys = (-10.0, -10.0)
+    elif ps == "fall":
+        leg_angles = (-0.65, 0.42)
+        leg_ys = (-8.0, 2.0)
+    elif ps in ("grab", "tug"):
+        leg_angles = (0.32, -0.28)
+        leg_ys = (2.0, -2.0)
+    else:
+        leg_angles = (0.0, 0.0)
+        leg_ys = (-4.0, 4.0) if ps == "walk" else (0.0, 0.0)
+
+    for idx_l, (lx, sy, lang) in enumerate(((80.0 - leg_dx, leg_ys[0], leg_angles[0]), (80.0 + leg_dx, leg_ys[1], leg_angles[1]))):
+        ctx.save()
+        ctx.translate(lx, 156.0 + sy)
+        ctx.rotate(lang)
+        _rounded_rect(ctx, -8.0, -4.0, 16.0, 29.0, 7.0)
         _fill_stroke(ctx, pants_rgb, 3.0)
         # Sneaker body
-        shoe_x = lx - 10.0 if idx_l == 0 else lx - 9.0
-        _rounded_rect(ctx, shoe_x, 176.0 + sy, 21.0, 14.0, 6.0)
+        shoe_x = -10.0 if idx_l == 0 else -9.0
+        _rounded_rect(ctx, shoe_x, 20.0, 21.0, 14.0, 6.0)
         _fill_stroke(ctx, (0.22, 0.25, 0.30), 2.8)
         # White sneaker sole
-        _rounded_rect(ctx, shoe_x + 1.0, 185.0 + sy, 19.0, 4.5, 2.0)
+        _rounded_rect(ctx, shoe_x + 1.0, 29.0, 19.0, 4.5, 2.0)
         ctx.set_source_rgb(0.95, 0.96, 0.98)
         ctx.fill()
+        ctx.restore()
 
     # 3. Back hair layer (skip when using authentic Story Hero head)
     if fs != "story_hero":
         _draw_back_hair(ctx, hs, hair_rgb, sw)
 
-    # 4. Chibi short arms (pose-driven: idle, cheer, wave, panic, point, think, bend/crouch, argue)
-    arm_up = ps in ("cheer", "wave", "panic", "celebrate")
+    # 4. Chibi short arms (pose-driven: idle, cheer, wave, panic, jump, fall, grab, tug, hug, point, think, bend/crouch, argue)
+    arm_up = ps in ("cheer", "wave", "panic", "celebrate", "jump", "fall")
     is_bend = ps in ("bend", "crouch")
     if is_bend:
         ctx.save()
@@ -563,6 +633,12 @@ def render_chibi_sprite(
         ang = (side * -2.25) if arm_up else (side * -0.26)
         if is_bend:
             ang = side * -0.58
+        elif ps in ("grab", "tug"):
+            ang = -1.45 if side == 1 else -1.18
+        elif ps == "hug":
+            ang = side * 0.55
+        elif ps == "run":
+            ang = -1.25 if side == 1 else 0.95
         elif ps == "wave" and side == -1:
             ang = 0.26
         elif ps in ("point", "argue") and side == 1:
@@ -841,6 +917,8 @@ def render_chibi_sprite(
         ctx.restore()
 
     if is_bend:
+        ctx.restore()
+    if body_transformed:
         ctx.restore()
 
     ctx.restore()

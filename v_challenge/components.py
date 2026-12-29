@@ -20,6 +20,7 @@ SUPPORTED_CHALLENGE_COMPONENTS: tuple[str, ...] = (
     "comic_tag",
     "item_cards",
     "wooden_board",
+    "ratio_diagram",
 )
 
 
@@ -349,6 +350,83 @@ def render_challenge_components(
                 draw.text((x0 + int(105 * sc), ry + row_h * 0.5), str(row.get("name", "")).upper(), font=_font(int(30 * sc)), fill=(24, 28, 36, 255), anchor="lm")
                 if row.get("score"):
                     draw.text((x0 + bw - int(36 * sc), ry + row_h * 0.5), str(row.get("score", "")), font=_font(int(30 * sc)), fill=(24, 28, 36, 255), anchor="rm")
+
+        elif ctype == "ratio_diagram":
+            # Crisp comic visual explanation diagram: [Card 1] (op1) [Card 2] (=) [Card 3 + animated ratio bar]
+            title_rd = str(comp.get("title", "SURVIVAL MATH")).upper()
+            left_lbl = str(comp.get("left_label", "1 FISH")).upper()
+            mid_lbl = str(comp.get("mid_label", "25 PEOPLE")).upper()
+            right_lbl = str(comp.get("right_label", "1 TINY BITE!")).upper()
+            right_sub = str(comp.get("right_sub", "4% EACH")).upper()
+            op1 = str(comp.get("op", "÷"))
+            fill_pct = max(0.03, min(1.0, float(comp.get("fill_pct", 0.06))))
+            st_rd = float(comp.get("start_t", 0.0))
+
+            # Title banner
+            _draw_stroked_text(draw, (out_w * 0.5, out_h * 0.14), title_rd, _font(int(64 * sc)), (250, 204, 21, 255), stroke_w=max(4, int(9 * sc)))
+
+            cw, ch_c = int(430 * sc), int(380 * sc)
+            cy = int(out_h * 0.50)
+            xs = (int(out_w * 0.20), int(out_w * 0.50), int(out_w * 0.80))
+            off = max(6, int(10 * sc))
+            fh = int(78 * sc)
+
+            for idx_c, (cx_c, lbl_c, footer_col, delay) in enumerate((
+                (xs[0], left_lbl, (56, 189, 248), 0.0),
+                (xs[1], mid_lbl, (249, 115, 22), 0.35),
+                (xs[2], right_lbl, (239, 68, 68), 0.72),
+            )):
+                if local_t < st_rd + delay:
+                    continue
+                p_c = min(1.0, _pop_scale(local_t, st_rd + delay, 0.22))
+                w_cur, h_cur = int(cw * p_c), int(ch_c * p_c)
+                if w_cur < 20:
+                    continue
+                bx, by = cx_c - w_cur // 2, cy - h_cur // 2
+                draw.rounded_rectangle([bx + off, by + off, bx + w_cur + off, by + h_cur + off], radius=int(26 * sc), fill=(15, 18, 24, 220))
+                draw.rounded_rectangle([bx, by, bx + w_cur, by + h_cur], radius=int(26 * sc), fill=(255, 252, 240, 255), outline=(20, 22, 28, 255), width=max(4, int(6 * sc)))
+                draw.rounded_rectangle([bx, by + h_cur - fh, bx + w_cur, by + h_cur], radius=int(24 * sc), fill=(*footer_col, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                _draw_stroked_text(draw, (cx_c, by + h_cur - fh * 0.5), lbl_c, _font(int(38 * sc)), (255, 255, 255, 255), stroke_w=max(2, int(4 * sc)))
+
+                icx, icy = cx_c, by + int((h_cur - fh) * 0.50)
+                if idx_c == 0:
+                    # Big vector fish icon
+                    draw.polygon([(icx + int(52 * sc), icy), (icx + int(112 * sc), icy - int(44 * sc)), (icx + int(112 * sc), icy + int(44 * sc))], fill=(38, 148, 214, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                    draw.ellipse([icx - int(105 * sc), icy - int(50 * sc), icx + int(68 * sc), icy + int(50 * sc)], fill=(72, 194, 246, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                    draw.ellipse([icx - int(66 * sc), icy - int(18 * sc), icx - int(42 * sc), icy + int(6 * sc)], fill=(255, 255, 255, 255), outline=(20, 22, 28, 255), width=3)
+                    draw.ellipse([icx - int(58 * sc), icy - int(10 * sc), icx - int(48 * sc), icy], fill=(20, 22, 28, 255))
+                elif idx_c == 1:
+                    # Mini 3-row crowd heads icon (representing the 25 people!)
+                    cols_ic = ((56, 189, 248), (244, 63, 94), (34, 197, 94), (168, 85, 247), (249, 115, 22))
+                    for ri in range(3):
+                        n_r = 5 if ri != 1 else 4
+                        r_rad = int((22 + ri * 4) * sc)
+                        ry_ic = icy - int(52 * sc) + ri * int(52 * sc)
+                        for ci in range(n_r):
+                            rx_ic = icx + int((ci - (n_r - 1) * 0.5) * 62 * sc)
+                            col_shirt = cols_ic[(ri * 3 + ci) % len(cols_ic)]
+                            draw.rounded_rectangle([rx_ic - r_rad, ry_ic + r_rad // 2, rx_ic + r_rad, ry_ic + r_rad + int(16 * sc)], radius=int(8 * sc), fill=(*col_shirt, 255), outline=(20, 22, 28, 255), width=3)
+                            draw.ellipse([rx_ic - r_rad, ry_ic - r_rad, rx_ic + r_rad, ry_ic + r_rad], fill=(255, 224, 196, 255), outline=(20, 22, 28, 255), width=3)
+                            draw.ellipse([rx_ic - r_rad // 2, ry_ic - 3, rx_ic - r_rad // 4, ry_ic + 4], fill=(20, 22, 28, 255))
+                            draw.ellipse([rx_ic + r_rad // 4, ry_ic - 3, rx_ic + r_rad // 2, ry_ic + 4], fill=(20, 22, 28, 255))
+                else:
+                    # Animated shrinking/tiny ration progress bar + big warning percentage!
+                    bar_w, bar_h = int(320 * sc), int(58 * sc)
+                    bx_b, by_b = icx - bar_w // 2, icy - int(18 * sc)
+                    u_bar = min(1.0, max(0.0, (local_t - (st_rd + delay)) / 0.55))
+                    cur_pct = 1.0 - (1.0 - fill_pct) * (u_bar * u_bar * (3.0 - 2.0 * u_bar))
+                    draw.rounded_rectangle([bx_b, by_b, bx_b + bar_w, by_b + bar_h], radius=int(16 * sc), fill=(226, 232, 240, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                    fw = max(int(24 * sc), int(bar_w * cur_pct))
+                    draw.rounded_rectangle([bx_b + 3, by_b + 3, bx_b + fw - 3, by_b + bar_h - 3], radius=int(13 * sc), fill=(239, 68, 68, 255))
+                    _draw_stroked_text(draw, (icx, icy - int(66 * sc)), right_sub, _font(int(56 * sc)), (239, 68, 68, 255), stroke_w=max(3, int(6 * sc)))
+                    draw.text((icx, icy + int(76 * sc)), "STILL HUNGRY!", font=_font(int(30 * sc)), fill=(71, 85, 105, 255), anchor="mm")
+
+            # Operator badges between cards ("÷" and "=")
+            for op_x, op_txt, delay_op in (((xs[0] + xs[1]) // 2, op1, 0.28), ((xs[1] + xs[2]) // 2, "=", 0.65)):
+                if local_t >= st_rd + delay_op:
+                    r_op = int(42 * sc)
+                    draw.ellipse([op_x - r_op, cy - r_op, op_x + r_op, cy + r_op], fill=(250, 204, 21, 255), outline=(20, 22, 28, 255), width=max(3, int(5 * sc)))
+                    _draw_stroked_text(draw, (op_x, cy - int(2 * sc)), op_txt, _font(int(54 * sc)), (20, 24, 34, 255), stroke_fill=(255, 255, 255, 255), stroke_w=2)
 
     return layer if drew else None
 

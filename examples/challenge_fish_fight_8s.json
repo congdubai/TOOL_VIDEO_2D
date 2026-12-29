@@ -1,0 +1,236 @@
+{
+  "title": "Challenge_Fish_Fight_8s_Sample",
+  "style": "challenge",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "duration": 8.0,
+  "audio": "D:/TOOL_VIDEO_2D/output/challenge_30s_sfx_bgm.wav",
+  "scenes": [
+    {
+      "id": "s1_wide_25d_crowd",
+      "start": 0.0,
+      "end": 2.2,
+      "setting": "beach_wide",
+      "background": {
+        "color": "#38bdf8"
+      },
+      "speed_lines": true,
+      "camera_25d": {
+        "pan_x": [45, -75],
+        "pan_y": [10, -14],
+        "zoom": [1.0, 1.18],
+        "pivot": [0.56, 0.78]
+      },
+      "fish_spot": {
+        "x": 0.31,
+        "y": 0.88,
+        "scale": 1.95
+      },
+      "crowd": {
+        "count": 21,
+        "max_visible": 21,
+        "layout": "three_row",
+        "rows": 3,
+        "x_min": 0.42,
+        "x_max": 0.95,
+        "y_min": 0.61,
+        "y_max": 0.92,
+        "scale": 0.74,
+        "seed": 19,
+        "surge_towards": [0.31, 0.86, 0.14],
+        "poses": ["run", "jump", "grab", "panic", "point", "fall", "tug"],
+        "expressions": ["angry", "shocked", "o_eyes", "sweating", "determined", "scared"]
+      },
+      "chibis": [
+        {
+          "id": "main_character",
+          "position": [0.13, 0.88],
+          "scale": 0.92,
+          "pose": "panic",
+          "facing": "three_quarter",
+          "expression": "o_eyes",
+          "face_style": "story_hero"
+        }
+      ],
+      "components": [
+        {
+          "type": "day_counter",
+          "label": "DAY",
+          "day": 1,
+          "corner": "top_left"
+        },
+        {
+          "type": "comic_tag",
+          "text": "1 FISH SPOTTED!",
+          "x": 0.54,
+          "y": 0.11,
+          "bg_color": "#facc15",
+          "tilt_deg": -2.5,
+          "font_size": 52
+        }
+      ],
+      "subtitle": "ONE FISH FOR EVERYONE!"
+    },
+    {
+      "id": "s2_fish_tug_closeup",
+      "start": 2.2,
+      "end": 4.2,
+      "setting": "fish_tug_closeup",
+      "background": {
+        "color": "#38bdf8"
+      },
+      "camera_25d": {
+        "pan_x": [0, 0],
+        "pan_y": [6, -12],
+        "zoom": [1.0, 1.14],
+        "pivot": [0.50, 0.64],
+        "shake": 5.5
+      },
+      "chibis": [
+        {
+          "id": "rival_fall",
+          "position": [0.80, 0.77],
+          "size_px": 240,
+          "pose": "fall",
+          "facing": "three_quarter_left",
+          "expression": "o_eyes",
+          "hair_style": "curly",
+          "hair_color": "#4a2e1f",
+          "shirt_color": "#22c55e",
+          "outfit": "hoodie"
+        },
+        {
+          "id": "rival_left",
+          "position": [0.36, 0.89],
+          "size_px": 344,
+          "pose": "tug",
+          "facing": "side",
+          "expression": "angry",
+          "hair_style": "mohawk",
+          "hair_color": "#1e293b",
+          "shirt_color": "#f43f5e",
+          "outfit": "vest"
+        },
+        {
+          "id": "rival_right",
+          "position": [0.64, 0.89],
+          "size_px": 344,
+          "pose": "tug",
+          "facing": "side_left",
+          "expression": "sweating",
+          "hair_style": "cap",
+          "hair_color": "#262322",
+          "shirt_color": "#38bdf8",
+          "outfit": "striped"
+        }
+      ],
+      "components": [
+        {
+          "type": "big_title",
+          "text": "GRAB THAT FISH!",
+          "x": 0.50,
+          "y": 0.14,
+          "color": "#facc15",
+          "font_size": 88,
+          "start_t": 0.15
+        }
+      ],
+      "subtitle": "TOTAL CHAOS ON THE BEACH!"
+    },
+    {
+      "id": "s3_reaction_closeup",
+      "start": 4.2,
+      "end": 6.0,
+      "setting": "reaction_closeup",
+      "background": {
+        "color": "#dc2626",
+        "theme": "red"
+      },
+      "camera_25d": {
+        "zoom": [1.0, 1.15],
+        "pivot": [0.50, 0.58],
+        "shake": 4.0
+      },
+      "chibis": [
+        {
+          "id": "main_character",
+          "position": [0.50, 1.12],
+          "size_px": 640,
+          "pose": "panic",
+          "facing": "front",
+          "expression": "o_eyes",
+          "face_style": "story_hero",
+          "vibrate": true
+        }
+      ],
+      "components": [
+        {
+          "type": "big_title",
+          "text": "1 FISH vs 25 PEOPLE?!",
+          "x": 0.50,
+          "y": 0.14,
+          "color": "#facc15",
+          "font_size": 86,
+          "start_t": 0.05
+        },
+        {
+          "type": "word_pop",
+          "text": "NO WAY!!",
+          "x": 0.80,
+          "y": 0.56,
+          "color": "#ffffff",
+          "font_size": 76,
+          "start_t": 0.55
+        }
+      ],
+      "subtitle": "WAIT... ONLY ONE FISH?!"
+    },
+    {
+      "id": "s4_ratio_diagram",
+      "start": 6.0,
+      "end": 8.0,
+      "setting": "reaction_closeup",
+      "background": {
+        "color": "#1e3a8a",
+        "theme": "blue"
+      },
+      "chibis": [
+        {
+          "id": "main_character",
+          "position": [0.11, 0.96],
+          "size_px": 216,
+          "pose": "hug",
+          "hold_item": "coconut",
+          "facing": "three_quarter",
+          "expression": "smug",
+          "face_style": "story_hero"
+        },
+        {
+          "id": "hungry_crowd",
+          "position": [0.89, 0.96],
+          "size_px": 216,
+          "pose": "fall",
+          "facing": "three_quarter_left",
+          "expression": "sweating",
+          "hair_style": "cap",
+          "shirt_color": "#f43f5e",
+          "outfit": "hoodie"
+        }
+      ],
+      "components": [
+        {
+          "type": "ratio_diagram",
+          "title": "ISLAND FOOD MATH",
+          "left_label": "1 FISH",
+          "mid_label": "25 PEOPLE",
+          "right_label": "1 TINY BITE!",
+          "right_sub": "4% EACH",
+          "op": "÷",
+          "fill_pct": 0.05,
+          "start_t": 0.05
+        }
+      ],
+      "subtitle": "4% EACH... STILL HUNGRY!"
+    }
+  ]
+}
