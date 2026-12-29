@@ -1,10 +1,10 @@
 {
   "schema_version": "4.0",
   "style": "challenge",
-  "title": "Challenge_1_vs_100_Island_30s",
+  "title": "Challenge_1_vs_100_Island_30s_V4",
   "audio": "D:/TOOL_VIDEO_2D/output/challenge_30s_sfx_bgm.wav",
   "project": {
-    "title": "Challenge_1_vs_100_Island_30s",
+    "title": "Challenge_1_vs_100_Island_30s_V4",
     "resolution": "1920x1080",
     "fps": 30,
     "duration": 30.0
@@ -18,8 +18,8 @@
       "setting": "sunburst",
       "background": {"color_a": "#1e3a8a", "color_b": "#2563eb"},
       "chibis": [
-        {"id": "main_character", "position": [0.22, 0.80], "scale": 1.15, "expression": "thinking", "pose": "think"},
-        {"id": "rival_1", "position": [0.78, 0.80], "scale": 1.15, "hair_style": "cap", "shirt_color": "#ef4444", "expression": "shocked", "pose": "panic", "facing": "left"}
+        {"id": "main_character", "position": [0.22, 0.80], "scale": 1.15, "facing": "three_quarter", "expression": "thinking", "pose": "think"},
+        {"id": "rival_1", "position": [0.78, 0.80], "scale": 1.15, "hair_style": "cap", "shirt_color": "#ef4444", "facing": "three_quarter_left", "expression": "shocked", "pose": "panic"}
       ],
       "components": [
         {"type": "question_card", "text": "WHO SURVIVES LONGER?", "subtitle": "1 Survivor vs 100 People", "y": 0.30, "width": 0.60, "start_t": 0.05},
@@ -29,18 +29,18 @@
       "transition_out": {"type": "zoom", "duration": 0.2}
     },
     {
-      "id": "sc_02_wide_flyin",
+      "id": "sc_02_map_overview",
       "start": 2.5,
-      "end": 5.5,
+      "end": 5.0,
       "setting": "island_3d",
       "time_of_day": "day",
       "camera_3d": {
         "pos_start": [0.0, 15.0, 44.5],
-        "pos_end": [0.0, 11.2, 33.0],
+        "pos_end": [0.0, 12.0, 35.0],
         "pitch_start": -17.5,
-        "pitch_end": -15.5,
-        "yaw_start": -6.0,
-        "yaw_end": 5.0,
+        "pitch_end": -16.0,
+        "yaw_start": -5.0,
+        "yaw_end": 4.0,
         "fov": 48.0
       },
       "island_props": [
@@ -60,65 +60,42 @@
       ],
       "components": [
         {"type": "day_counter", "day": 1, "label": "DAY"},
-        {"type": "comic_tag", "text": "GIANT DESERT ISLAND", "y": 0.11, "bg_color": "#facc15", "tilt_deg": -2.0, "start_t": 0.2}
+        {"type": "comic_tag", "text": "ISLAND MAP", "y": 0.11, "bg_color": "#facc15", "tilt_deg": -2.0, "start_t": 0.15}
       ],
       "subtitle": "One survivor vs one hundred.",
       "transition_out": {"type": "slide_left", "duration": 0.2}
     },
     {
-      "id": "sc_03_vs_3d",
-      "start": 5.5,
+      "id": "sc_03_beach_vs",
+      "start": 5.0,
       "end": 8.0,
-      "setting": "island_3d",
-      "time_of_day": "day",
-      "camera_3d": {
-        "pos_start": [-1.5, 2.4, 13.4],
-        "pos_end": [-1.5, 2.2, 11.8],
-        "pitch_start": -6.8,
-        "pitch_end": -6.0,
-        "yaw_start": -2.0,
-        "yaw_end": 2.0,
-        "fov": 44.0
-      },
+      "setting": "beach_wide",
       "crowd": {
         "count": 100,
+        "max_visible": 18,
         "seed": 42,
-        "world_x_min": 1.2,
-        "world_x_max": 13.5,
-        "world_z_min": -1.2,
-        "world_z_max": 6.8,
-        "world_height": 1.95
+        "x_min": 0.42,
+        "x_max": 0.95,
+        "y_min": 0.68,
+        "y_max": 0.91
       },
       "chibis": [
-        {"id": "main_character", "world_pos": [-4.4, 0.0, 5.8], "scale": 1.0, "expression": "confident", "pose": "cheer"}
+        {"id": "main_character", "position": [0.18, 0.90], "scale": 1.0, "facing": "three_quarter", "expression": "confident", "pose": "cheer"}
       ],
       "components": [
         {"type": "vs_screen", "overlay": true, "left": {"name": "1 PERSON"}, "right": {"name": "100 PEOPLE"}, "start_t": 0.1},
-        {"type": "word_pop", "text": "ZERO SUPPLIES!", "y": 0.78, "color": "#facc15", "font_size": 66, "start_t": 1.0}
+        {"type": "word_pop", "text": "ZERO SUPPLIES!", "y": 0.78, "color": "#facc15", "font_size": 66, "start_t": 1.1}
       ],
       "subtitle": "Zero supplies. Pure survival!",
       "transition_out": {"type": "wipe_right", "duration": 0.2}
     },
     {
-      "id": "sc_04_gather_wood",
+      "id": "sc_04_jungle_gather",
       "start": 8.0,
       "end": 10.5,
-      "setting": "island_3d",
-      "time_of_day": "day",
-      "camera_3d": {
-        "pos_start": [-11.8, 2.1, 10.4],
-        "pos_end": [-13.2, 2.0, 9.6],
-        "pitch_start": -6.0,
-        "pitch_end": -5.5,
-        "yaw_start": 3.0,
-        "yaw_end": -2.0,
-        "fov": 42.0
-      },
-      "island_props": [
-        {"type": "firewood_3d", "position": [-14.2, 0.0, 4.4]}
-      ],
+      "setting": "jungle",
       "chibis": [
-        {"id": "main_character", "world_pos": [-10.8, 0.0, 3.8], "move_to_3d": [-13.0, 0.0, 4.6], "scale": 1.0, "expression": "happy", "pose": "walk", "hold_item": "firewood"}
+        {"id": "main_character", "position": [0.40, 0.89], "move_to": [0.52, 0.89], "scale": 1.0, "facing": "three_quarter", "expression": "happy", "pose": "walk", "hold_item": "firewood"}
       ],
       "components": [
         {"type": "day_counter", "day": 2, "label": "DAY"},
@@ -134,12 +111,12 @@
       "setting": "sunburst",
       "background": {"color_a": "#f59e0b", "color_b": "#fbbf24"},
       "chibis": [
-        {"id": "main_character", "position": [0.22, 0.80], "scale": 1.25, "expression": "confident", "pose": "idle", "hold_item": "coconut"}
+        {"id": "main_character", "position": [0.22, 0.80], "scale": 1.25, "facing": "three_quarter", "expression": "confident", "pose": "idle", "hold_item": "coconut"}
       ],
       "components": [
         {"type": "day_counter", "day": 3, "label": "DAY"},
         {"type": "comic_tag", "text": "SOLO SUPPLIES", "x": 0.64, "y": 0.13, "bg_color": "#4ade80", "tilt_deg": -2.0, "start_t": 0.1},
-        {"type": "item_cards", "x": 0.64, "y": 0.54, "stagger": 0.3, "items": [
+        {"type": "item_cards", "x": 0.64, "y": 0.54, "stagger": 0.28, "items": [
           {"icon": "firewood", "label": "FIREWOOD"},
           {"icon": "coconut", "label": "COCONUTS"},
           {"icon": "knife", "label": "1 KNIFE"},
@@ -150,129 +127,74 @@
       "transition_out": {"type": "zoom", "duration": 0.2}
     },
     {
-      "id": "sc_06_crowd_fish_pan",
+      "id": "sc_06_cave_explore",
       "start": 13.0,
-      "end": 16.0,
-      "setting": "island_3d",
-      "time_of_day": "day",
-      "camera_3d": {
-        "pos_start": [11.2, 2.3, 13.4],
-        "pos_end": [14.6, 2.2, 12.6],
-        "pitch_start": -7.0,
-        "pitch_end": -6.5,
-        "yaw_start": -4.0,
-        "yaw_end": 4.0,
-        "fov": 42.0
-      },
-      "island_props": [
-        {"type": "fish_3d", "position": [11.8, 0.0, 8.2], "jump": true},
-        {"type": "fish_3d", "position": [14.2, 0.0, 8.0], "jump": true}
-      ],
-      "crowd": {
-        "count": 95,
-        "seed": 77,
-        "world_x_min": 4.5,
-        "world_x_max": 20.5,
-        "world_z_min": -2.5,
-        "world_z_max": 5.2,
-        "world_height": 1.95,
-        "poses": ["run", "panic", "cheer", "point"]
-      },
+      "end": 15.5,
+      "setting": "cave_interior",
       "chibis": [
-        {"id": "c1", "world_pos": [10.4, 0.0, 6.7], "scale": 1.0, "hair_style": "cap", "shirt_color": "#8b5cf6", "outfit": "hoodie", "expression": "shocked", "pose": "panic"},
-        {"id": "c2", "world_pos": [11.8, 0.0, 7.1], "move_to_3d": [12.4, 0.0, 6.9], "scale": 1.0, "hair_style": "parted", "glasses": "round", "shirt_color": "#38bdf8", "expression": "happy", "pose": "run", "hold_item": "fish"},
-        {"id": "c3", "world_pos": [13.2, 0.0, 6.8], "scale": 1.0, "hair_style": "ponytail", "shirt_color": "#f43f5e", "outfit": "striped", "expression": "angry", "pose": "point", "facing": "left"},
-        {"id": "c4", "world_pos": [14.6, 0.0, 7.0], "scale": 1.0, "hair_style": "curly", "skin_color": "#d99b6c", "shirt_color": "#22c55e", "expression": "scared", "pose": "panic"},
-        {"id": "c5", "world_pos": [15.9, 0.0, 6.5], "scale": 1.0, "hair_style": "wavy", "glasses": "square", "shirt_color": "#ec4899", "expression": "worried", "pose": "run", "facing": "left"}
+        {"id": "main_character", "position": [0.40, 0.89], "move_to": [0.46, 0.89], "scale": 1.0, "facing": "three_quarter", "expression": "shocked", "pose": "point", "hold_item": "torch"},
+        {"id": "ally_2", "position": [0.60, 0.89], "scale": 1.0, "hair_style": "parted", "glasses": "round", "shirt_color": "#38bdf8", "facing": "three_quarter_left", "expression": "thinking", "pose": "think"}
       ],
       "components": [
-        {"type": "day_counter", "day": 5, "label": "DAY"},
-        {"type": "word_pop", "text": "CHAOS FOR FISH!", "y": 0.13, "color": "#f87171", "font_size": 68, "start_t": 0.25}
+        {"type": "day_counter", "day": 4, "label": "DAY"},
+        {"type": "comic_tag", "text": "HIDDEN CAVE WATER!", "y": 0.12, "bg_color": "#38bdf8", "tilt_deg": -2.0, "start_t": 0.2}
       ],
-      "subtitle": "100 people fight over fish!",
+      "subtitle": "Fresh water inside the cave!",
       "transition_out": {"type": "slide_left", "duration": 0.2}
     },
     {
-      "id": "sc_07_build_tent",
-      "start": 16.0,
-      "end": 19.0,
-      "setting": "island_3d",
-      "time_of_day": "sunset",
-      "camera_3d": {
-        "pos_start": [-12.0, 2.2, 11.2],
-        "pos_end": [-12.6, 2.0, 9.6],
-        "pitch_start": -6.2,
-        "pitch_end": -5.0,
-        "yaw_start": 3.0,
-        "yaw_end": -2.0,
-        "fov": 42.0
+      "id": "sc_07_beach_crowd_chaos",
+      "start": 15.5,
+      "end": 18.5,
+      "setting": "beach_wide",
+      "crowd": {
+        "count": 100,
+        "max_visible": 18,
+        "seed": 77,
+        "x_min": 0.12,
+        "x_max": 0.94,
+        "y_min": 0.68,
+        "y_max": 0.88,
+        "poses": ["run", "panic", "point"],
+        "expressions": ["angry", "shocked", "worried", "scared"]
       },
-      "island_props": [
-        {"type": "tent_3d", "position": [-13.9, 0.0, 3.8], "scale": 1.15, "build_progress": [0.10, 0.92]},
-        {"type": "firewood_3d", "position": [-9.9, 0.0, 4.9]},
-        {"type": "coconut_3d", "position": [-10.5, 0.0, 5.4]}
-      ],
       "chibis": [
-        {"id": "main_character", "world_pos": [-11.8, 0.0, 4.8], "scale": 1.0, "expression": "determined", "pose": "point", "hold_item": "hammer"}
+        {"id": "c_fish", "position": [0.46, 0.91], "move_to": [0.54, 0.91], "scale": 1.0, "hair_style": "parted", "glasses": "round", "shirt_color": "#38bdf8", "facing": "three_quarter", "expression": "happy", "pose": "run", "hold_item": "fish"},
+        {"id": "c_chase", "position": [0.66, 0.91], "move_to": [0.60, 0.91], "scale": 1.0, "hair_style": "ponytail", "shirt_color": "#f43f5e", "outfit": "striped", "facing": "three_quarter_left", "expression": "angry", "pose": "point"}
       ],
       "components": [
-        {"type": "day_counter", "day": 6, "label": "DAY"},
-        {"type": "comic_tag", "text": "BUILDING SHELTER", "y": 0.12, "bg_color": "#facc15", "tilt_deg": -2.0, "start_t": 0.2}
+        {"type": "day_counter", "day": 5, "label": "DAY"},
+        {"type": "word_pop", "text": "CHAOS FOR FISH!", "y": 0.13, "color": "#f87171", "font_size": 68, "start_t": 0.2}
       ],
-      "subtitle": "Solo builds shelter step by step.",
+      "subtitle": "100 people fight over fish!",
       "transition_out": {"type": "fade", "duration": 0.2}
     },
     {
-      "id": "sc_08_light_fire",
-      "start": 19.0,
-      "end": 21.5,
-      "setting": "island_3d",
-      "time_of_day": "sunset",
-      "camera_3d": {
-        "pos_start": [-11.5, 2.0, 9.6],
-        "pos_end": [-11.2, 1.9, 8.6],
-        "pitch_start": -5.0,
-        "pitch_end": -4.5,
-        "fov": 42.0
-      },
-      "island_props": [
-        {"type": "tent_3d", "position": [-13.9, 0.0, 3.8], "scale": 1.15, "build_progress": 1.0},
-        {"type": "campfire_3d", "position": [-10.2, 0.0, 4.2], "lit_progress": [0.18, 1.0]},
-        {"type": "coconut_3d", "position": [-12.8, 0.0, 5.2]}
-      ],
+      "id": "sc_08_campsite_sunset",
+      "start": 18.5,
+      "end": 22.0,
+      "setting": "campsite",
       "chibis": [
-        {"id": "main_character", "world_pos": [-11.5, 0.0, 4.7], "scale": 1.0, "expression": "happy", "pose": "bend", "hold_item": "torch"}
+        {"id": "main_character", "position": [0.47, 0.89], "scale": 1.0, "facing": "three_quarter", "expression": "happy", "pose": "bend", "hold_item": "torch"}
       ],
       "components": [
         {"type": "day_counter", "day": 7, "label": "DAY"},
-        {"type": "comic_tag", "text": "5 MINUTES LATER", "y": 0.12, "bg_color": "#facc15", "tilt_deg": -2.5, "start_t": 0.1}
+        {"type": "comic_tag", "text": "TENT + CAMPFIRE READY!", "y": 0.12, "bg_color": "#facc15", "tilt_deg": -2.0, "start_t": 0.2}
       ],
-      "subtitle": "Warm campfire lights up!",
+      "subtitle": "Warm shelter and campfire ready!",
       "transition_out": {"type": "wipe_right", "duration": 0.2}
     },
     {
-      "id": "sc_09_wooden_board",
-      "start": 21.5,
-      "end": 24.0,
-      "setting": "island_3d",
-      "time_of_day": "day",
-      "camera_3d": {
-        "pos_start": [13.5, 2.2, 10.8],
-        "pos_end": [13.5, 2.1, 10.2],
-        "pitch_start": -6.0,
-        "pitch_end": -5.5,
-        "fov": 42.0
-      },
-      "island_props": [
-        {"type": "tarp_shelter_3d", "position": [13.2, 0.0, 1.4], "scale": 0.95},
-        {"type": "warehouse_3d", "position": [16.2, 0.0, 2.8], "scale": 1.05, "label": "STORAGE"}
-      ],
+      "id": "sc_09_wooden_scoreboard",
+      "start": 22.0,
+      "end": 25.0,
+      "setting": "beach_wide",
       "chibis": [
-        {"id": "main_character", "world_pos": [14.6, 0.0, 5.2], "scale": 1.0, "expression": "confident", "pose": "cheer"}
+        {"id": "main_character", "position": [0.74, 0.90], "scale": 1.0, "facing": "three_quarter_left", "expression": "confident", "pose": "cheer"}
       ],
       "components": [
         {"type": "day_counter", "day": 7, "label": "DAY"},
-        {"type": "wooden_board", "title": "SCOREBOARD", "x": 0.34, "y": 0.46, "width": 0.40, "rows": [
+        {"type": "wooden_board", "title": "SCOREBOARD", "x": 0.36, "y": 0.46, "width": 0.40, "rows": [
           {"rank": 1, "name": "1 PERSON", "score": "92 pts", "highlight": true},
           {"rank": 2, "name": "100 PEOPLE", "score": "48 pts"}
         ]}
@@ -281,107 +203,38 @@
       "transition_out": {"type": "slide_left", "duration": 0.2}
     },
     {
-      "id": "sc_10_crowd_tired_tarp",
-      "start": 24.0,
-      "end": 26.5,
-      "setting": "island_3d",
-      "time_of_day": "sunset",
-      "camera_3d": {
-        "pos_start": [9.0, 2.3, 12.6],
-        "pos_end": [11.6, 2.2, 12.0],
-        "pitch_start": -6.5,
-        "pitch_end": -6.0,
-        "yaw_start": -3.0,
-        "yaw_end": 3.0,
-        "fov": 42.0
-      },
-      "island_props": [
-        {"type": "tarp_shelter_3d", "position": [10.2, 0.0, 3.6], "scale": 1.25}
-      ],
+      "id": "sc_10_beach_storm_hits",
+      "start": 25.0,
+      "end": 27.8,
+      "setting": "beach_storm",
       "crowd": {
-        "count": 95,
+        "count": 60,
+        "max_visible": 12,
         "seed": 99,
-        "world_x_min": 5.0,
-        "world_x_max": 18.5,
-        "world_z_min": -1.5,
-        "world_z_max": 5.8,
-        "world_height": 1.95,
-        "poses": ["idle", "panic"],
-        "expressions": ["tired", "worried", "sad"]
-      },
-      "chibis": [
-        {"id": "c_t1", "world_pos": [8.6, 0.0, 6.8], "scale": 1.0, "hair_style": "parted", "glasses": "round", "shirt_color": "#38bdf8", "expression": "tired", "pose": "idle"},
-        {"id": "c_t2", "world_pos": [10.4, 0.0, 6.9], "scale": 1.0, "hair_style": "ponytail", "shirt_color": "#f43f5e", "outfit": "striped", "expression": "worried", "pose": "idle"},
-        {"id": "c_t3", "world_pos": [12.1, 0.0, 6.7], "scale": 1.0, "hair_style": "cap", "shirt_color": "#8b5cf6", "outfit": "hoodie", "expression": "sad", "pose": "idle"}
-      ],
-      "components": [
-        {"type": "day_counter", "day": 9, "label": "DAY"},
-        {"type": "word_pop", "text": "FOOD RUNNING LOW!", "y": 0.13, "color": "#f87171", "font_size": 66, "start_t": 0.2}
-      ],
-      "subtitle": "Crowd runs out of food.",
-      "transition_out": {"type": "fade", "duration": 0.25}
-    },
-    {
-      "id": "sc_11_storm_wide",
-      "start": 26.5,
-      "end": 28.5,
-      "setting": "island_3d",
-      "time_of_day": "storm",
-      "camera_3d": {
-        "pos_start": [0.0, 13.5, 41.0],
-        "pos_end": [-2.5, 9.5, 29.0],
-        "pitch_start": -16.5,
-        "pitch_end": -14.5,
-        "yaw_start": 4.0,
-        "yaw_end": -4.0,
-        "fov": 47.0
-      },
-      "island_props": [
-        {"type": "rock_divider_3d", "position": [1.0, 0.0, 3.0], "count": 5},
-        {"type": "tent_3d", "position": [-13.9, 0.0, 3.8], "scale": 1.15, "build_progress": 1.0},
-        {"type": "campfire_3d", "position": [-10.2, 0.0, 4.2], "lit_progress": 1.0},
-        {"type": "tarp_shelter_3d", "position": [10.2, 0.0, 3.6], "scale": 1.25}
-      ],
-      "crowd": {
-        "count": 100,
-        "seed": 123,
-        "world_x_min": 5.5,
-        "world_x_max": 20.0,
-        "world_z_min": -2.0,
-        "world_z_max": 8.0,
-        "world_height": 1.95,
+        "x_min": 0.56,
+        "x_max": 0.96,
+        "y_min": 0.69,
+        "y_max": 0.91,
         "poses": ["panic", "run"],
         "expressions": ["scared", "shocked", "worried"]
       },
       "chibis": [
-        {"id": "main_character", "world_pos": [-11.5, 0.0, 4.7], "scale": 1.0, "expression": "worried", "pose": "idle"}
+        {"id": "main_character", "position": [0.37, 0.90], "scale": 1.0, "facing": "front", "expression": "scared", "pose": "panic"}
       ],
       "components": [
         {"type": "day_counter", "day": 10, "label": "DAY"},
-        {"type": "comic_tag", "text": "STORM INCOMING!", "y": 0.12, "bg_color": "#ef4444", "text_color": "#ffffff", "tilt_deg": -2.5, "start_t": 0.1}
+        {"type": "comic_tag", "text": "STORM INCOMING!", "y": 0.12, "bg_color": "#ef4444", "text_color": "#ffffff", "tilt_deg": -2.5, "start_t": 0.15}
       ],
       "subtitle": "Day ten: a huge storm hits!",
       "transition_out": {"type": "zoom", "duration": 0.2}
     },
     {
-      "id": "sc_12_closeup_cliffhanger",
-      "start": 28.5,
+      "id": "sc_11_cliffhanger",
+      "start": 27.8,
       "end": 30.0,
-      "setting": "island_3d",
-      "time_of_day": "storm",
-      "camera_3d": {
-        "pos_start": [-11.5, 1.9, 9.2],
-        "pos_end": [-11.5, 1.85, 8.2],
-        "pitch_start": -4.0,
-        "pitch_end": -3.5,
-        "fov": 40.0
-      },
-      "island_props": [
-        {"type": "tent_3d", "position": [-13.9, 0.0, 3.8], "scale": 1.15, "build_progress": 1.0},
-        {"type": "campfire_3d", "position": [-10.0, 0.0, 4.0], "lit_progress": 1.0}
-      ],
+      "setting": "beach_storm",
       "chibis": [
-        {"id": "main_character", "world_pos": [-11.5, 0.0, 4.8], "scale": 1.0, "expression": "scared", "pose": "panic"}
+        {"id": "main_character", "position": [0.48, 0.90], "scale": 1.15, "facing": "front", "expression": "scared", "pose": "panic"}
       ],
       "components": [
         {"type": "day_counter", "day": 10, "label": "DAY"},

@@ -7,12 +7,13 @@ from typing import Any
 from v_challenge.backgrounds import SUPPORTED_CHALLENGE_BACKGROUNDS
 from v_challenge.chibi_crowd import SUPPORTED_CHIBI_EXPRESSIONS, SUPPORTED_CHIBI_HAIR
 from v_challenge.components import SUPPORTED_CHALLENGE_COMPONENTS
+from v_challenge.environments_v4 import SUPPORTED_V4_ENVIRONMENTS
 
 
 def validate_challenge_scene(scene: dict[str, Any], spath: str, sid: str, rep: Any, issue_cls: Any) -> None:
     """Validate setting, crowd, chibis, and components in a Challenge-style scene."""
     setting = str(scene.get("setting") or (scene.get("background") or {}).get("template") or "beach").strip().lower()
-    valid_settings = SUPPORTED_CHALLENGE_BACKGROUNDS + ("island_3d",)
+    valid_settings = SUPPORTED_CHALLENGE_BACKGROUNDS + ("island_3d",) + SUPPORTED_V4_ENVIRONMENTS
     if setting not in valid_settings:
         rep.errors.append(issue_cls(
             "error", sid, None, "setting", f"{spath}.setting", setting,

@@ -34,9 +34,22 @@
 
 ## 3. Bối cảnh & Đồ vật hỗ trợ thực tế
 
-### Bối cảnh (`setting`)
-- **3D:** `island_3d` (hỗ trợ `"time_of_day": "day" | "sunset" | "storm"` và `"camera_3d"`).
-- **2D:** `sunburst`, `beach`, `forest`, `cave`, `tent`, `campfire`.
+### Bối cảnh V4 tràn khung hình (Ưu tiên dùng cho mọi cảnh sinh hoạt & kể chuyện!)
+- `beach_wide` — Bãi biển rộng ngang tầm mắt (núi mờ hậu cảnh, sóng biển bọt trắng, cát có kết cấu, dừa Bézier xẻ lông chim, đám đông giãn thoáng tỷ lệ 1:1).
+- `jungle` — Rừng nhiệt đới nhiều lớp (tia nắng xuyên tán, dây leo, dương xỉ, hoa dâm bụt, củi & dừa).
+- `cave_interior` — Lòng hang động nhìn ra biển (nhũ đá trần hang, vệt nắng chiếu xuống nền, hồ nước ngầm gợn sóng).
+- `campsite` — Khu cắm trại hoàng hôn (lều chữ A có dây buộc/cọc/nếp vải/đệm ngủ, lửa trại 3 lớp tỏa quầng sáng ấm ra bãi cát).
+- `beach_storm` — Bãi biển trong cơn bão (mây bão tối, tia sét chói, cây dừa nghiêng gió, mưa xiên + vòng nước bắn + luồng gió).
+
+### Bối cảnh bản đồ & 2D hỗ trợ khác
+- **Bản đồ địa lý (chỉ dùng khi giới thiệu toàn đảo):** `island_3d` (`time_of_day`: `day | sunset | storm`, `camera_3d` xoay ≤ ±20°).
+- **2D đồ họa:** `sunburst`, `beach`, `forest`, `cave`, `tent`, `campfire`.
+
+### Thành phần Comic UI bổ sung (`components`)
+- `comic_tag`: Nhãn dán nghiêng `±2.5°` viền đen bóng cứng (`text`, `bg_color`, `text_color`, `tilt_deg`).
+- `item_cards`: Lưới thẻ vật phẩm kem dải vàng bật lần lượt (`items`: `firewood | coconut | fish | knife`, `stagger`).
+- `wooden_board`: Bảng xếp hạng khung gỗ cắm trên bãi cát (`title`, `rows` với `highlight: true`).
+- Nhân vật hỗ trợ góc nhìn `facing`: `front | three_quarter | three_quarter_left | side | side_left | back`, tư thế `bend`, và cầm đồ `hold_item`: `firewood | coconut | hammer | fish | torch`.
 
 ### Đồ vật 3D trên đảo (`island_props` khi `setting == "island_3d"`)
 - `palm_3d` (`position`, `height`, `lean_x`)

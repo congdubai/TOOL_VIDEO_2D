@@ -10,6 +10,7 @@ from PIL import Image
 from v_challenge.backgrounds import render_challenge_background
 from v_challenge.chibi_crowd import draw_chibi_crowd, render_chibi_sprite
 from v_challenge.components import render_challenge_components
+from v_challenge.environments_v4 import SUPPORTED_V4_ENVIRONMENTS, render_v4_environment_frame
 from v_challenge.island_3d import render_island_3d_frame
 
 
@@ -27,6 +28,16 @@ def render_challenge_scene_frame(
     scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     setting = str(scene.get("setting") or (scene.get("background") or {}).get("template") or "beach").strip().lower()
     bg_cfg = scene.get("background") if isinstance(scene.get("background"), dict) else {}
+
+    if setting in SUPPORTED_V4_ENVIRONMENTS:
+        canvas = render_v4_environment_frame(setting, scene, local_t, scene_dur, out_w, out_h)
+        comps = list(scene.get("components") or [])
+        if comps:
+            comp_layer = render_challenge_components(comps, out_w, out_h, local_t, scene_dur)
+            if comp_layer is not None:
+                canvas.alpha_composite(comp_layer)
+        return canvas
+
     use_3d = setting == "island_3d" or str(scene.get("space", "2d")).strip().lower() == "3d"
 
     if use_3d:

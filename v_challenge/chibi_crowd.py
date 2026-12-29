@@ -504,11 +504,12 @@ def render_chibi_sprite(
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
 
     ctx.save()
-    if fc == "left":
+    if fc in ("left", "side_left", "three_quarter_left"):
         ctx.translate(w, 0)
         ctx.scale(-w / 160.0, h / 204.8)
     else:
         ctx.scale(w / 160.0, h / 204.8)
+    face_dx = 11.0 if "side" in fc else (6.0 if "three_quarter" in fc else 0.0)
 
     skin_rgb = _rgb01(skin_color, (1.0, 0.88, 0.77))
     hair_rgb = _rgb01(hair_color, (0.15, 0.14, 0.14))
@@ -681,7 +682,7 @@ def render_chibi_sprite(
             _draw_story_hero_hair(ctx, "back")
         else:
             ctx.save()
-            ctx.translate(0.0, 5.0)
+            ctx.translate(face_dx, 5.0)
             _draw_face(ctx, ex, gl)
             ctx.restore()
             _draw_story_hero_hair(ctx, "front")
@@ -710,7 +711,10 @@ def render_chibi_sprite(
             _fill_stroke(ctx, hair_rgb, 3.4)
             _draw_hair_highlight(ctx, hair_rgb, 42.0)
         else:
+            ctx.save()
+            ctx.translate(face_dx, 0.0)
             _draw_face(ctx, ex, gl)
+            ctx.restore()
             _draw_front_hair(ctx, hs, hair_rgb, shirt_rgb, sw)
             if ac == "bandana":
                 ctx.new_path()
