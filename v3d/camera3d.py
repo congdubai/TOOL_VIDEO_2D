@@ -98,25 +98,25 @@ def evaluate_camera_3d(
     preset = str(cfg.get("preset") or cfg.get("shot") or "").strip().lower()
     tx, ty, tz = focus_pos_3d if focus_pos_3d is not None else (0.0, 0.0, 0.0)
     if preset == "wide":
-        default_p0 = [tx * 0.25, 1.56, max(5.4, tz + 5.75)]
-        default_p1 = [tx * 0.25, 1.52, max(5.1, tz + 5.45)]
-        default_pitch = -7.0
+        default_p0 = [tx * 0.25, 1.48, max(6.0, tz + 6.25)]
+        default_p1 = [tx * 0.25, 1.44, max(5.7, tz + 5.95)]
+        default_pitch = -5.5
         default_fov = 45.0
     elif preset == "medium":
-        default_p0 = [tx, 1.38, tz + 3.85]
-        default_p1 = [tx, 1.34, tz + 3.50]
-        default_pitch = -4.5
+        default_p0 = [tx, 1.38, tz + 4.80]
+        default_p1 = [tx, 1.34, tz + 4.45]
+        default_pitch = -4.0
         default_fov = 42.0
     elif preset == "close_up":
         # Close-up frames upper body & head with generous headroom above hair (~y=1.75m) so head is never cropped
-        default_p0 = [tx, 1.36, tz + 2.75]
-        default_p1 = [tx, 1.34, tz + 2.48]
+        default_p0 = [tx, 1.36, tz + 3.05]
+        default_p1 = [tx, 1.34, tz + 2.80]
         default_pitch = -1.5
         default_fov = 42.0
     else:
-        default_p0 = [0.0, 1.48, 5.2]
+        default_p0 = [0.0, 1.42, 6.4]
         default_p1 = default_p0
-        default_pitch = -6.5
+        default_pitch = -5.0
         default_fov = 42.0
 
     p0 = cfg.get("pos_start") or cfg.get("position") or default_p0

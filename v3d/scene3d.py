@@ -13,6 +13,7 @@ import character
 import config
 import style as style_lib
 from v3d.camera3d import Camera3D, evaluate_camera_3d
+from v3d.scale_3d import HERO_HEIGHT_M, get_scale_spec_3d
 from v4.svg_renderer import parse_color
 
 SUPPORTED_3D_OBJECT_TYPES: tuple[str, ...] = (
@@ -22,6 +23,10 @@ SUPPORTED_3D_OBJECT_TYPES: tuple[str, ...] = (
     "desk_3d",
     "chair_3d",
     "sofa_3d",
+    "bed_3d",
+    "door_3d",
+    "laptop_3d",
+    "phone_3d",
     "plant_3d",
     "bookshelf_3d",
     "lamp_3d",
@@ -519,7 +524,8 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         _draw_box_3d(ctx, cam, cx, cy + h - 0.36, cz, 0.42, 0.34, 0.42, (0.94, 0.85, 0.64), yaw_deg=yaw, outline_w=2.4)
 
     elif otype == "desk_3d":
-        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (1.42, 0.76, 0.78)
+        def_w, def_h, def_d = get_scale_spec_3d("desk_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
         wood = _rgb01(obj.get("color", obj.get("fill")), (0.66, 0.46, 0.30))
         leg_col = _shade(wood, 0.72)
         top_t = 0.065
@@ -561,8 +567,9 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
             _draw_box_3d(ctx, cam, cx + w * 0.36, cy + h, cz + d * 0.14, 0.07, 0.11, 0.07, (0.36, 0.54, 0.66), yaw_deg=yaw, outline_w=1.8)
 
     elif otype == "chair_3d":
-        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (0.52, 0.92, 0.52)
-        seat_h = float(obj.get("seat_height", 0.44))
+        def_w, def_h, def_d = get_scale_spec_3d("chair_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        seat_h = float(obj.get("seat_height", get_scale_spec_3d("chair_3d").seat_m))
         col = _rgb01(obj.get("color", obj.get("fill")), (0.34, 0.46, 0.58))
         leg_col = (0.24, 0.27, 0.32)
         ox, oz = w * 0.40, d * 0.40
@@ -583,8 +590,9 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         _draw_box_3d(ctx, cam, bx, cy + seat_h + 0.02, bz, bw, max(0.32, h - seat_h), bd, _shade(col, 0.92), yaw_deg=yaw, outline_w=2.4)
 
     elif otype == "sofa_3d":
-        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (2.15, 0.92, 0.90)
-        seat_h = float(obj.get("seat_height", 0.45))
+        def_w, def_h, def_d = get_scale_spec_3d("sofa_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        seat_h = float(obj.get("seat_height", get_scale_spec_3d("sofa_3d").seat_m))
         fabric = _rgb01(obj.get("color", obj.get("fill")), (0.78, 0.40, 0.30))
         arm_w = 0.22
         back_d = 0.22
@@ -603,23 +611,47 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         _draw_box_3d(ctx, cam, cx + w * 0.28, cy + seat_h, cz - d * 0.16, 0.34, 0.30, 0.14, (0.85, 0.81, 0.73), yaw_deg=yaw - 10.0, outline_w=2.2)
         _draw_box_3d(ctx, cam, cx + w * 0.14, cy + seat_h, cz - d * 0.19, 0.28, 0.26, 0.12, (0.48, 0.60, 0.66), yaw_deg=yaw + 8.0, outline_w=2.0)
 
+    elif otype == "bed_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("bed_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        mat_h = float(obj.get("mattress_height", get_scale_spec_3d("bed_3d").seat_m))
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, mat_h * 0.70, d, (0.55, 0.38, 0.25), yaw_deg=yaw, outline_w=2.6)
+        _draw_box_3d(ctx, cam, cx - w * 0.46, cy, cz, w * 0.08, h, d, (0.48, 0.32, 0.20), yaw_deg=yaw, outline_w=2.6)
+        _draw_box_3d(ctx, cam, cx + w * 0.03, cy + mat_h * 0.70, cz, w * 0.90, mat_h * 0.30, d * 0.94, (0.94, 0.93, 0.90), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx + w * 0.12, cy + mat_h * 0.74, cz, w * 0.68, mat_h * 0.30, d * 0.96, (0.76, 0.50, 0.40), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx - w * 0.34, cy + mat_h, cz, w * 0.18, 0.14, d * 0.62, (0.97, 0.96, 0.93), yaw_deg=yaw, outline_w=2.0)
+
+    elif otype == "door_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("door_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        _draw_box_3d(ctx, cam, cx, cy, cz, w + 0.10, h + 0.06, d, (0.42, 0.28, 0.18), yaw_deg=yaw, outline_w=2.6)
+        _draw_box_3d(ctx, cam, cx, cy, cz + 0.015, w, h, d, (0.64, 0.46, 0.30), yaw_deg=yaw, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx + w * 0.36, cy + h * 0.46, cz + d * 0.55, 0.08, 0.04, 0.05, (0.86, 0.72, 0.36), yaw_deg=yaw, outline_w=1.8)
+
+    elif otype == "laptop_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("laptop_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, 0.035, d, (0.30, 0.34, 0.40), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + 0.035, cz - d * 0.46, w, h - 0.035, 0.035, (0.24, 0.28, 0.34), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + 0.065, cz - d * 0.435, w * 0.88, (h - 0.075) * 0.88, 0.01, (0.56, 0.82, 0.95), yaw_deg=yaw, outline_w=1.4)
+
+    elif otype == "phone_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("phone_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, h, d, (0.18, 0.22, 0.28), yaw_deg=yaw, outline_w=2.0)
+        _draw_box_3d(ctx, cam, cx, cy + h * 0.12, cz + d * 0.4, w * 0.78, h * 0.76, 0.005, (0.60, 0.86, 0.96), yaw_deg=yaw, outline_w=1.2)
+
 
 def _prop_shadow_radii(obj: dict[str, Any]) -> tuple[float, float]:
     sz = obj.get("size")
     if isinstance(sz, (list, tuple)) and len(sz) >= 3:
         return (float(sz[0]) * 0.56, float(sz[2]) * 0.56)
     otype = str(obj.get("type", "box_3d")).lower()
-    defaults = {
-        "table_3d": (0.72, 0.42),
-        "desk_3d": (0.76, 0.44),
-        "chair_3d": (0.30, 0.30),
-        "sofa_3d": (1.12, 0.50),
-        "bookshelf_3d": (0.58, 0.24),
-        "plant_3d": (0.28, 0.28),
-        "lamp_3d": (0.22, 0.22),
-        "pillar_3d": (0.28, 0.28),
-    }
-    return defaults.get(otype, (0.38, 0.38))
+    sp = get_scale_spec_3d(otype)
+    if otype in ("table_3d", "desk_3d", "chair_3d", "sofa_3d", "bed_3d", "door_3d", "bookshelf_3d", "plant_3d", "lamp_3d", "laptop_3d", "phone_3d"):
+        w_m, _h_m, d_m = sp.to_meters()
+        return (w_m * 0.56, d_m * 0.56)
+    return (0.38, 0.38)
 
 
 def _eval_char_3d_pos(ch: dict[str, Any], local_t: float, scene_dur: float) -> tuple[tuple[float, float, float], float, float]:
@@ -697,7 +729,7 @@ def render_3d_world_canvas(
         if inter in ("sit_at_desk", "use_computer") and iw in objs_3d_by_id and not has_explicit_chair:
             d_obj = objs_3d_by_id[iw]
             dp = d_obj.get("position") or [0.0, 0.0, 0.0]
-            dsz = d_obj.get("size") or [1.42, 0.76, 0.78]
+            dsz = d_obj.get("size") or list(get_scale_spec_3d("desk_3d").to_meters())
             auto_ch = {
                 "id": f"__auto_chair_{iw}",
                 "type": "chair_3d",
@@ -720,7 +752,7 @@ def render_3d_world_canvas(
     # Prepare 2D characters in 3D space + their floor shadows
     char_items: list[dict[str, Any]] = []
     char_centers: dict[str, tuple[float, float]] = {}
-    _HERO_M_TO_PX = 255.0 / 1.72
+    _HERO_M_TO_PX = float(config.CHARACTER_BASE_HEIGHT) / HERO_HEIGHT_M
     f_px = cam.focal_px
 
     for ch in scene.get("characters", []) or []:
@@ -748,7 +780,7 @@ def render_3d_world_canvas(
         # Resolve 3D furniture interactions (sit_at_desk, sit_on_chair, sit_on_sofa, hold_*)
         if inter in ("sit_at_desk", "use_computer") and target_3d is not None:
             dp = target_3d.get("position") or [0.0, 0.0, 0.0]
-            dsz = target_3d.get("size") or [1.42, 0.76, 0.78]
+            dsz = target_3d.get("size") or list(get_scale_spec_3d("desk_3d").to_meters())
             wpos = (float(dp[0]) - float(dsz[0]) * 0.56, float(dp[1]), float(dp[2]) + 0.02)
             is_sitting = True
             if "pose" not in ch:
@@ -774,7 +806,7 @@ def render_3d_world_canvas(
             depth_bias = -0.12
         elif inter == "sit_on_sofa" and target_3d is not None:
             sp = target_3d.get("position") or [0.0, 0.0, 0.0]
-            ssz = target_3d.get("size") or [2.15, 0.92, 0.90]
+            ssz = target_3d.get("size") or list(get_scale_spec_3d("sofa_3d").to_meters())
             seat_x_off = float(ch.get("seat_offset_x", -0.25))
             wpos = (float(sp[0]) + seat_x_off, float(sp[1]), float(sp[2]) + float(ssz[2]) * 0.22)
             is_sitting = True
@@ -805,7 +837,7 @@ def render_3d_world_canvas(
         fx, fy, depth = proj
 
         user_scale = float(ch.get("scale", 1.0))
-        proj_scale = max(0.25, min(2.8, user_scale * (1.72 * f_px / depth) / 255.0))
+        proj_scale = max(0.25, min(2.8, user_scale * (HERO_HEIGHT_M * f_px / depth) / float(config.CHARACTER_BASE_HEIGHT)))
         dist_px = dist_m * _HERO_M_TO_PX * proj_scale
 
         # Convert any 3D IK targets (e.g. desk keyboard) into character patch-local coordinates

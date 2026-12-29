@@ -722,6 +722,29 @@ def render_v4_scene_frame(
     rng: np.random.Generator,
 ) -> np.ndarray:
     """Render 1 frame hoàn chỉnh của scene V4 (Compiled Scene + Multi-Level Cache + GPU Acceleration)."""
+    scene_style = str(scene.get("style") or v4_doc.get("style") or "story").strip().lower()
+    if scene_style == "challenge":
+        from v_challenge.renderer import render_challenge_scene_frame
+        scene_dur_ch = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
+        canvas_ch = render_challenge_scene_frame(v4_doc, scene, out_w, out_h, local_t, global_t, u)
+        if scene.get("effects"):
+            from v8.environment_fx import render_environment_effect
+            from v8.quality import resolve_quality_profile
+            v8_qc = resolve_quality_profile(v4_doc, scene)
+            for ef in scene.get("effects", []) or []:
+                if isinstance(ef, dict):
+                    ef_layer = render_environment_effect(
+                        ef, out_w, out_h, local_t, scene_dur_ch, particle_scale=v8_qc.particle_scale,
+                    )
+                    if ef_layer is not None:
+                        canvas_ch.alpha_composite(ef_layer)
+        sub_ov_ch = _resolve_subtitle_overlay(v4_doc, scene, global_t, out_w, out_h)
+        has_v8_ch = bool(scene.get("post_processing") or scene.get("motion_graphics") or scene.get("animation_cues") or scene.get("effects"))
+        return _finalize_v4_frame(
+            v4_doc, scene, canvas_ch.convert("RGB"), out_w, out_h,
+            local_t, scene_dur_ch, rng, has_v8_ch, sub_ov_ch,
+        )
+
     if str(scene.get("space", "2d")).strip().lower() == "3d":
         from v3d.scene3d import render_3d_world_canvas
         scene_dur_3d = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))

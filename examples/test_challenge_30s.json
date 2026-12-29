@@ -1,0 +1,287 @@
+{
+  "schema_version": "8.0",
+  "style": "challenge",
+  "title": "Test_Challenge_30s_Sample",
+  "resolution": "1280x720",
+  "fps": 30,
+  "seed": 42,
+  "subtitle_style": { "enabled": true, "burn_in": true },
+  "scenes": [
+    {
+      "id": "c01_beach_120_crowd",
+      "style": "challenge",
+      "setting": "beach",
+      "start": 0.0,
+      "end": 2.0,
+      "subtitle": "120 người bị thả lên hoang đảo trong 30 ngày!",
+      "crowd": { "count": 120, "pose": "cheer", "bounce": 6.0, "seed": 7, "y_min": 0.56, "y_max": 0.84 },
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 1, "corner": "top_left" },
+        { "type": "big_title", "text": "120 NGƯỜI!", "x": 0.54, "y": 0.20, "color": "#facc15", "start_t": 0.05 },
+        { "type": "word_pop", "text": "30 NGÀY SINH TỒN!", "x": 0.54, "y": 0.34, "color": "#ffffff", "start_t": 0.85 }
+      ],
+      "audio_effects": [{ "type": "boom", "start_t": 0.05, "volume": 0.16 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c02_sunburst_question",
+      "style": "challenge",
+      "setting": "sunburst",
+      "background": { "color1": "#1d4ed8", "color2": "#2563eb", "rays": 18 },
+      "start": 2.0,
+      "end": 4.0,
+      "subtitle": "Ai sẽ là người trụ lại cuối cùng?",
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 1, "corner": "top_left" },
+        { "type": "question_card", "text": "AI SẼ TRỤ LẠI CUỐI CÙNG?", "subtitle": "Thử thách sinh tồn khắc nghiệt nhất!", "x": 0.5, "y": 0.44 }
+      ],
+      "audio_effects": [{ "type": "pop", "start_t": 0.1, "volume": 0.15 }],
+      "transition": { "type": "crossfade", "duration": 0.15 }
+    },
+    {
+      "id": "c03_vs_screen",
+      "style": "challenge",
+      "setting": "sunburst",
+      "start": 4.0,
+      "end": 6.0,
+      "subtitle": "Đội Xanh đối đầu trực diện Đội Đỏ!",
+      "components": [
+        {
+          "type": "vs_screen",
+          "left": { "name": "ĐỘI XANH", "shirt_color": "#38bdf8", "hair_style": "spiky", "expression": "determined", "glasses": "square" },
+          "right": { "name": "ĐỘI ĐỎ", "shirt_color": "#ef4444", "hair_style": "mohawk", "expression": "angry" }
+        }
+      ],
+      "audio_effects": [{ "type": "impact", "start_t": 0.1, "volume": 0.16 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c04_forest_run",
+      "style": "challenge",
+      "setting": "forest",
+      "start": 6.0,
+      "end": 8.0,
+      "subtitle": "Ngày 3: chạy vào rừng tìm gỗ và nước ngọt",
+      "chibis": [
+        { "id": "p1", "position": [0.22, 0.78], "move_to": [0.46, 0.78], "pose": "run", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "determined", "glasses": true },
+        { "id": "p2", "position": [0.36, 0.82], "move_to": [0.62, 0.82], "pose": "run", "hair_style": "ponytail", "hair_color": "#7c2d12", "shirt_color": "#f43f5e", "expression": "sweating" },
+        { "id": "p3", "position": [0.14, 0.84], "move_to": [0.38, 0.84], "pose": "run", "hair_style": "cap", "shirt_color": "#22c55e", "expression": "shocked" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 3, "corner": "top_left" },
+        { "type": "stat_board", "title": "TÀI NGUYÊN", "x": 0.78, "y": 0.25, "rows": [{ "label": "NƯỚC", "value": "18%", "color": "#38bdf8" }, { "label": "GỖ", "value": "45%", "color": "#f59e0b" }] }
+      ],
+      "audio_effects": [{ "type": "whoosh", "start_t": 0.0, "volume": 0.14 }],
+      "transition": { "type": "crossfade", "duration": 0.15 }
+    },
+    {
+      "id": "c05_tent_camp",
+      "style": "challenge",
+      "setting": "tent",
+      "start": 8.0,
+      "end": 10.0,
+      "subtitle": "Ngày 6: dựng xong khu lều trại đầu tiên",
+      "chibis": [
+        { "id": "p4", "position": [0.35, 0.80], "pose": "cheer", "hair_style": "bob", "hair_color": "#5c3d2e", "shirt_color": "#f59e0b", "expression": "happy" },
+        { "id": "p5", "position": [0.55, 0.82], "pose": "wave", "hair_style": "curly", "shirt_color": "#a855f7", "expression": "happy", "glasses": "round" },
+        { "id": "p6", "position": [0.72, 0.80], "pose": "idle", "hair_style": "parted", "shirt_color": "#38bdf8", "expression": "smug" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 6, "corner": "top_left" },
+        { "type": "word_pop", "text": "XÂY TRẠI XONG!", "x": 0.56, "y": 0.20, "color": "#4ade80", "start_t": 0.35 }
+      ],
+      "audio_effects": [{ "type": "ding", "start_t": 0.35, "volume": 0.15 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c06_cave_explore",
+      "style": "challenge",
+      "setting": "cave",
+      "start": 10.0,
+      "end": 12.0,
+      "subtitle": "Ngày 10: thám hiểm hang đá tìm nguồn nước ngầm",
+      "chibis": [
+        { "id": "p7", "position": [0.42, 0.82], "pose": "panic", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "shocked", "glasses": true },
+        { "id": "p8", "position": [0.58, 0.84], "pose": "idle", "hair_style": "bob", "shirt_color": "#ec4899", "expression": "sweating" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 10, "corner": "top_left" },
+        { "type": "big_title", "text": "HANG ĐÁ BÍ ẨN", "x": 0.55, "y": 0.20, "color": "#38bdf8", "start_t": 0.15 }
+      ],
+      "audio_effects": [{ "type": "riser", "start_t": 0.2, "volume": 0.14 }],
+      "transition": { "type": "dip_to_black", "duration": 0.2 }
+    },
+    {
+      "id": "c07_cave_stats",
+      "style": "challenge",
+      "setting": "cave",
+      "start": 12.0,
+      "end": 14.0,
+      "subtitle": "Chỉ còn 64 người trụ vững sau tuần đầu!",
+      "crowd": { "count": 64, "pose": "idle", "expression": "tired", "seed": 21, "y_min": 0.62, "y_max": 0.84, "size_px": 86 },
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 12, "corner": "top_left" },
+        { "type": "stat_board", "title": "KIỂM ĐẾM", "x": 0.5, "y": 0.28, "width": 0.36, "rows": [{ "label": "CÒN LẠI", "value": "64 / 120", "color": "#4ade80" }, { "label": "ĐÃ RỜI CUỘC", "value": "56", "color": "#ef4444" }] }
+      ],
+      "audio_effects": [{ "type": "pop", "start_t": 0.2, "volume": 0.14 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c08_campfire_night",
+      "style": "challenge",
+      "setting": "campfire",
+      "start": 14.0,
+      "end": 16.0,
+      "subtitle": "Ngày 15: nhóm lửa trại sưởi ấm giữa đêm lạnh",
+      "chibis": [
+        { "id": "p9", "position": [0.34, 0.82], "pose": "idle", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "happy" },
+        { "id": "p10", "position": [0.66, 0.82], "pose": "cheer", "hair_style": "ponytail", "shirt_color": "#f59e0b", "expression": "happy" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 15, "corner": "top_left" },
+        { "type": "word_pop", "text": "NỬA CHẶNG ĐƯỜNG!", "x": 0.54, "y": 0.20, "color": "#fb923c", "start_t": 0.3 }
+      ],
+      "audio_effects": [{ "type": "sparkle", "start_t": 0.3, "volume": 0.14 }],
+      "transition": { "type": "crossfade", "duration": 0.2 }
+    },
+    {
+      "id": "c09_leaderboard_mid",
+      "style": "challenge",
+      "setting": "sunburst",
+      "background": { "color1": "#0f172a", "color2": "#1e293b", "rays": 16 },
+      "start": 16.0,
+      "end": 18.0,
+      "subtitle": "Cập nhật bảng xếp hạng điểm sinh tồn!",
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 18, "corner": "top_left" },
+        {
+          "type": "leaderboard",
+          "title": "TOP SINH TỒN",
+          "x": 0.52,
+          "y": 0.46,
+          "width": 0.46,
+          "rows": [
+            { "rank": 1, "name": "Minh (Đội Xanh)", "score": "94đ", "color": "#facc15" },
+            { "rank": 2, "name": "Lan (Đội Vàng)", "score": "89đ", "color": "#94a3b8" },
+            { "rank": 3, "name": "Nam (Đội Đỏ)", "score": "81đ", "color": "#fb923c" }
+          ]
+        }
+      ],
+      "audio_effects": [{ "type": "ding", "start_t": 0.2, "volume": 0.15 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c10_beach_storm",
+      "style": "challenge",
+      "setting": "beach",
+      "start": 18.0,
+      "end": 20.0,
+      "subtitle": "Ngày 21: cơn bão bất ngờ ập vào bờ biển!",
+      "crowd": { "count": 40, "pose": "panic", "expression": "shocked", "bounce": 9.0, "seed": 33, "y_min": 0.62, "y_max": 0.85 },
+      "effects": [{ "type": "rain", "density": 0.85, "opacity": 0.6 }],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 21, "corner": "top_left" },
+        { "type": "big_title", "text": "BÃO ĐỔ BỘ!", "x": 0.55, "y": 0.20, "color": "#ef4444", "start_t": 0.1 }
+      ],
+      "audio_effects": [{ "type": "thunder", "start_t": 0.2, "volume": 0.16 }],
+      "post_processing": { "color_grade": "cinematic_cool" },
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c11_tent_shelter",
+      "style": "challenge",
+      "setting": "tent",
+      "start": 20.0,
+      "end": 22.0,
+      "subtitle": "25 người cố thủ an toàn trong lều",
+      "chibis": [
+        { "id": "p11", "position": [0.46, 0.82], "pose": "idle", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "sweating", "glasses": true },
+        { "id": "p12", "position": [0.60, 0.82], "pose": "idle", "hair_style": "bob", "shirt_color": "#f59e0b", "expression": "tired" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 24, "corner": "top_left" },
+        { "type": "stat_board", "title": "SAU BÃO", "x": 0.78, "y": 0.24, "rows": [{ "label": "CÒN LẠI", "value": "25 / 120", "color": "#facc15" }] }
+      ],
+      "audio_effects": [{ "type": "pop", "start_t": 0.2, "volume": 0.14 }],
+      "transition": { "type": "crossfade", "duration": 0.15 }
+    },
+    {
+      "id": "c12_forest_sprint",
+      "style": "challenge",
+      "setting": "forest",
+      "start": 22.0,
+      "end": 24.0,
+      "subtitle": "Ngày 27: chặng nước rút tìm rương chiến thắng!",
+      "chibis": [
+        { "id": "p13", "position": [0.20, 0.80], "move_to": [0.76, 0.80], "pose": "run", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "determined" },
+        { "id": "p14", "position": [0.12, 0.84], "move_to": [0.64, 0.84], "pose": "run", "hair_style": "mohawk", "shirt_color": "#ef4444", "expression": "angry" }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 27, "corner": "top_left" },
+        { "type": "word_pop", "text": "CHẶNG NƯỚC RÚT!", "x": 0.55, "y": 0.20, "color": "#facc15", "start_t": 0.2 }
+      ],
+      "audio_effects": [{ "type": "whoosh", "start_t": 0.1, "volume": 0.15 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c13_question_final",
+      "style": "challenge",
+      "setting": "sunburst",
+      "background": { "color1": "#7c2d12", "color2": "#9a3412", "rays": 18 },
+      "start": 24.0,
+      "end": 26.0,
+      "subtitle": "Chỉ một người giành giải thưởng cao nhất!",
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 29, "corner": "top_left" },
+        { "type": "question_card", "text": "AI LÀ NHÀ VÔ ĐỊCH?", "subtitle": "Chỉ còn 1 bước cuối cùng!", "x": 0.5, "y": 0.44 }
+      ],
+      "audio_effects": [{ "type": "riser", "start_t": 0.1, "volume": 0.15 }],
+      "transition": { "type": "cut", "duration": 0 }
+    },
+    {
+      "id": "c14_campfire_celebrate",
+      "style": "challenge",
+      "setting": "campfire",
+      "start": 26.0,
+      "end": 28.0,
+      "subtitle": "Ngày 30: Minh về đích đầu tiên bên lửa trại!",
+      "chibis": [
+        { "id": "winner", "position": [0.50, 0.80], "pose": "celebrate", "hair_style": "spiky", "shirt_color": "#38bdf8", "expression": "happy", "glasses": "square", "scale": 1.2 }
+      ],
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 30, "corner": "top_left" },
+        { "type": "big_title", "text": "CHIẾN THẮNG!", "x": 0.54, "y": 0.20, "color": "#4ade80", "start_t": 0.1 }
+      ],
+      "effects": [{ "type": "confetti", "density": 0.9, "opacity": 0.9 }],
+      "audio_effects": [{ "type": "ding", "start_t": 0.15, "volume": 0.16 }],
+      "transition": { "type": "crossfade", "duration": 0.15 }
+    },
+    {
+      "id": "c15_final_leaderboard",
+      "style": "challenge",
+      "setting": "sunburst",
+      "background": { "color1": "#1e3a8a", "color2": "#1d4ed8", "rays": 18 },
+      "start": 28.0,
+      "end": 30.0,
+      "subtitle": "Chúc mừng nhà vô địch 30 ngày sinh tồn!",
+      "components": [
+        { "type": "day_counter", "label": "NGÀY", "day": 30, "corner": "top_left" },
+        {
+          "type": "leaderboard",
+          "title": "KẾT QUẢ CHUNG CUỘC",
+          "x": 0.52,
+          "y": 0.46,
+          "width": 0.48,
+          "rows": [
+            { "rank": 1, "name": "Minh (Vô Địch)", "score": "100đ", "color": "#facc15" },
+            { "rank": 2, "name": "Lan", "score": "92đ", "color": "#94a3b8" },
+            { "rank": 3, "name": "Nam", "score": "85đ", "color": "#fb923c" }
+          ]
+        }
+      ],
+      "audio_effects": [{ "type": "sparkle", "start_t": 0.2, "volume": 0.15 }],
+      "transition": { "type": "crossfade", "duration": 0.2 }
+    }
+  ]
+}
+

@@ -160,6 +160,15 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
             rep.errors.append(ValidationIssue("error", sid, None, "scene", spath, sc, "Mỗi cảnh phải là object.", "Kiểm tra lại định dạng object."))
             continue
 
+        style_raw = sc.get("style", data.get("style", "story"))
+        style_val = str(style_raw).strip().lower()
+        if style_val not in ("story", "challenge"):
+            rep.errors.append(ValidationIssue("error", sid, None, "style", f"{spath}.style", style_raw, f"Style '{style_raw}' không hợp lệ.", "Chỉ dùng 'story' hoặc 'challenge' (không ghi mặc định 'story')."))
+            style_val = "story"
+        if style_val == "challenge":
+            from v_challenge.validator import validate_challenge_scene
+            validate_challenge_scene(sc, spath, sid, rep, ValidationIssue)
+
         space_raw = sc.get("space", "2d")
         space_val = str(space_raw).strip().lower()
         if space_val not in ("2d", "3d"):
@@ -183,13 +192,15 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
             prev_end = float(end)
 
         bg = sc.get("background")
-        if isinstance(bg, dict) and bg.get("template"):
+        if style_val != "challenge" and isinstance(bg, dict) and bg.get("template"):
             if bg["template"] not in scene_builder.TEMPLATE_CATALOG:
                 rep.errors.append(ValidationIssue("error", sid, None, "template", f"{spath}.background.template", bg["template"], "Template nền không tồn tại.", f"Chọn trong: {', '.join(scene_builder.TEMPLATE_CATALOG)}"))
 
         # Kiểm tra characters
         obj_ids: set[str] = set()
         for c_idx, ch in enumerate(sc.get("characters", [])):
+            if style_val == "challenge":
+                continue
             cid = str(ch.get("id", ""))
             inst_id = str(ch.get("instance_id", cid))
             is_dynamic_npc = cid.startswith("npc_") or ch.get("type") == "npc" or ch.get("role") == "npc" or isinstance(ch.get("design"), dict)
