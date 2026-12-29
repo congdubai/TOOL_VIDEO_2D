@@ -10,6 +10,7 @@ from PIL import Image
 from v_challenge.backgrounds import render_challenge_background
 from v_challenge.chibi_crowd import draw_chibi_crowd, render_chibi_sprite
 from v_challenge.components import render_challenge_components
+from v_challenge.island_3d import render_island_3d_frame
 
 
 def render_challenge_scene_frame(
@@ -26,6 +27,16 @@ def render_challenge_scene_frame(
     scene_dur = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
     setting = str(scene.get("setting") or (scene.get("background") or {}).get("template") or "beach").strip().lower()
     bg_cfg = scene.get("background") if isinstance(scene.get("background"), dict) else {}
+    use_3d = setting == "island_3d" or str(scene.get("space", "2d")).strip().lower() == "3d"
+
+    if use_3d:
+        canvas = render_island_3d_frame(scene, local_t, scene_dur, out_w, out_h)
+        comps = list(scene.get("components") or [])
+        if comps:
+            comp_layer = render_challenge_components(comps, out_w, out_h, local_t, scene_dur)
+            if comp_layer is not None:
+                canvas.alpha_composite(comp_layer)
+        return canvas
 
     canvas = render_challenge_background(setting, out_w, out_h, local_t, cfg=bg_cfg)
 
@@ -65,13 +76,16 @@ def render_challenge_scene_frame(
         spr = render_chibi_sprite(
             hair_style=str(ch.get("hair_style", "spiky")),
             hair_color=str(ch.get("hair_color", "#262322")),
-            skin_color=str(ch.get("skin_color", "#ffe0c4")),
-            shirt_color=str(ch.get("shirt_color", "#f59e0b" if ch.get("id") == "main_character" else "#38bdf8")),
+            skin_color=str(ch.get("skin_color", "#ffffff" if ch.get("id") == "main_character" else "#ffe0c4")),
+            shirt_color=str(ch.get("shirt_color", "#f4b400" if ch.get("id") == "main_character" else "#38bdf8")),
             pants_color=str(ch.get("pants_color", "#1e293b")),
             expression=str(ch.get("expression", "happy")),
             glasses=ch.get("glasses", False),
             pose=pose,
             facing=str(ch.get("facing", "front")),
+            outfit=str(ch.get("outfit", "tshirt")),
+            accessory=str(ch.get("accessory", "none")),
+            face_style=str(ch.get("face_style", "story_hero" if ch.get("id") == "main_character" else "chibi")),
             size_px=sp_sz,
         )
         canvas.alpha_composite(spr, dest=(int(round(px - spr.width * 0.5)), int(round(py - spr.height * 0.94 - bob))))

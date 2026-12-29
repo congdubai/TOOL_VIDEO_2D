@@ -12,11 +12,12 @@ from v_challenge.components import SUPPORTED_CHALLENGE_COMPONENTS
 def validate_challenge_scene(scene: dict[str, Any], spath: str, sid: str, rep: Any, issue_cls: Any) -> None:
     """Validate setting, crowd, chibis, and components in a Challenge-style scene."""
     setting = str(scene.get("setting") or (scene.get("background") or {}).get("template") or "beach").strip().lower()
-    if setting not in SUPPORTED_CHALLENGE_BACKGROUNDS:
+    valid_settings = SUPPORTED_CHALLENGE_BACKGROUNDS + ("island_3d",)
+    if setting not in valid_settings:
         rep.errors.append(issue_cls(
             "error", sid, None, "setting", f"{spath}.setting", setting,
             f"Bối cảnh Challenge '{setting}' chưa được hỗ trợ.",
-            f"Chọn trong: {', '.join(SUPPORTED_CHALLENGE_BACKGROUNDS)}.",
+            f"Chọn trong: {', '.join(valid_settings)}.",
         ))
 
     for idx, ch in enumerate(list(scene.get("chibis") or []) + list(scene.get("characters") or [])):

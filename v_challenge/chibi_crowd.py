@@ -1,4 +1,4 @@
-"""New original Challenge Chibi character renderer with LRU sprite caching for 100+ crowd speed."""
+"""High-craft 2D Cartoon Chibi Vector character renderer with cel-shading and LRU sprite caching."""
 
 from __future__ import annotations
 
@@ -6,8 +6,10 @@ import math
 from typing import Any
 
 import cairo
+import numpy as np
 from PIL import Image
 
+import character as story_character
 import style as style_lib
 from v4.svg_renderer import parse_color
 
@@ -18,6 +20,8 @@ SUPPORTED_CHIBI_HAIR: tuple[str, ...] = (
     "curly",
     "parted",
     "mohawk",
+    "wavy",
+    "bun",
     "bald",
     "cap",
 )
@@ -29,12 +33,62 @@ SUPPORTED_CHIBI_EXPRESSIONS: tuple[str, ...] = (
     "angry",
     "tired",
     "smug",
+    "confident",
     "determined",
     "sad",
     "sweating",
+    "worried",
+    "scared",
+    "confused",
+    "thinking",
+)
+
+SUPPORTED_CHIBI_OUTFITS: tuple[str, ...] = (
+    "tshirt",
+    "hoodie",
+    "vest",
+    "striped",
+)
+
+SUPPORTED_CHIBI_ACCESSORIES: tuple[str, ...] = (
+    "none",
+    "bandana",
+    "backpack",
+    "scarf",
 )
 
 _CHIBI_SPRITE_CACHE: dict[tuple[Any, ...], Image.Image] = {}
+_STORY_HEAD_ONLY_LV: dict[str, bool] = {
+    "head": True,
+    "torso": False,
+    "shadow": False,
+    "shoes": False,
+    "left_arm": False,
+    "left_hand": False,
+    "right_arm": False,
+    "right_hand": False,
+    "left_leg": False,
+    "right_leg": False,
+    "left_foot": False,
+    "right_foot": False,
+}
+_STORY_EXPR_MAP: dict[str, str] = {
+    "happy": "happy",
+    "neutral": "neutral",
+    "shocked": "surprised",
+    "scared": "scared",
+    "angry": "worried",
+    "tired": "tired",
+    "smug": "smug",
+    "confident": "confident",
+    "determined": "focused",
+    "sad": "sad",
+    "sweating": "sad",
+    "worried": "sad",
+    "confused": "confused",
+    "thinking": "thinking",
+}
+_INK = (0.09, 0.10, 0.14)
 
 
 def _rgb01(val: Any, default: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -44,22 +98,384 @@ def _rgb01(val: Any, default: tuple[float, float, float]) -> tuple[float, float,
     return (c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
 
 
+def _shade(rgb: tuple[float, float, float], factor: float) -> tuple[float, float, float]:
+    return (
+        max(0.0, min(1.0, rgb[0] * factor)),
+        max(0.0, min(1.0, rgb[1] * factor)),
+        max(0.0, min(1.0, rgb[2] * factor)),
+    )
+
+
+def _tint(rgb: tuple[float, float, float], amount: float) -> tuple[float, float, float]:
+    return (
+        max(0.0, min(1.0, rgb[0] + (1.0 - rgb[0]) * amount)),
+        max(0.0, min(1.0, rgb[1] + (1.0 - rgb[1]) * amount)),
+        max(0.0, min(1.0, rgb[2] + (1.0 - rgb[2]) * amount)),
+    )
+
+
 def _rounded_rect(ctx: cairo.Context, x: float, y: float, w: float, h: float, r: float) -> None:
     r = min(r, w * 0.5, h * 0.5)
     ctx.new_sub_path()
-    ctx.arc(x + w - r, y + r, r, -1.5708, 0.0)
-    ctx.arc(x + w - r, y + h - r, r, 0.0, 1.5708)
-    ctx.arc(x + r, y + h - r, r, 1.5708, 3.1416)
-    ctx.arc(x + r, y + r, r, 3.1416, 4.7124)
+    ctx.arc(x + w - r, y + r, r, -math.pi * 0.5, 0.0)
+    ctx.arc(x + w - r, y + h - r, r, 0.0, math.pi * 0.5)
+    ctx.arc(x + r, y + h - r, r, math.pi * 0.5, math.pi)
+    ctx.arc(x + r, y + r, r, math.pi, math.pi * 1.5)
     ctx.close_path()
 
 
 def _fill_stroke(ctx: cairo.Context, fill_rgb: tuple[float, float, float], sw: float = 3.2) -> None:
     ctx.set_source_rgb(*fill_rgb)
     ctx.fill_preserve()
-    ctx.set_source_rgb(0.08, 0.09, 0.12)
+    ctx.set_source_rgb(*_INK)
     ctx.set_line_width(sw)
     ctx.stroke()
+
+
+def _chibi_head_path(ctx: cairo.Context) -> None:
+    """Soft chubby chibi head contour (slightly fuller lower cheeks, gentle rounded chin)."""
+    ctx.new_path()
+    ctx.move_to(80.0, 26.0)
+    ctx.curve_to(116.0, 26.0, 130.0, 50.0, 128.0, 76.0)
+    ctx.curve_to(126.0, 102.0, 108.0, 114.0, 80.0, 114.0)
+    ctx.curve_to(52.0, 114.0, 34.0, 102.0, 32.0, 76.0)
+    ctx.curve_to(30.0, 50.0, 44.0, 26.0, 80.0, 26.0)
+    ctx.close_path()
+
+
+def _draw_hair_highlight(ctx: cairo.Context, hair_rgb: tuple[float, float, float], y: float = 36.0) -> None:
+    hi = _tint(hair_rgb, 0.28)
+    ctx.save()
+    ctx.set_source_rgba(hi[0], hi[1], hi[2], 0.55)
+    ctx.set_line_width(4.5)
+    ctx.move_to(56.0, y + 4.0)
+    ctx.curve_to(72.0, y - 5.0, 92.0, y - 4.0, 104.0, y + 4.0)
+    ctx.stroke()
+    ctx.restore()
+
+
+def _draw_back_hair(ctx: cairo.Context, hs: str, hair_rgb: tuple[float, float, float], sw: float) -> None:
+    dark_h = _shade(hair_rgb, 0.80)
+    if hs == "bob":
+        ctx.new_path()
+        ctx.move_to(30.0, 62.0)
+        ctx.curve_to(24.0, 98.0, 30.0, 122.0, 48.0, 124.0)
+        ctx.line_to(112.0, 124.0)
+        ctx.curve_to(130.0, 122.0, 136.0, 98.0, 130.0, 62.0)
+        ctx.curve_to(124.0, 22.0, 36.0, 22.0, 30.0, 62.0)
+        ctx.close_path()
+        _fill_stroke(ctx, dark_h, sw)
+    elif hs == "wavy":
+        ctx.new_path()
+        ctx.move_to(28.0, 58.0)
+        ctx.curve_to(18.0, 84.0, 30.0, 104.0, 24.0, 126.0)
+        ctx.curve_to(36.0, 136.0, 124.0, 136.0, 136.0, 126.0)
+        ctx.curve_to(130.0, 104.0, 142.0, 84.0, 132.0, 58.0)
+        ctx.curve_to(124.0, 20.0, 36.0, 20.0, 28.0, 58.0)
+        ctx.close_path()
+        _fill_stroke(ctx, dark_h, sw)
+    elif hs == "ponytail":
+        ctx.new_path()
+        ctx.move_to(36.0, 62.0)
+        ctx.curve_to(14.0, 62.0, 10.0, 96.0, 22.0, 114.0)
+        ctx.curve_to(34.0, 104.0, 40.0, 86.0, 40.0, 72.0)
+        ctx.close_path()
+        _fill_stroke(ctx, dark_h, sw)
+        # Hair tie
+        ctx.arc(36.0, 66.0, 6.0, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, (0.94, 0.34, 0.42), 2.4)
+    elif hs == "bun":
+        ctx.arc(80.0, 16.0, 16.0, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, hair_rgb, sw)
+        _rounded_rect(ctx, 68.0, 24.0, 24.0, 6.0, 3.0)
+        _fill_stroke(ctx, (0.94, 0.34, 0.42), 2.2)
+
+
+def _draw_front_hair(
+    ctx: cairo.Context,
+    hs: str,
+    hair_rgb: tuple[float, float, float],
+    shirt_rgb: tuple[float, float, float],
+    sw: float,
+) -> None:
+    if hs == "spiky":
+        ctx.new_path()
+        ctx.move_to(30.0, 66.0)
+        ctx.curve_to(26.0, 42.0, 36.0, 26.0, 50.0, 24.0)
+        ctx.line_to(46.0, 14.0)
+        ctx.curve_to(60.0, 16.0, 68.0, 22.0, 74.0, 10.0)
+        ctx.curve_to(84.0, 14.0, 92.0, 22.0, 104.0, 14.0)
+        ctx.curve_to(110.0, 24.0, 124.0, 26.0, 128.0, 44.0)
+        ctx.curve_to(132.0, 54.0, 130.0, 64.0, 128.0, 68.0)
+        # Soft layered bangs
+        ctx.curve_to(118.0, 54.0, 110.0, 48.0, 102.0, 58.0)
+        ctx.curve_to(96.0, 46.0, 86.0, 44.0, 76.0, 58.0)
+        ctx.curve_to(70.0, 46.0, 58.0, 46.0, 48.0, 58.0)
+        ctx.curve_to(42.0, 52.0, 35.0, 56.0, 30.0, 66.0)
+        ctx.close_path()
+        _fill_stroke(ctx, hair_rgb, sw)
+        _draw_hair_highlight(ctx, hair_rgb, 34.0)
+    elif hs in ("bob", "wavy"):
+        ctx.new_path()
+        ctx.move_to(28.0, 70.0)
+        ctx.curve_to(26.0, 10.0, 134.0, 10.0, 132.0, 70.0)
+        ctx.curve_to(118.0, 50.0, 106.0, 48.0, 98.0, 58.0)
+        ctx.curve_to(88.0, 46.0, 72.0, 46.0, 60.0, 58.0)
+        ctx.curve_to(50.0, 48.0, 40.0, 52.0, 28.0, 70.0)
+        ctx.close_path()
+        _fill_stroke(ctx, hair_rgb, sw)
+        _draw_hair_highlight(ctx, hair_rgb, 34.0)
+    elif hs in ("ponytail", "parted", "bun"):
+        ctx.new_path()
+        ctx.move_to(28.0, 66.0)
+        ctx.curve_to(28.0, 10.0, 132.0, 10.0, 132.0, 66.0)
+        ctx.curve_to(116.0, 46.0, 96.0, 44.0, 86.0, 56.0)
+        ctx.curve_to(82.0, 46.0, 72.0, 46.0, 64.0, 56.0)
+        ctx.curve_to(54.0, 46.0, 40.0, 50.0, 28.0, 66.0)
+        ctx.close_path()
+        _fill_stroke(ctx, hair_rgb, sw)
+        _draw_hair_highlight(ctx, hair_rgb, 33.0)
+    elif hs == "curly":
+        puffs = ((42, 46, 17), (60, 32, 19), (82, 28, 20), (104, 34, 19), (120, 48, 16), (34, 60, 13), (126, 60, 13))
+        for cx_h, cy_h, r_h in puffs:
+            ctx.arc(cx_h, cy_h, r_h, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(*hair_rgb)
+            ctx.fill()
+        for cx_h, cy_h, r_h in puffs:
+            ctx.arc(cx_h, cy_h, r_h, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(*_INK)
+            ctx.set_line_width(sw * 0.9)
+            ctx.stroke()
+        # Fill interior cleanly so inner puff outlines don't clutter
+        ctx.save()
+        ctx.translate(80.0, 42.0)
+        ctx.scale(42.0, 17.0)
+        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+        ctx.restore()
+        ctx.set_source_rgb(*hair_rgb)
+        ctx.fill()
+        _draw_hair_highlight(ctx, hair_rgb, 34.0)
+    elif hs == "mohawk":
+        ctx.new_path()
+        ctx.move_to(66.0, 44.0)
+        ctx.curve_to(68.0, 24.0, 72.0, 12.0, 80.0, 8.0)
+        ctx.curve_to(88.0, 12.0, 92.0, 24.0, 94.0, 44.0)
+        ctx.curve_to(86.0, 40.0, 74.0, 40.0, 66.0, 44.0)
+        ctx.close_path()
+        _fill_stroke(ctx, hair_rgb, sw)
+    elif hs == "cap":
+        cap_col = _shade(shirt_rgb, 0.92)
+        brim_col = (0.96, 0.78, 0.22)
+        ctx.new_path()
+        ctx.arc(80.0, 50.0, 48.0, math.pi * 1.02, math.pi * 1.98)
+        ctx.close_path()
+        _fill_stroke(ctx, cap_col, sw)
+        # Cap front panel & button
+        ctx.arc(80.0, 4.0, 5.0, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, brim_col, 2.4)
+        # Curved brim
+        ctx.new_path()
+        ctx.move_to(72.0, 44.0)
+        ctx.curve_to(100.0, 40.0, 134.0, 44.0, 140.0, 52.0)
+        ctx.curve_to(122.0, 56.0, 94.0, 56.0, 72.0, 53.0)
+        ctx.close_path()
+        _fill_stroke(ctx, brim_col, sw * 0.9)
+
+
+def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
+    eye_y = 74.0
+    # Soft rosy blush
+    for cx_c in (49.0, 111.0):
+        ctx.save()
+        ctx.translate(cx_c, 88.0)
+        ctx.scale(9.0, 5.0)
+        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+        ctx.restore()
+        ctx.set_source_rgba(0.98, 0.48, 0.52, 0.42)
+        ctx.fill()
+
+    # Cute tiny nose dot
+    ctx.arc(80.0, 82.0, 1.8, 0, 2.0 * math.pi)
+    ctx.set_source_rgba(0.45, 0.30, 0.25, 0.45)
+    ctx.fill()
+
+    # Eyes
+    for idx, ex_p in enumerate((60.0, 100.0)):
+        if ex == "happy":
+            ctx.arc(ex_p, eye_y + 3.0, 7.2, math.pi * 1.12, math.pi * 1.88)
+            ctx.set_source_rgb(*_INK)
+            ctx.set_line_width(3.6)
+            ctx.stroke()
+        elif ex in ("shocked", "scared"):
+            r_eye = 9.0 if ex == "shocked" else 8.4
+            ctx.arc(ex_p, eye_y, r_eye, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, (1.0, 1.0, 1.0), 2.6)
+            ctx.arc(ex_p, eye_y + (1.0 if ex == "scared" else 0.0), 2.8, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(*_INK)
+            ctx.fill()
+        elif ex == "tired":
+            # Half-closed heavy eyelids
+            ctx.arc(ex_p, eye_y + 1.0, 6.2, 0.0, math.pi)
+            _fill_stroke(ctx, (1.0, 1.0, 1.0), 2.4)
+            ctx.arc(ex_p, eye_y + 3.0, 2.4, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(*_INK)
+            ctx.fill()
+            ctx.move_to(ex_p - 7.5, eye_y + 1.0)
+            ctx.line_to(ex_p + 7.5, eye_y + 1.0)
+            ctx.set_source_rgb(*_INK)
+            ctx.set_line_width(3.2)
+            ctx.stroke()
+            # Under-eye tiredness bag
+            ctx.arc(ex_p, eye_y + 6.5, 5.0, 0.25, math.pi - 0.25)
+            ctx.set_source_rgba(0.42, 0.44, 0.56, 0.55)
+            ctx.set_line_width(1.8)
+            ctx.stroke()
+        elif ex == "confused":
+            r_e = 7.8 if idx == 0 else 5.2
+            ctx.arc(ex_p, eye_y, r_e, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, (1.0, 1.0, 1.0), 2.5)
+            ctx.arc(ex_p + (1.2 if idx == 0 else -1.0), eye_y, 2.4, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(*_INK)
+            ctx.fill()
+        else:
+            # Glossy cartoon chibi eye with dual catchlights
+            ctx.save()
+            ctx.translate(ex_p, eye_y)
+            ctx.scale(6.2, 7.6)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
+            ctx.set_source_rgb(*_INK)
+            ctx.fill()
+            # Primary specular highlight
+            ctx.arc(ex_p + 2.0, eye_y - 2.6, 2.5, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(1.0, 1.0, 1.0)
+            ctx.fill()
+            # Secondary micro highlight
+            ctx.arc(ex_p - 1.8, eye_y + 2.4, 1.2, 0, 2.0 * math.pi)
+            ctx.set_source_rgba(1.0, 1.0, 1.0, 0.85)
+            ctx.fill()
+            if ex in ("confident", "smug"):
+                # Slight confident lower lid curve
+                ctx.set_source_rgb(*_INK)
+                ctx.set_line_width(2.2)
+                ctx.move_to(ex_p - 6.0, eye_y - 7.0)
+                ctx.line_to(ex_p + 6.0, eye_y - 5.0)
+                ctx.stroke()
+
+        # Expressive Eyebrows
+        ctx.set_source_rgb(*_INK)
+        ctx.set_line_width(3.0)
+        if ex in ("angry", "determined"):
+            tilt = 5.0 if idx == 0 else -5.0
+            ctx.move_to(ex_p - 7.5, eye_y - 12.5 - tilt)
+            ctx.line_to(ex_p + 7.5, eye_y - 12.5 + tilt)
+        elif ex in ("sad", "worried", "sweating", "scared"):
+            tilt = -4.5 if idx == 0 else 4.5
+            ctx.move_to(ex_p - 7.5, eye_y - 13.0 - tilt)
+            ctx.line_to(ex_p + 7.5, eye_y - 13.0 + tilt)
+        elif ex == "shocked":
+            ctx.arc(ex_p, eye_y - 13.0, 7.5, math.pi * 1.15, math.pi * 1.85)
+        elif ex in ("confused", "thinking"):
+            if idx == 0:
+                ctx.move_to(ex_p - 7.0, eye_y - 11.5)
+                ctx.line_to(ex_p + 7.0, eye_y - 13.0)
+            else:
+                ctx.arc(ex_p, eye_y - 13.5, 7.0, math.pi * 1.15, math.pi * 1.85)
+        elif ex in ("confident", "smug"):
+            tilt = 2.0 if idx == 0 else -3.0
+            ctx.move_to(ex_p - 7.0, eye_y - 13.5 - tilt)
+            ctx.line_to(ex_p + 7.0, eye_y - 13.5 + tilt)
+        else:
+            ctx.arc(ex_p, eye_y - 10.5, 8.0, math.pi * 1.22, math.pi * 1.78)
+        ctx.stroke()
+
+    # Mouth
+    my = 94.0
+    ctx.set_source_rgb(*_INK)
+    ctx.set_line_width(3.0)
+    if ex in ("happy", "determined"):
+        ctx.new_path()
+        ctx.move_to(69.0, my - 2.0)
+        ctx.curve_to(74.0, my - 1.0, 86.0, my - 1.0, 91.0, my - 2.0)
+        ctx.curve_to(89.0, my + 11.0, 71.0, my + 11.0, 69.0, my - 2.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.86, 0.30, 0.34), 2.8)
+        # Cute tongue highlight
+        ctx.save()
+        ctx.translate(80.0, my + 5.5)
+        ctx.scale(5.5, 3.0)
+        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+        ctx.restore()
+        ctx.set_source_rgb(0.98, 0.56, 0.58)
+        ctx.fill()
+    elif ex in ("confident", "smug"):
+        ctx.move_to(71.0, my + 1.0)
+        ctx.curve_to(78.0, my + 6.0, 87.0, my + 4.0, 92.0, my - 2.0)
+        ctx.stroke()
+    elif ex == "shocked":
+        ctx.save()
+        ctx.translate(80.0, my + 1.5)
+        ctx.scale(6.8, 8.2)
+        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+        ctx.restore()
+        _fill_stroke(ctx, (0.74, 0.22, 0.28), 2.8)
+    elif ex == "scared":
+        # Wavy trembling mouth
+        ctx.move_to(70.0, my + 3.0)
+        ctx.curve_to(74.0, my - 2.0, 77.0, my + 6.0, 80.0, my + 1.0)
+        ctx.curve_to(83.0, my - 3.0, 86.0, my + 6.0, 90.0, my + 2.0)
+        ctx.stroke()
+    elif ex == "angry":
+        ctx.move_to(70.0, my + 5.0)
+        ctx.curve_to(75.0, my - 2.0, 85.0, my - 2.0, 90.0, my + 5.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.98, 0.98, 0.98), 2.6)
+    elif ex in ("sad", "worried", "sweating", "tired"):
+        ctx.arc(80.0, my + 8.0, 8.5, math.pi + 0.35, -0.35)
+        ctx.stroke()
+    elif ex in ("confused", "thinking"):
+        ctx.move_to(73.0, my + 2.0)
+        ctx.curve_to(78.0, my - 1.0, 83.0, my + 4.0, 88.0, my + 1.0)
+        ctx.stroke()
+    else:
+        ctx.move_to(72.0, my + 1.0)
+        ctx.curve_to(77.0, my + 4.0, 83.0, my + 4.0, 88.0, my + 1.0)
+        ctx.stroke()
+
+    # Emotion accents (sweat drop / anger mark)
+    if ex in ("sweating", "worried", "scared", "tired"):
+        ctx.new_path()
+        ctx.move_to(120.0, 50.0)
+        ctx.curve_to(127.0, 61.0, 126.0, 70.0, 120.0, 70.0)
+        ctx.curve_to(114.0, 70.0, 113.0, 61.0, 120.0, 50.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.42, 0.84, 0.98), 2.2)
+    elif ex == "angry":
+        # Classic anime/cartoon anger cross mark on temple
+        ctx.set_source_rgb(0.92, 0.24, 0.24)
+        ctx.set_line_width(2.6)
+        ax, ay = 114.0, 48.0
+        for dx, dy in ((-4, -4), (4, -4), (-4, 4), (4, 4)):
+            ctx.move_to(ax + dx * 0.4, ay + dy * 1.4)
+            ctx.line_to(ax + dx * 0.4, ay + dy * 0.4)
+            ctx.line_to(ax + dx * 1.4, ay + dy * 0.4)
+        ctx.stroke()
+
+    # Optional Glasses (round or square with subtle lens tint)
+    if gl not in ("none", "false", "0", ""):
+        rad = 6.0 if gl == "square" else 11.5
+        for gx in (60.0, 100.0):
+            _rounded_rect(ctx, gx - 13.0, eye_y - 11.0, 26.0, 22.0, rad)
+            ctx.set_source_rgba(0.84, 0.95, 1.0, 0.24)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(0.16, 0.18, 0.24)
+            ctx.set_line_width(2.8)
+            ctx.stroke()
+        ctx.move_to(73.0, eye_y - 1.0)
+        ctx.line_to(87.0, eye_y - 1.0)
+        ctx.set_source_rgb(0.16, 0.18, 0.24)
+        ctx.set_line_width(2.6)
+        ctx.stroke()
 
 
 def render_chibi_sprite(
@@ -73,17 +489,23 @@ def render_chibi_sprite(
     glasses: bool | str = False,
     pose: str = "idle",
     facing: str = "front",
+    outfit: str = "tshirt",
+    accessory: str = "none",
+    face_style: str = "chibi",
     size_px: int = 160,
 ) -> Image.Image:
-    """Render 1 original stylized Chibi character sprite (cached by visual attributes)."""
+    """Render 1 high-craft 2D Cartoon Chibi Vector sprite (cached by visual attributes)."""
     hs = str(hair_style or "spiky").strip().lower()
     ex = str(expression or "happy").strip().lower()
     gl = str(glasses).lower() if isinstance(glasses, str) else ("round" if glasses else "none")
     ps = str(pose or "idle").strip().lower()
     fc = str(facing or "front").strip().lower()
+    of = str(outfit or "tshirt").strip().lower()
+    ac = str(accessory or "none").strip().lower()
+    fs = str(face_style or "chibi").strip().lower()
     sz = max(36, int(round(size_px / 8.0) * 8))
 
-    ckey = (hs, str(hair_color), str(skin_color), str(shirt_color), str(pants_color), ex, gl, ps, fc, sz)
+    ckey = (hs, str(hair_color), str(skin_color), str(shirt_color), str(pants_color), ex, gl, ps, fc, of, ac, fs, sz)
     cached = _CHIBI_SPRITE_CACHE.get(ckey)
     if cached is not None:
         return cached
@@ -105,222 +527,196 @@ def render_chibi_sprite(
     skin_rgb = _rgb01(skin_color, (1.0, 0.88, 0.77))
     hair_rgb = _rgb01(hair_color, (0.15, 0.14, 0.14))
     shirt_rgb = _rgb01(shirt_color, (0.22, 0.74, 0.97))
-    pants_rgb = _rgb01(pants_color, (0.15, 0.20, 0.28))
-    ink = (0.08, 0.09, 0.12)
+    pants_rgb = _rgb01(pants_color, (0.18, 0.24, 0.34))
+    sw = 3.2
 
-    # 1. Soft ground shadow
+    # 1. Soft ground contact shadow
     ctx.save()
-    ctx.translate(80.0, 194.0)
-    ctx.scale(34.0, 7.5)
+    ctx.translate(80.0, 195.0)
+    ctx.scale(34.0, 7.2)
     ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
     ctx.restore()
-    ctx.set_source_rgba(0.05, 0.06, 0.09, 0.24)
+    ctx.set_source_rgba(0.05, 0.06, 0.09, 0.22)
     ctx.fill()
 
-    # 2. Chibi stubby legs & shoes
-    leg_dx = 12.0
-    step_l = -5.0 if ps in ("run", "walk") else 0.0
-    step_r = 5.0 if ps in ("run", "walk") else 0.0
-    for lx, sy in ((80.0 - leg_dx, step_l), (80.0 + leg_dx, step_r)):
-        _rounded_rect(ctx, lx - 7.5, 154.0 + sy, 15.0, 28.0, 6.0)
+    # 1b. Optional backpack behind torso
+    if ac == "backpack":
+        _rounded_rect(ctx, 44.0, 114.0, 72.0, 48.0, 14.0)
+        _fill_stroke(ctx, (0.54, 0.36, 0.22), sw)
+
+    # 2. Chibi stubby legs & detailed sneakers (with white sole)
+    leg_dx = 12.5
+    step_l = -5.5 if ps in ("run", "walk") else 0.0
+    step_r = 5.5 if ps in ("run", "walk") else 0.0
+    for idx_l, (lx, sy) in enumerate(((80.0 - leg_dx, step_l), (80.0 + leg_dx, step_r))):
+        _rounded_rect(ctx, lx - 8.0, 152.0 + sy, 16.0, 29.0, 7.0)
         _fill_stroke(ctx, pants_rgb, 3.0)
-        _rounded_rect(ctx, lx - 9.5, 178.0 + sy, 21.0, 12.0, 5.5)
-        _fill_stroke(ctx, (0.16, 0.18, 0.22), 3.0)
+        # Sneaker body
+        shoe_x = lx - 10.0 if idx_l == 0 else lx - 9.0
+        _rounded_rect(ctx, shoe_x, 176.0 + sy, 21.0, 14.0, 6.0)
+        _fill_stroke(ctx, (0.22, 0.25, 0.30), 2.8)
+        # White sneaker sole
+        _rounded_rect(ctx, shoe_x + 1.0, 185.0 + sy, 19.0, 4.5, 2.0)
+        ctx.set_source_rgb(0.95, 0.96, 0.98)
+        ctx.fill()
 
-    # 3. Back hair layer for long styles (bob / ponytail)
-    if hs == "bob":
-        _rounded_rect(ctx, 30.0, 42.0, 100.0, 82.0, 34.0)
-        _fill_stroke(ctx, hair_rgb, 3.4)
-    elif hs == "ponytail":
-        ctx.save()
-        ctx.translate(32.0, 68.0)
-        ctx.rotate(-0.35)
-        ctx.scale(14.0, 30.0)
-        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
-        ctx.restore()
-        _fill_stroke(ctx, hair_rgb, 3.2)
+    # 3. Back hair layer (skip when using authentic Story Hero head)
+    if fs != "story_hero":
+        _draw_back_hair(ctx, hs, hair_rgb, sw)
 
-    # 4. Chibi arms (raise for cheer / panic / wave)
+    # 4. Chibi short arms (pose-driven)
     arm_up = ps in ("cheer", "wave", "panic", "celebrate")
-    for side, ax0 in ((-1, 56.0), (1, 104.0)):
+    for side, ax0 in ((-1, 51.0), (1, 109.0)):
         ctx.save()
-        ctx.translate(ax0, 126.0)
-        ang = (side * -2.25) if arm_up else (side * 0.35)
+        ctx.translate(ax0, 125.0)
+        ang = (side * -2.25) if arm_up else (side * -0.26)
         if ps == "wave" and side == -1:
-            ang = -0.35
+            ang = 0.26
+        elif ps == "point" and side == 1:
+            ang = -1.55
+        elif ps == "think" and side == 1:
+            ang = -2.45
         ctx.rotate(ang)
-        _rounded_rect(ctx, -6.5, 0.0, 13.0, 30.0, 6.0)
+        # Sleeve + short forearm
+        _rounded_rect(ctx, -7.0, -2.0, 14.0, 27.0, 6.5)
         _fill_stroke(ctx, shirt_rgb, 3.0)
-        ctx.arc(0.0, 31.0, 7.2, 0, 2.0 * math.pi)
+        # Cute round chibi hand
+        ctx.arc(0.0, 28.0, 7.4, 0, 2.0 * math.pi)
         _fill_stroke(ctx, skin_rgb, 2.8)
         ctx.restore()
 
-    # 5. Chibi rounded torso (compact 1.2x head-to-body ratio)
-    _rounded_rect(ctx, 52.0, 114.0, 56.0, 48.0, 18.0)
-    _fill_stroke(ctx, shirt_rgb, 3.4)
-    # Shirt collar detail
-    ctx.arc(80.0, 116.0, 10.0, 0.15, math.pi - 0.15)
-    ctx.set_source_rgb(*skin_rgb)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*ink)
-    ctx.set_line_width(2.4)
-    ctx.stroke()
+    # 5. Chibi rounded pear torso with cel-shading & outfit details
+    ctx.new_path()
+    ctx.move_to(56.0, 114.0)
+    ctx.curve_to(64.0, 110.0, 96.0, 110.0, 104.0, 114.0)
+    ctx.curve_to(110.0, 128.0, 111.0, 146.0, 106.0, 159.0)
+    ctx.curve_to(96.0, 163.0, 64.0, 163.0, 54.0, 159.0)
+    ctx.curve_to(49.0, 146.0, 50.0, 128.0, 56.0, 114.0)
+    ctx.close_path()
+    _fill_stroke(ctx, shirt_rgb, sw)
 
-    # 6. Big expressive Chibi head (oval squircle)
+    # Cel-shadow on right side of shirt
     ctx.save()
-    ctx.translate(80.0, 68.0)
-    ctx.scale(48.0, 44.0)
-    ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+    ctx.new_path()
+    ctx.move_to(94.0, 113.0)
+    ctx.curve_to(102.0, 114.0, 106.0, 128.0, 104.0, 157.0)
+    ctx.line_to(92.0, 159.0)
+    ctx.curve_to(96.0, 140.0, 96.0, 126.0, 94.0, 113.0)
+    ctx.close_path()
+    ctx.set_source_rgba(0.05, 0.06, 0.10, 0.14)
+    ctx.fill()
     ctx.restore()
-    _fill_stroke(ctx, skin_rgb, 3.6)
 
-    # Rosy cheeks
-    for cx_c in (52.0, 108.0):
-        ctx.save()
-        ctx.translate(cx_c, 82.0)
-        ctx.scale(8.5, 4.8)
-        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
-        ctx.restore()
-        ctx.set_source_rgba(0.98, 0.50, 0.55, 0.45)
-        ctx.fill()
-
-    # 7. Eyes & Brows
-    eye_y = 68.0
-    for ex_p in (62.0, 98.0):
-        if ex in ("happy", "smug"):
-            ctx.arc(ex_p, eye_y + 2.0, 6.2, math.pi * 1.1, math.pi * 1.9)
-            ctx.set_source_rgb(*ink)
-            ctx.set_line_width(3.4)
+    # Outfit details
+    if of == "striped":
+        ctx.set_source_rgba(1.0, 1.0, 1.0, 0.72)
+        for sy_s in (128.0, 141.0, 152.0):
+            _rounded_rect(ctx, 54.0, sy_s, 52.0, 4.5, 2.0)
+            ctx.fill()
+    elif of == "vest":
+        # Explorer/survivor vest panels + belt
+        vest_col = _shade(shirt_rgb, 0.72)
+        _rounded_rect(ctx, 54.0, 115.0, 16.0, 42.0, 5.0)
+        _fill_stroke(ctx, vest_col, 2.2)
+        _rounded_rect(ctx, 90.0, 115.0, 16.0, 42.0, 5.0)
+        _fill_stroke(ctx, vest_col, 2.2)
+    elif of == "hoodie":
+        # Hoodie front pocket + drawstrings
+        _rounded_rect(ctx, 64.0, 140.0, 32.0, 15.0, 6.0)
+        _fill_stroke(ctx, _shade(shirt_rgb, 0.88), 2.2)
+        ctx.set_source_rgb(0.95, 0.96, 0.98)
+        ctx.set_line_width(2.2)
+        for dx_d in (74.0, 86.0):
+            ctx.move_to(dx_d, 119.0)
+            ctx.line_to(dx_d, 134.0)
             ctx.stroke()
-        elif ex == "shocked":
-            ctx.arc(ex_p, eye_y, 7.5, 0, 2.0 * math.pi)
-            _fill_stroke(ctx, (1.0, 1.0, 1.0), 2.4)
-            ctx.arc(ex_p, eye_y, 2.6, 0, 2.0 * math.pi)
-            ctx.set_source_rgb(*ink)
-            ctx.fill()
-        elif ex == "tired":
-            ctx.move_to(ex_p - 6.5, eye_y)
-            ctx.line_to(ex_p + 6.5, eye_y)
-            ctx.set_source_rgb(*ink)
-            ctx.set_line_width(3.2)
-            ctx.stroke()
-        else:
-            ctx.save()
-            ctx.translate(ex_p, eye_y)
-            ctx.scale(5.2, 6.6)
-            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
-            ctx.restore()
-            ctx.set_source_rgb(*ink)
-            ctx.fill()
-            ctx.arc(ex_p + 1.8, eye_y - 2.2, 2.0, 0, 2.0 * math.pi)
-            ctx.set_source_rgb(1.0, 1.0, 1.0)
-            ctx.fill()
 
-        # Eyebrows
-        ctx.set_source_rgb(*ink)
-        ctx.set_line_width(2.8)
-        if ex in ("angry", "determined"):
-            tilt = 4.5 if ex_p < 80 else -4.5
-            ctx.move_to(ex_p - 7.0, eye_y - 11.0 - tilt)
-            ctx.line_to(ex_p + 7.0, eye_y - 11.0 + tilt)
-        elif ex in ("sad", "sweating"):
-            tilt = -4.0 if ex_p < 80 else 4.0
-            ctx.move_to(ex_p - 7.0, eye_y - 12.0 - tilt)
-            ctx.line_to(ex_p + 7.0, eye_y - 12.0 + tilt)
-        elif ex == "shocked":
-            ctx.arc(ex_p, eye_y - 12.0, 7.0, math.pi * 1.15, math.pi * 1.85)
-        else:
-            ctx.move_to(ex_p - 6.0, eye_y - 12.0)
-            ctx.line_to(ex_p + 6.0, eye_y - 12.0)
-        ctx.stroke()
+    if ac == "backpack" and fc == "back":
+        _rounded_rect(ctx, 50.0, 118.0, 60.0, 44.0, 12.0)
+        _fill_stroke(ctx, (0.58, 0.38, 0.22), sw)
+        _rounded_rect(ctx, 58.0, 134.0, 44.0, 20.0, 6.0)
+        _fill_stroke(ctx, (0.48, 0.30, 0.16), 2.4)
 
-    # Mouth
-    my = 88.0
-    ctx.set_source_rgb(*ink)
-    ctx.set_line_width(3.0)
-    if ex in ("happy", "determined"):
-        ctx.arc(80.0, my - 2.0, 9.5, 0.2, math.pi - 0.2)
-        ctx.set_source_rgb(0.88, 0.34, 0.36)
+    # Neck collar
+    if fc != "back":
+        ctx.arc(80.0, 114.0, 9.5, 0.12, math.pi - 0.12)
+        ctx.set_source_rgb(*skin_rgb)
         ctx.fill_preserve()
-        ctx.set_source_rgb(*ink)
-        ctx.stroke()
-    elif ex == "shocked":
-        ctx.arc(80.0, my + 1.0, 7.0, 0, 2.0 * math.pi)
-        _fill_stroke(ctx, (0.76, 0.24, 0.28), 2.8)
-    elif ex in ("sad", "angry", "sweating"):
-        ctx.arc(80.0, my + 7.0, 8.0, math.pi + 0.35, -0.35)
-        ctx.stroke()
-    else:
-        ctx.move_to(72.0, my)
-        ctx.line_to(88.0, my)
+        ctx.set_source_rgb(*_INK)
+        ctx.set_line_width(2.4)
         ctx.stroke()
 
-    # Sweat drop if sweating/tired
-    if ex in ("sweating", "tired"):
-        ctx.move_to(118.0, 52.0)
-        ctx.curve_to(125.0, 62.0, 124.0, 70.0, 118.0, 70.0)
-        ctx.curve_to(112.0, 70.0, 111.0, 62.0, 118.0, 52.0)
-        ctx.close_path()
-        _fill_stroke(ctx, (0.45, 0.84, 0.98), 2.0)
+    if ac == "scarf":
+        _rounded_rect(ctx, 56.0, 110.0, 48.0, 12.0, 6.0)
+        _fill_stroke(ctx, (0.92, 0.26, 0.30), 2.6)
+        _rounded_rect(ctx, 88.0, 116.0, 12.0, 22.0, 5.0)
+        _fill_stroke(ctx, (0.92, 0.26, 0.30), 2.4)
 
-    # 8. Optional Glasses
-    if gl not in ("none", "false", "0", ""):
-        ctx.set_source_rgb(0.14, 0.16, 0.22)
-        ctx.set_line_width(2.8)
-        for gx in (62.0, 98.0):
-            _rounded_rect(ctx, gx - 12.0, eye_y - 10.0, 24.0, 20.0, 6.0 if gl == "square" else 10.0)
-            ctx.stroke()
-        ctx.move_to(74.0, eye_y)
-        ctx.line_to(86.0, eye_y)
-        ctx.stroke()
+    # 6 & 7. Head + Face (either authentic Story Hero head or stylized Chibi head)
+    if fs != "story_hero":
+        for ear_x in (31.0, 129.0):
+            ctx.arc(ear_x, 76.0, 8.5, 0, 2.0 * math.pi)
+            _fill_stroke(ctx, skin_rgb, 3.0)
+            ctx.arc(ear_x, 76.0, 3.8, 0, 2.0 * math.pi)
+            ctx.set_source_rgba(0.75, 0.45, 0.38, 0.35)
+            ctx.fill()
 
-    # 9. Front Hair Style
-    if hs == "spiky":
-        ctx.move_to(32.0, 58.0)
-        ctx.line_to(38.0, 28.0)
-        ctx.line_to(56.0, 34.0)
-        ctx.line_to(74.0, 14.0)
-        ctx.line_to(90.0, 30.0)
-        ctx.line_to(112.0, 18.0)
-        ctx.line_to(122.0, 42.0)
-        ctx.line_to(128.0, 58.0)
-        ctx.curve_to(108.0, 42.0, 52.0, 42.0, 32.0, 58.0)
-        ctx.close_path()
-        _fill_stroke(ctx, hair_rgb, 3.4)
-    elif hs == "bob":
-        ctx.move_to(32.0, 62.0)
-        ctx.curve_to(36.0, 20.0, 124.0, 20.0, 128.0, 62.0)
-        ctx.curve_to(104.0, 44.0, 56.0, 44.0, 32.0, 62.0)
-        ctx.close_path()
-        _fill_stroke(ctx, hair_rgb, 3.4)
-    elif hs in ("ponytail", "parted"):
-        ctx.move_to(32.0, 58.0)
-        ctx.curve_to(36.0, 18.0, 124.0, 18.0, 128.0, 58.0)
-        ctx.line_to(95.0, 44.0)
-        ctx.line_to(80.0, 54.0)
-        ctx.line_to(65.0, 44.0)
-        ctx.close_path()
-        _fill_stroke(ctx, hair_rgb, 3.4)
-    elif hs == "curly":
-        for cx_h, cy_h, r_h in ((44, 42, 16), (64, 30, 18), (88, 28, 19), (112, 38, 17), (120, 52, 13), (38, 54, 13)):
-            ctx.arc(cx_h, cy_h, r_h, 0, 2.0 * math.pi)
-            _fill_stroke(ctx, hair_rgb, 3.0)
-    elif hs == "mohawk":
-        ctx.move_to(70.0, 44.0)
-        ctx.line_to(74.0, 12.0)
-        ctx.line_to(86.0, 12.0)
-        ctx.line_to(92.0, 44.0)
-        ctx.close_path()
-        _fill_stroke(ctx, hair_rgb, 3.2)
-    elif hs == "cap":
-        ctx.arc(80.0, 46.0, 46.0, math.pi, 2.0 * math.pi)
-        ctx.close_path()
-        _fill_stroke(ctx, shirt_rgb, 3.4)
-        _rounded_rect(ctx, 78.0, 40.0, 58.0, 11.0, 5.0)
-        _fill_stroke(ctx, (0.95, 0.78, 0.25), 3.0)
+        _chibi_head_path(ctx)
+        _fill_stroke(ctx, skin_rgb, 3.4)
+        ctx.save()
+        _chibi_head_path(ctx)
+        ctx.clip()
+        ctx.arc(72.0, 62.0, 56.0, 0, 2.0 * math.pi)
+        ctx.set_source_rgba(0.68, 0.44, 0.34, 0.11)
+        ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        _chibi_head_path(ctx)
+        ctx.fill()
+        ctx.restore()
+
+        if fc == "back":
+            _chibi_head_path(ctx)
+            _fill_stroke(ctx, hair_rgb, 3.4)
+            _draw_hair_highlight(ctx, hair_rgb, 42.0)
+        else:
+            _draw_face(ctx, ex, gl)
+            _draw_front_hair(ctx, hs, hair_rgb, shirt_rgb, sw)
+            if ac == "bandana":
+                ctx.new_path()
+                ctx.move_to(32.0, 50.0)
+                ctx.curve_to(60.0, 42.0, 100.0, 42.0, 128.0, 50.0)
+                ctx.line_to(129.0, 60.0)
+                ctx.curve_to(100.0, 52.0, 60.0, 52.0, 31.0, 60.0)
+                ctx.close_path()
+                _fill_stroke(ctx, (0.94, 0.28, 0.24), 2.6)
 
     ctx.restore()
     img = style_lib.surface_to_pil(surf)
+
+    if fs == "story_hero":
+        story_expr = _STORY_EXPR_MAP.get(ex, "happy")
+        story_facing = "back" if fc == "back" else ("left" if fc == "left" else "right")
+        raw_head = story_character.draw_character(
+            char_id="main_character",
+            pose="idle",
+            t=0.0,
+            position=(200.0, 300.0),
+            scale=max(0.7, sz / 140.0),
+            facing=story_facing,
+            expression=story_expr,
+            limb_visibility=_STORY_HEAD_ONLY_LV,
+        )
+        arr = np.asarray(raw_head)
+        ys, xs = np.where(arr[:, :, 3] > 12)
+        if len(xs) > 0:
+            crop = raw_head.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+            target_head_h = int(round(h * 0.54))
+            target_head_w = max(1, int(round(crop.width * (target_head_h / max(1, crop.height)))))
+            head_resized = crop.resize((target_head_w, target_head_h), Image.Resampling.LANCZOS)
+            neck_y = int(round(h * (115.0 / 204.8)))
+            dx = int(round((w - target_head_w) * 0.5))
+            dy = max(0, neck_y - target_head_h + int(round(h * 0.025)))
+            img.alpha_composite(head_resized, dest=(dx, dy))
+
     if len(_CHIBI_SPRITE_CACHE) > 512:
         _CHIBI_SPRITE_CACHE.clear()
     _CHIBI_SPRITE_CACHE[ckey] = img
@@ -349,6 +745,7 @@ def draw_chibi_crowd(
     hair_cols = crowd_cfg.get("hair_colors") or ["#222226", "#5c3d2e", "#b57a3c", "#1e293b", "#7c2d12"]
     skins = crowd_cfg.get("skin_colors") or ["#ffe0c4", "#f8cfb0", "#e6b38e", "#fff0e2"]
     shirts = crowd_cfg.get("shirt_colors") or ["#38bdf8", "#f43f5e", "#f59e0b", "#22c55e", "#a855f7", "#ec4899"]
+    outfits = crowd_cfg.get("outfits") or ["tshirt", "hoodie", "striped"]
     exprs = crowd_cfg.get("expressions") or [expr_default]
 
     # Deterministic stratified grid + jitter so 100+ characters never pile onto one dot
@@ -386,7 +783,7 @@ def draw_chibi_crowd(
             glasses=((hv >> 15) % 5 == 0),
             pose=pose_default,
             facing=("left" if ((hv >> 18) % 2 == 1) else "front"),
+            outfit=outfits[(hv >> 20) % len(outfits)],
             size_px=sp_sz,
         )
         canvas_rgba.alpha_composite(spr, dest=(int(round(px - spr.width * 0.5)), int(round(py - spr.height * 0.94 - bob))))
-
