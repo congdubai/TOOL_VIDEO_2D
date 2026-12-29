@@ -1,0 +1,274 @@
+{
+  "schema_version": "4.0",
+  "style": "challenge",
+  "title": "Challenge_1_vs_100_Island_30s",
+  "project": {
+    "title": "Challenge_1_vs_100_Island_30s",
+    "resolution": "1920x1080",
+    "fps": 30,
+    "duration": 30.0
+  },
+  "subtitles_enabled": true,
+  "scenes": [
+    {
+      "id": "sc_01_hook_question",
+      "start": 0.0,
+      "end": 4.0,
+      "setting": "sunburst",
+      "background": {"color_a": "#1e3a8a", "color_b": "#2563eb"},
+      "chibis": [
+        {"id": "main_character", "position": [0.22, 0.84], "scale": 1.05, "expression": "thinking", "pose": "think"},
+        {"id": "rival_1", "position": [0.78, 0.84], "scale": 0.95, "hair_style": "cap", "shirt_color": "#ef4444", "expression": "shocked", "pose": "panic", "facing": "left"}
+      ],
+      "components": [
+        {"type": "question_card", "text": "WHO SURVIVES LONGER?", "subtitle": "1 Lone Survivor vs 100 People on a Desert Island", "y": 0.30, "width": 0.66, "start_t": 0.1},
+        {"type": "word_pop", "text": "1 vs 100!", "y": 0.66, "color": "#facc15", "font_size": 88, "start_t": 1.6}
+      ],
+      "subtitle": "Who survives longer on a desert island: one lone survivor, or a crowd of one hundred?",
+      "transition_out": {"type": "zoom", "duration": 0.25}
+    },
+    {
+      "id": "sc_02_vs_standoff_3d",
+      "start": 4.0,
+      "end": 8.0,
+      "setting": "island_3d",
+      "time_of_day": "day",
+      "camera_3d": {
+        "pos_start": [0.0, 3.8, 12.6],
+        "pos_end": [0.0, 3.4, 11.4],
+        "pitch_start": -13.5,
+        "pitch_end": -12.0,
+        "yaw_start": -3.0,
+        "yaw_end": 3.0,
+        "fov": 44.0
+      },
+      "island_props": [
+        {"type": "palm_3d", "position": [-3.8, 0.38, -2.0], "height": 3.4, "lean_x": -0.6},
+        {"type": "palm_3d", "position": [2.2, 0.38, -2.2], "height": 3.6, "lean_x": 0.6},
+        {"type": "rock_3d", "position": [-5.2, 0.0, 1.0], "radius": 0.55},
+        {"type": "rock_3d", "position": [5.4, 0.0, 1.2], "radius": 0.52}
+      ],
+      "crowd": {
+        "count": 100,
+        "seed": 42,
+        "pose": "cheer",
+        "world_x_min": 0.2,
+        "world_x_max": 5.5,
+        "world_z_min": -1.2,
+        "world_z_max": 2.7
+      },
+      "chibis": [
+        {"id": "main_character", "world_pos": [-3.1, 0.0, 1.9], "scale": 1.45, "expression": "confident", "pose": "cheer"}
+      ],
+      "components": [
+        {"type": "vs_screen", "overlay": true, "left": {"name": "1 PERSON"}, "right": {"name": "100 PEOPLE"}, "start_t": 0.15},
+        {"type": "word_pop", "text": "ZERO SUPPLIES!", "y": 0.78, "color": "#facc15", "font_size": 72, "start_t": 1.8}
+      ],
+      "subtitle": "It's one person versus one hundred people — zero supplies, pure survival!",
+      "transition_out": {"type": "slide_left", "duration": 0.25}
+    },
+    {
+      "id": "sc_03_island_flyover_3d",
+      "start": 8.0,
+      "end": 12.0,
+      "setting": "island_3d",
+      "time_of_day": "day",
+      "camera_3d": {
+        "pos_start": [-1.8, 5.2, 15.2],
+        "pos_end": [1.8, 4.4, 13.4],
+        "pitch_start": -17.5,
+        "pitch_end": -15.0,
+        "yaw_start": -8.0,
+        "yaw_end": 8.0,
+        "fov": 45.0
+      },
+      "island_props": [
+        {"type": "palm_3d", "position": [-3.6, 0.38, -2.0], "height": 3.4, "lean_x": -0.65},
+        {"type": "palm_3d", "position": [-1.4, 0.38, -2.4], "height": 3.8, "lean_x": 0.45},
+        {"type": "palm_3d", "position": [1.9, 0.38, -2.2], "height": 3.5, "lean_x": 0.70},
+        {"type": "palm_3d", "position": [4.8, 0.0, -1.5], "height": 3.1, "lean_x": 0.55},
+        {"type": "rock_3d", "position": [-5.2, 0.0, 0.9], "radius": 0.58},
+        {"type": "rock_3d", "position": [5.5, 0.0, 1.5], "radius": 0.50}
+      ],
+      "crowd": {
+        "count": 100,
+        "seed": 42,
+        "pose": "idle",
+        "expressions": ["shocked", "worried", "happy", "confident"],
+        "world_x_min": -0.2,
+        "world_x_max": 5.5,
+        "world_z_min": -1.3,
+        "world_z_max": 2.8
+      },
+      "chibis": [
+        {"id": "main_character", "world_pos": [-3.3, 0.0, 2.0], "scale": 1.32, "expression": "happy", "pose": "wave"}
+      ],
+      "components": [
+        {"type": "day_counter", "day": 1, "label": "DAY"},
+        {"type": "big_title", "text": "DESERT ISLAND", "y": 0.11, "color": "#ffffff", "start_t": 0.2},
+        {"type": "word_pop", "text": "SAND • TREES • OCEAN", "y": 0.21, "color": "#facc15", "font_size": 52, "start_t": 1.7}
+      ],
+      "subtitle": "Day one begins. Both sides land on a wild island with nothing but sand, trees, and ocean.",
+      "transition_out": {"type": "wipe_right", "duration": 0.25}
+    },
+    {
+      "id": "sc_04_day3_resources_3d",
+      "start": 12.0,
+      "end": 17.0,
+      "setting": "island_3d",
+      "time_of_day": "day",
+      "camera_3d": {
+        "pos_start": [-0.8, 4.1, 12.8],
+        "pos_end": [0.8, 4.0, 12.4],
+        "pitch_start": -14.5,
+        "pitch_end": -14.0,
+        "yaw_start": -4.0,
+        "yaw_end": 5.0,
+        "fov": 44.0
+      },
+      "island_props": [
+        {"type": "palm_3d", "position": [-3.6, 0.38, -2.0], "height": 3.4, "lean_x": -0.65},
+        {"type": "palm_3d", "position": [-1.6, 0.38, -2.4], "height": 3.7, "lean_x": 0.45},
+        {"type": "palm_3d", "position": [2.0, 0.38, -2.2], "height": 3.5, "lean_x": 0.70},
+        {"type": "firewood_3d", "position": [-4.4, 0.0, 1.9]},
+        {"type": "firewood_3d", "position": [-3.7, 0.0, 2.3]},
+        {"type": "coconut_3d", "position": [-2.5, 0.0, 2.1]},
+        {"type": "coconut_3d", "position": [-2.0, 0.0, 1.6]},
+        {"type": "rock_3d", "position": [-5.2, 0.0, 0.8], "radius": 0.55}
+      ],
+      "crowd": {
+        "count": 100,
+        "seed": 77,
+        "pose": "run",
+        "expressions": ["shocked", "worried", "angry", "scared"],
+        "world_x_min": -0.4,
+        "world_x_max": 5.6,
+        "world_z_min": -1.4,
+        "world_z_max": 2.9
+      },
+      "chibis": [
+        {"id": "main_character", "world_pos": [-3.2, 0.0, 1.8], "scale": 1.35, "expression": "confident", "pose": "point"}
+      ],
+      "components": [
+        {"type": "day_counter", "day": 3, "label": "DAY"},
+        {"type": "big_title", "text": "CALM vs CHAOS", "y": 0.11, "color": "#facc15", "start_t": 0.3},
+        {"type": "stat_board", "title": "DAY 3 LOOT", "x": 0.83, "y": 0.20, "width": 0.27, "start_t": 1.2, "rows": [
+          {"label": "SOLO WOOD", "value": "+12", "color": "#4ade80"},
+          {"label": "CROWD", "value": "CHAOS!", "color": "#f87171"}
+        ]}
+      ],
+      "subtitle": "By day three, the solo survivor calmly gathers firewood and coconuts, while the crowd scrambles in chaos.",
+      "transition_out": {"type": "slide_left", "duration": 0.25}
+    },
+    {
+      "id": "sc_05_day7_tent_and_fish_3d",
+      "start": 17.0,
+      "end": 22.0,
+      "setting": "island_3d",
+      "time_of_day": "sunset",
+      "camera_3d": {
+        "pos_start": [-1.2, 4.0, 12.6],
+        "pos_end": [0.6, 3.8, 11.8],
+        "pitch_start": -14.0,
+        "pitch_end": -13.0,
+        "yaw_start": -5.0,
+        "yaw_end": 4.0,
+        "fov": 44.0
+      },
+      "island_props": [
+        {"type": "palm_3d", "position": [-3.6, 0.38, -2.0], "height": 3.4, "lean_x": -0.65},
+        {"type": "palm_3d", "position": [-1.5, 0.38, -2.5], "height": 3.8, "lean_x": 0.45},
+        {"type": "palm_3d", "position": [1.9, 0.38, -2.2], "height": 3.5, "lean_x": 0.70},
+        {"type": "tent_3d", "position": [-3.7, 0.0, 0.9], "scale": 1.08},
+        {"type": "campfire_3d", "position": [-2.1, 0.0, 1.8]},
+        {"type": "firewood_3d", "position": [-4.5, 0.0, 2.0]},
+        {"type": "coconut_3d", "position": [-2.8, 0.0, 2.3]},
+        {"type": "fish_3d", "position": [3.4, 0.0, 3.1]},
+        {"type": "fish_3d", "position": [4.3, 0.0, 2.9]}
+      ],
+      "crowd": {
+        "count": 100,
+        "seed": 99,
+        "pose": "panic",
+        "expressions": ["tired", "worried", "angry", "shocked"],
+        "world_x_min": 0.0,
+        "world_x_max": 5.5,
+        "world_z_min": -1.1,
+        "world_z_max": 2.6
+      },
+      "chibis": [
+        {"id": "main_character", "world_pos": [-3.0, 0.0, 2.25], "scale": 1.38, "expression": "happy", "pose": "cheer"}
+      ],
+      "components": [
+        {"type": "day_counter", "day": 7, "label": "DAY"},
+        {"type": "big_title", "text": "TENT + CAMPFIRE READY!", "y": 0.11, "color": "#facc15", "start_t": 0.25},
+        {"type": "word_pop", "text": "100 HUNGRY PEOPLE!", "y": 0.22, "color": "#f87171", "font_size": 52, "start_t": 2.2}
+      ],
+      "subtitle": "By day seven, one clean tent and a warm campfire beat a hundred hungry people chasing the same fish.",
+      "transition_out": {"type": "fade", "duration": 0.25}
+    },
+    {
+      "id": "sc_06_scoreboard_2d",
+      "start": 22.0,
+      "end": 26.0,
+      "setting": "sunburst",
+      "background": {"color_a": "#0f172a", "color_b": "#1e293b"},
+      "chibis": [
+        {"id": "main_character", "position": [0.16, 0.80], "scale": 1.08, "expression": "confident", "pose": "cheer"},
+        {"id": "crowd_rep", "position": [0.84, 0.80], "scale": 0.98, "hair_style": "parted", "glasses": "round", "shirt_color": "#ef4444", "expression": "tired", "pose": "idle", "facing": "left"}
+      ],
+      "components": [
+        {"type": "day_counter", "day": 7, "label": "DAY"},
+        {"type": "leaderboard", "title": "SURVIVAL SCOREBOARD", "x": 0.50, "y": 0.44, "width": 0.48, "start_t": 0.15, "rows": [
+          {"rank": 1, "name": "1 PERSON (Tent + Fire)", "score": "92 pts", "color": "#facc15"},
+          {"rank": 2, "name": "100 PEOPLE (Low Food)", "score": "48 pts", "color": "#f87171"}
+        ]},
+        {"type": "word_pop", "text": "SOLO LEADS!", "y": 0.77, "color": "#4ade80", "font_size": 68, "start_t": 1.6}
+      ],
+      "subtitle": "Check the score: the solo survivor leads in shelter and firewood, while the crowd burns through food fast.",
+      "transition_out": {"type": "zoom", "duration": 0.25}
+    },
+    {
+      "id": "sc_07_day10_storm_cliffhanger",
+      "start": 26.0,
+      "end": 30.0,
+      "setting": "island_3d",
+      "time_of_day": "storm",
+      "camera_3d": {
+        "pos_start": [0.0, 4.6, 13.8],
+        "pos_end": [0.0, 4.0, 12.2],
+        "pitch_start": -15.5,
+        "pitch_end": -14.0,
+        "yaw_start": 4.0,
+        "yaw_end": -4.0,
+        "fov": 44.0
+      },
+      "island_props": [
+        {"type": "palm_3d", "position": [-3.6, 0.38, -2.0], "height": 3.4, "lean_x": -0.85},
+        {"type": "palm_3d", "position": [-1.5, 0.38, -2.5], "height": 3.8, "lean_x": -0.55},
+        {"type": "palm_3d", "position": [1.9, 0.38, -2.2], "height": 3.5, "lean_x": -0.45},
+        {"type": "tent_3d", "position": [-3.7, 0.0, 0.9], "scale": 1.08},
+        {"type": "campfire_3d", "position": [-2.1, 0.0, 1.8]}
+      ],
+      "crowd": {
+        "count": 100,
+        "seed": 123,
+        "pose": "panic",
+        "expressions": ["scared", "shocked", "worried"],
+        "world_x_min": -0.1,
+        "world_x_max": 5.4,
+        "world_z_min": -1.2,
+        "world_z_max": 2.6
+      },
+      "chibis": [
+        {"id": "main_character", "world_pos": [-3.0, 0.0, 2.25], "scale": 1.38, "expression": "worried", "pose": "idle"}
+      ],
+      "components": [
+        {"type": "day_counter", "day": 10, "label": "DAY"},
+        {"type": "question_card", "text": "A STORM IS COMING!", "subtitle": "Who will still be standing?", "y": 0.25, "width": 0.56, "start_t": 0.35}
+      ],
+      "subtitle": "Day ten is coming — and a storm is next. Who will still be standing?"
+    }
+  ]
+}
+

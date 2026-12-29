@@ -770,19 +770,21 @@ def draw_chibi_crowd(
 
     for py, px, i in members:
         hv = (i * 2654435761 + seed * 97) & 0x7FFFFFFF
+        vid = hv % 16  # 16 distinct crowd templates -> high sprite cache hit rate for 100+ crowds
         depth_u = max(0.0, min(1.0, (py / out_h - y0) / max(0.01, y1 - y0)))
-        sp_sz = int(round(base_sz * (0.72 + 0.44 * depth_u)))
+        depth_bucket = int(depth_u * 2.99) / 2.0  # 3 size tiers (far / mid / near)
+        sp_sz = int(round(base_sz * (0.76 + 0.36 * depth_bucket)))
         bob = abs(math.sin(local_t * 5.2 + (hv % 17) * 0.4)) * hop_amp if pose_default in ("cheer", "run", "panic", "celebrate") else 0.0
         spr = render_chibi_sprite(
-            hair_style=hairs[hv % len(hairs)],
-            hair_color=hair_cols[(hv >> 3) % len(hair_cols)],
-            skin_color=skins[(hv >> 6) % len(skins)],
-            shirt_color=shirts[(hv >> 9) % len(shirts)],
-            expression=exprs[(hv >> 12) % len(exprs)],
-            glasses=((hv >> 15) % 5 == 0),
+            hair_style=hairs[vid % len(hairs)],
+            hair_color=hair_cols[(vid // 2) % len(hair_cols)],
+            skin_color=skins[(vid // 3) % len(skins)],
+            shirt_color=shirts[vid % len(shirts)],
+            expression=exprs[(vid // 4) % len(exprs)],
+            glasses=(vid % 5 == 0),
             pose=pose_default,
-            facing=("left" if ((hv >> 18) % 2 == 1) else "front"),
-            outfit=outfits[(hv >> 20) % len(outfits)],
+            facing=("left" if (vid % 2 == 1) else "front"),
+            outfit=outfits[vid % len(outfits)],
             size_px=sp_sz,
         )
         canvas_rgba.alpha_composite(spr, dest=(int(round(px - spr.width * 0.5)), int(round(py - spr.height * 0.94 - bob))))

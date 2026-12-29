@@ -114,45 +114,56 @@ def render_challenge_components(
             draw.text((bx + bw * 0.5, by + hh + (bh - hh) * 0.50), day_val, font=_font(int(64 * sc)), fill=(20, 24, 34, 255), anchor="mm")
 
         elif ctype == "vs_screen":
-            # Bold split VS banner + two Chibi fighters
-            left_cfg = comp.get("left") or {"name": "NGƯỜI CHƠI", "shirt_color": "#38bdf8", "hair_style": "spiky", "expression": "determined"}
-            right_cfg = comp.get("right") or {"name": "THỬ THÁCH", "shirt_color": "#ef4444", "hair_style": "mohawk", "expression": "angry"}
-            # Diagonal divider
-            draw.polygon([(0, 0), (int(out_w * 0.54), 0), (int(out_w * 0.46), out_h), (0, out_h)], fill=(29, 78, 216, 175))
-            draw.polygon([(int(out_w * 0.54), 0), (out_w, 0), (out_w, out_h), (int(out_w * 0.46), out_h)], fill=(185, 28, 28, 175))
-            draw.line([(int(out_w * 0.54), 0), (int(out_w * 0.46), out_h)], fill=(250, 204, 21, 255), width=max(4, int(10 * sc)))
-            spr_sz = int(280 * sc)
-            l_spr = render_chibi_sprite(
-                hair_style=str(left_cfg.get("hair_style", "spiky")),
-                hair_color=str(left_cfg.get("hair_color", "#262322")),
-                skin_color=str(left_cfg.get("skin_color", "#ffe0c4")),
-                shirt_color=str(left_cfg.get("shirt_color", "#38bdf8")),
-                expression=str(left_cfg.get("expression", "determined")),
-                glasses=left_cfg.get("glasses", False),
-                pose="cheer",
-                size_px=spr_sz,
-            )
-            r_spr = render_chibi_sprite(
-                hair_style=str(right_cfg.get("hair_style", "mohawk")),
-                hair_color=str(right_cfg.get("hair_color", "#262322")),
-                skin_color=str(right_cfg.get("skin_color", "#ffe0c4")),
-                shirt_color=str(right_cfg.get("shirt_color", "#ef4444")),
-                expression=str(right_cfg.get("expression", "angry")),
-                glasses=right_cfg.get("glasses", False),
-                pose="cheer",
-                facing="left",
-                size_px=spr_sz,
-            )
-            layer.alpha_composite(l_spr, dest=(int(out_w * 0.24 - l_spr.width * 0.5), int(out_h * 0.47 - l_spr.height * 0.5)))
-            layer.alpha_composite(r_spr, dest=(int(out_w * 0.76 - r_spr.width * 0.5), int(out_h * 0.47 - r_spr.height * 0.5)))
-            draw = ImageDraw.Draw(layer, "RGBA")
-            _draw_stroked_text(draw, (out_w * 0.24, out_h * 0.73), str(left_cfg.get("name", "ĐỘI A")).upper(), _font(int(44 * sc)), (255, 255, 255, 255), stroke_w=max(3, int(6 * sc)))
-            _draw_stroked_text(draw, (out_w * 0.76, out_h * 0.73), str(right_cfg.get("name", "ĐỘI B")).upper(), _font(int(44 * sc)), (255, 255, 255, 255), stroke_w=max(3, int(6 * sc)))
-            # Center VS badge
-            vs_r = int(84 * sc * min(1.08, pop))
-            cx, cy = out_w // 2, int(out_h * 0.46)
-            draw.ellipse([cx - vs_r, cy - vs_r, cx + vs_r, cy + vs_r], fill=(250, 204, 21, 255), outline=(20, 22, 28, 255), width=max(3, int(6 * sc)))
-            _draw_stroked_text(draw, (cx, cy), "VS", _font(int(72 * sc)), (255, 255, 255, 255), stroke_w=max(4, int(7 * sc)))
+            left_cfg = comp.get("left") or {"name": "1 PERSON", "shirt_color": "#f4b400", "face_style": "story_hero", "expression": "confident"}
+            right_cfg = comp.get("right") or {"name": "100 PEOPLE", "shirt_color": "#ef4444", "hair_style": "mohawk", "expression": "angry"}
+            is_overlay = bool(comp.get("overlay", False))
+            if is_overlay:
+                # Translucent VS split overlay designed for live 3D island 1 vs 100 standoff
+                draw.polygon([(0, 0), (int(out_w * 0.53), 0), (int(out_w * 0.47), out_h), (0, out_h)], fill=(29, 78, 216, 48))
+                draw.polygon([(int(out_w * 0.53), 0), (out_w, 0), (out_w, out_h), (int(out_w * 0.47), out_h)], fill=(185, 28, 28, 48))
+                draw.line([(int(out_w * 0.53), 0), (int(out_w * 0.47), out_h)], fill=(250, 204, 21, 255), width=max(4, int(10 * sc)))
+                _draw_stroked_text(draw, (out_w * 0.24, out_h * 0.14), str(left_cfg.get("name", "1 PERSON")).upper(), _font(int(56 * sc)), (250, 204, 21, 255), stroke_w=max(4, int(8 * sc)))
+                _draw_stroked_text(draw, (out_w * 0.76, out_h * 0.14), str(right_cfg.get("name", "100 PEOPLE")).upper(), _font(int(56 * sc)), (255, 255, 255, 255), stroke_w=max(4, int(8 * sc)))
+                vs_r = int(84 * sc * min(1.08, pop))
+                cx, cy = out_w // 2, int(out_h * 0.36)
+                draw.ellipse([cx - vs_r, cy - vs_r, cx + vs_r, cy + vs_r], fill=(250, 204, 21, 255), outline=(20, 22, 28, 255), width=max(3, int(6 * sc)))
+                _draw_stroked_text(draw, (cx, cy), "VS", _font(int(72 * sc)), (255, 255, 255, 255), stroke_w=max(4, int(7 * sc)))
+            else:
+                draw.polygon([(0, 0), (int(out_w * 0.54), 0), (int(out_w * 0.46), out_h), (0, out_h)], fill=(29, 78, 216, 175))
+                draw.polygon([(int(out_w * 0.54), 0), (out_w, 0), (out_w, out_h), (int(out_w * 0.46), out_h)], fill=(185, 28, 28, 175))
+                draw.line([(int(out_w * 0.54), 0), (int(out_w * 0.46), out_h)], fill=(250, 204, 21, 255), width=max(4, int(10 * sc)))
+                spr_sz = int(280 * sc)
+                l_spr = render_chibi_sprite(
+                    hair_style=str(left_cfg.get("hair_style", "spiky")),
+                    hair_color=str(left_cfg.get("hair_color", "#262322")),
+                    skin_color=str(left_cfg.get("skin_color", "#ffffff" if left_cfg.get("face_style") == "story_hero" else "#ffe0c4")),
+                    shirt_color=str(left_cfg.get("shirt_color", "#f4b400")),
+                    expression=str(left_cfg.get("expression", "determined")),
+                    glasses=left_cfg.get("glasses", False),
+                    face_style=str(left_cfg.get("face_style", "chibi")),
+                    pose="cheer",
+                    size_px=spr_sz,
+                )
+                r_spr = render_chibi_sprite(
+                    hair_style=str(right_cfg.get("hair_style", "mohawk")),
+                    hair_color=str(right_cfg.get("hair_color", "#262322")),
+                    skin_color=str(right_cfg.get("skin_color", "#ffe0c4")),
+                    shirt_color=str(right_cfg.get("shirt_color", "#ef4444")),
+                    expression=str(right_cfg.get("expression", "angry")),
+                    glasses=right_cfg.get("glasses", False),
+                    pose="cheer",
+                    facing="left",
+                    size_px=spr_sz,
+                )
+                layer.alpha_composite(l_spr, dest=(int(out_w * 0.24 - l_spr.width * 0.5), int(out_h * 0.47 - l_spr.height * 0.5)))
+                layer.alpha_composite(r_spr, dest=(int(out_w * 0.76 - r_spr.width * 0.5), int(out_h * 0.47 - r_spr.height * 0.5)))
+                draw = ImageDraw.Draw(layer, "RGBA")
+                _draw_stroked_text(draw, (out_w * 0.24, out_h * 0.73), str(left_cfg.get("name", "1 PERSON")).upper(), _font(int(44 * sc)), (255, 255, 255, 255), stroke_w=max(3, int(6 * sc)))
+                _draw_stroked_text(draw, (out_w * 0.76, out_h * 0.73), str(right_cfg.get("name", "100 PEOPLE")).upper(), _font(int(44 * sc)), (255, 255, 255, 255), stroke_w=max(3, int(6 * sc)))
+                vs_r = int(84 * sc * min(1.08, pop))
+                cx, cy = out_w // 2, int(out_h * 0.46)
+                draw.ellipse([cx - vs_r, cy - vs_r, cx + vs_r, cy + vs_r], fill=(250, 204, 21, 255), outline=(20, 22, 28, 255), width=max(3, int(6 * sc)))
+                _draw_stroked_text(draw, (cx, cy), "VS", _font(int(72 * sc)), (255, 255, 255, 255), stroke_w=max(4, int(7 * sc)))
 
         elif ctype == "leaderboard":
             rows = comp.get("rows") or [

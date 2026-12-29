@@ -573,18 +573,19 @@ def render_island_3d_frame(
                 proj = cam.project_point((wx, wy, wz))
                 if proj is not None:
                     sx, sy, depth = proj
-                    sp_sz = max(36, int(round(0.92 * cam.focal_px / depth)))
+                    vid = hv % 16  # 16 crowd templates -> high sprite + Cairo cache hit rate
+                    sp_sz = max(36, int(round((0.92 * cam.focal_px / depth) / 16.0) * 16))
                     bob = abs(math.sin(local_t * 5.0 + (hv % 19) * 0.35)) * (sp_sz * 0.05) if pose_d in ("cheer", "run", "panic") else 0.0
                     spr = render_chibi_sprite(
-                        hair_style=hairs[hv % len(hairs)],
-                        hair_color=hair_cols[(hv >> 3) % len(hair_cols)],
-                        skin_color=skins[(hv >> 6) % len(skins)],
-                        shirt_color=shirts[(hv >> 9) % len(shirts)],
-                        expression=exprs[(hv >> 12) % len(exprs)],
-                        glasses=((hv >> 15) % 5 == 0),
+                        hair_style=hairs[vid % len(hairs)],
+                        hair_color=hair_cols[(vid // 2) % len(hair_cols)],
+                        skin_color=skins[(vid // 3) % len(skins)],
+                        shirt_color=shirts[vid % len(shirts)],
+                        expression=exprs[(vid // 4) % len(exprs)],
+                        glasses=(vid % 5 == 0),
                         pose=pose_d,
-                        facing=("left" if ((hv >> 18) % 2 == 1) else "front"),
-                        outfit=outfits[(hv >> 20) % len(outfits)],
+                        facing=("left" if (vid % 2 == 1) else "front"),
+                        outfit=outfits[vid % len(outfits)],
                         size_px=sp_sz,
                     )
                     render_items.append({"kind": "sprite", "depth": depth, "sprite": spr, "xy": (sx, sy - bob)})

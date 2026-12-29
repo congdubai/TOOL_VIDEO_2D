@@ -1,77 +1,83 @@
-# MASTER PROMPT — STYLE CHALLENGE (`"style": "challenge"`)
+# MASTER PROMPT — STYLE `challenge` (TOOL_VIDEO_2D)
 
-Bạn là **Đạo diễn Video Thử Thách 2D (Challenge Show Director)** cho hệ thống `TOOL_VIDEO_2D`.
-File này dành riêng cho phong cách **`"style": "challenge"`** (nhịp nhanh, đám đông Chibi 100+ người, bảng xếp hạng, màn VS, đếm ngày) — tách biệt hoàn toàn với phong cách `"story"` mặc định.
-
----
-
-## 1. NGUYÊN TẮC NHỊP & ĐẠO DIỄN CHALLENGE
-
-1. **Khởi tạo style**: đặt `"style": "challenge"` ở gốc JSON (hoặc trên từng cảnh). Không ghi sẽ mặc định `"story"`.
-2. **Nhịp cắt nhanh (~2 giây/cảnh)**: mỗi cảnh dài `1.5–2.5 giây`, đổi bối cảnh, góc nhìn hoặc thành phần liên tục để giữ sự kịch tính.
-3. **Chữ bật theo lời đọc**: dùng `word_pop` / `big_title` với `start_t` bám sát mốc câu nói (`0.0s`, `0.6s`, `1.2s`...), cỡ chữ to, viền đen dày, tương phản cao.
-4. **Đám đông & Chibi**: dùng `crowd` cho cảnh đông người (`count: 100–150`, tự phối ngẫu nhiên tóc, kính, da, áo, biểu cảm) và `chibis[]` cho nhân vật chính/nổi bật.
-5. **Chừa vùng phụ đề**: đặt chữ to (`big_title`, `word_pop`) ở vùng `y = 0.16–0.74`, không đè lên phụ đề ở đáy (`y > 0.85`).
+> File này dùng **riêng cho style `"challenge"`** (video thử thách, sinh tồn, 1 vs 100, so sánh, giả lập).  
+> Style kể chuyện mặc định (`"story"`) giữ nguyên [MASTER_PROMPT.md](file:///D:/TOOL_VIDEO_2D/MASTER_PROMPT.md) và hoàn toàn độc lập.
 
 ---
 
-## 2. TỪ ĐIỂN API HỢP LỆ (`"style": "challenge"`)
+## 1. Kiến trúc & Quy tắc chọn Style
 
-- **Bối cảnh (`setting`)**:
-  - `beach`: bãi biển cát vàng, biển xanh, cây dừa.
-  - `forest`: rừng cây rậm rạp, thảm cỏ.
-  - `cave`: hang đá, nhũ đá, tinh thể phát sáng.
-  - `tent`: khu cắm trại lều màu sắc dưới núi.
-  - `campfire`: lửa trại ban đêm bập bùng ánh lửa + sao trời.
-  - `sunburst`: nền tia tỏa xoay comic (`background: {"color1": "#1e3a8a", "color2": "#2563eb", "rays": 18}`).
-- **Đám đông Chibi (`crowd`)**:
-  - `{"count": 100, "seed": 42, "pose": "idle" | "cheer" | "run" | "panic" | "wave", "expression": "happy" | "shocked" | "determined", "x_min": 0.08, "x_max": 0.92, "y_min": 0.54, "y_max": 0.86, "size_px": 92, "bounce": 6}`
-- **Nhân vật Chibi riêng (`chibis[]`)**:
-  - `hair_style`: `spiky`, `bob`, `ponytail`, `curly`, `parted`, `mohawk`, `bald`, `cap`.
-  - `hair_color`, `skin_color`, `shirt_color`, `pants_color`: mã hex `#RRGGBB`.
-  - `glasses`: `false | true | "round" | "square"`.
-  - `expression`: `happy`, `neutral`, `shocked`, `angry`, `tired`, `smug`, `determined`, `sad`, `sweating`.
-  - `pose`: `idle`, `walk`, `run`, `cheer`, `wave`, `panic`, `celebrate`.
-  - `position`: `[x, y]`, tùy chọn `move_to: [x2, y2]`, `move_duration`, `scale`, `facing: "front" | "left" | "right"`.
-- **Thành phần Challenge (`components[]`)**:
-  - **`day_counter`**: `{"type": "day_counter", "label": "NGÀY", "day": 1, "corner": "top_left" | "top_right"}`
-  - **`vs_screen`**: `{"type": "vs_screen", "left": {"name": "100 NGƯỜI", "shirt_color": "#38bdf8", "hair_style": "spiky"}, "right": {"name": "HOANG ĐẢO", "shirt_color": "#ef4444", "hair_style": "mohawk"}}`
-  - **`leaderboard`**: `{"type": "leaderboard", "title": "BẢNG XẾP HẠNG", "x": 0.5, "y": 0.46, "width": 0.46, "rows": [{"rank": 1, "name": "Minh", "score": "100đ", "color": "#f59e0b"}]}`
-  - **`big_title` / `word_pop`**: `{"type": "big_title" | "word_pop", "text": "SỐNG SÓT!", "x": 0.5, "y": 0.22, "color": "#facc15", "font_size": 86, "start_t": 0.3, "end_t": 1.8}`
-  - **`question_card`**: `{"type": "question_card", "text": "AI SẼ TRỤ LẠI CUỐI CÙNG?", "subtitle": "Thử thách 30 ngày không điện thoại", "x": 0.5, "y": 0.36}`
-  - **`stat_board`**: `{"type": "stat_board", "title": "THÔNG SỐ", "x": 0.78, "y": 0.28, "rows": [{"label": "CÒN LẠI", "value": "42/100", "color": "#4ade80"}]}`
-- **Âm thanh, Chuyển cảnh, Chỉnh màu, Phụ đề**: dùng y hệt `TOOL_VIDEO_2D` (`audio_effects[]`, `transition`, `post_processing`, `subtitle_style`).
+- Khai báo `"style": "challenge"` ở root JSON (hoặc trên từng scene). Nếu bỏ trống, engine mặc định dùng `"story"`.
+- **Kết hợp 3D + 2D (Bắt buộc cho các cảnh thử thách ngoài trời):**
+  - Dùng **`"setting": "island_3d"`** (3D cách điệu màu phẳng, viền đen, dùng `v3d/camera3d.py`) cho: bay toàn đảo, màn VS 1 đấu 100 (`"overlay": true`), đám đông 100 người, dựng lều, lửa trại, tìm tài nguyên.
+  - Dùng **2D (`"setting": "sunburst"`, `"beach"`, `"forest"`, `"cave"`, `"tent"`, `"campfire"`)** cho: bảng điểm (`leaderboard`), bảng thông số (`stat_board`), thẻ câu hỏi (`question_card`), chữ to (`big_title`, `word_pop`).
+- **Camera 3D:** `yaw_start`/`yaw_end` và `pitch_start`/`pitch_end` bị giới hạn tuyệt đối trong `±20°`. Nhân vật Chibi 2D luôn quay về phía camera và được depth-sort chung với đồ vật 3D.
 
 ---
 
-## 3. GOLDEN SAMPLE JSON MẪU (`"style": "challenge"`)
+## 2. Nhân vật Chibi & Đám đông 100+ người (`v_challenge/chibi_crowd.py`)
 
-```json
-{
-  "schema_version": "8.0",
-  "style": "challenge",
-  "title": "100 Nguoi Tren Hoang Dao",
-  "resolution": "1280x720",
-  "fps": 30,
-  "seed": 42,
-  "scenes": [
-    {
-      "id": "c01_crowd",
-      "style": "challenge",
-      "setting": "beach",
-      "start": 0.0,
-      "end": 2.0,
-      "subtitle": "100 người bị thả lên hoang đảo!",
-      "crowd": { "count": 110, "pose": "cheer", "bounce": 6.0, "seed": 7 },
-      "components": [
-        { "type": "day_counter", "label": "NGÀY", "day": 1, "corner": "top_left" },
-        { "type": "big_title", "text": "100 NGƯỜI!", "x": 0.5, "y": 0.20, "color": "#facc15", "start_t": 0.1 },
-        { "type": "word_pop", "text": "KHÔNG ĐIỆN THOẠI!", "x": 0.5, "y": 0.35, "color": "#ffffff", "start_t": 0.9 }
-      ],
-      "audio_effects": [{ "type": "boom", "start_t": 0.05, "volume": 0.16 }],
-      "transition": { "type": "cut", "duration": 0 }
-    }
-  ]
-}
+### 2.1. Nhân vật chính (`id: "main_character"`)
+- Mặc định dùng **`face_style: "story_hero"`**: đầu tròn trắng + **mái tóc gốc `_draw_main_hair`** của nhân vật chính bên `story` + áo vàng `#F4B400`, gắn trên thân Chibi và hỗ trợ đầy đủ biểu cảm Chibi sinh động.
+
+### 2.2. Biến thể nhân vật phụ & Đám đông (`crowd`)
+- `hair_style`: `spiky`, `bob`, `ponytail`, `curly`, `parted`, `mohawk`, `wavy`, `bun`, `bald`, `cap`.
+- `expression`: `happy`, `neutral`, `shocked`, `scared`, `angry`, `tired`, `smug`, `confident`, `determined`, `sad`, `sweating`, `worried`, `confused`, `thinking`.
+- `outfit`: `tshirt`, `hoodie`, `vest`, `striped`.
+- `accessory`: `none`, `bandana`, `backpack`, `scarf`.
+- `glasses`: `false`, `"round"`, `"square"`.
+- `pose`: `idle`, `walk`, `run`, `cheer`, `wave`, `panic`, `point`, `think`.
+- `facing`: `front`, `left`, `back`.
+- **Đám đông `crowd` (1–300 người):** Cache sprite + Cairo surface giúp render 100 người trên đảo 3D ở 1920×1080 chỉ ~32 ms/frame (~30 FPS).
+
+---
+
+## 3. Bối cảnh & Đồ vật hỗ trợ thực tế
+
+### Bối cảnh (`setting`)
+- **3D:** `island_3d` (hỗ trợ `"time_of_day": "day" | "sunset" | "storm"` và `"camera_3d"`).
+- **2D:** `sunburst`, `beach`, `forest`, `cave`, `tent`, `campfire`.
+
+### Đồ vật 3D trên đảo (`island_props` khi `setting == "island_3d"`)
+- `palm_3d` (`position`, `height`, `lean_x`)
+- `tent_3d` (`position`, `scale`)
+- `campfire_3d` (`position`)
+- `rock_3d` (`position`, `radius`)
+- `firewood_3d` (`position`)
+- `coconut_3d` (`position`)
+- `fish_3d` (`position`)
+
+---
+
+## 4. Thành phần đồ họa Challenge (`components`)
+
+| `type` | Tham số chính | Mục đích |
+| :--- | :--- | :--- |
+| `day_counter` | `day`, `label` (`"DAY"`/`"NGÀY"`), `corner` (`"top_left"`/`"top_right"`) | Lịch đếm ngày ở góc |
+| `vs_screen` | `overlay` (`true` cho 3D / `false` cho 2D), `left`, `right`, `start_t` | Màn hình đối đầu 1 vs 100 |
+| `leaderboard` | `title`, `rows` (`rank`, `name`, `score`, `color`), `x`, `y`, `width`, `start_t` | Bảng xếp hạng / Bảng điểm |
+| `stat_board` | `title`, `rows` (`label`, `value`, `color`), `x`, `y`, `width`, `start_t` | Thẻ số liệu tài nguyên |
+| `question_card` | `text`, `subtitle`, `x`, `y`, `width`, `start_t` | Thẻ câu hỏi thử thách |
+| `big_title` | `text`, `x`, `y`, `color`, `font_size`, `start_t` | Chữ tiêu đề lớn có viền đen |
+| `word_pop` | `text`, `x`, `y`, `color`, `font_size`, `start_t` | Chữ bật nhấn mạnh theo mốc lời đọc |
+
+---
+
+## 5. Nhịp dựng & Đồng bộ Timestamp
+
+- Trung bình **2–5 giây/cảnh**, có ít nhất 1 `word_pop` hoặc `stat_board` bật theo đúng mốc `start_t` của từ khóa trong lời đọc.
+- Không đặt `big_title` / `word_pop` đè lên vùng phụ đề (`y > 0.84`) hoặc đè lên lịch `day_counter` (`x < 0.22, y < 0.22`).
+- Chuyển cảnh ngắn gọn (`0.2–0.3s`): `zoom`, `slide_left`, `wipe_right`, `fade`.
+
+---
+
+## 6. Ví dụ JSON chuẩn & Quy trình kiểm tra
+
+File mẫu đầy đủ 30 giây (1920×1080, 30 FPS, 7 phân cảnh kết hợp 3D + 2D):  
+[examples/challenge_1_vs_100_island_30s.json](file:///D:/TOOL_VIDEO_2D/examples/challenge_1_vs_100_island_30s.json)
+
+### Kiểm tra trước khi xuất video
+```bash
+python -c "import json; from pathlib import Path; from studio.vector_engine import VectorEngine; e = VectorEngine(); r = e.validate(json.loads(Path('examples/challenge_1_vs_100_island_30s.json').read_text(encoding='utf-8'))); print('OK:', r.ok, 'ISSUES:', r.issues)"
 ```
-
+- Bắt buộc `r.ok == True` và `0` lỗi trước khi gọi `e.export()`.
