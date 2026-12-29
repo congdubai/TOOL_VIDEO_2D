@@ -189,63 +189,146 @@ def _draw_shadow_disc_3d(
 
 
 def _draw_bush_3d(ctx: cairo.Context, cam: Camera3D, x: float, y: float, z: float, r: float = 0.65) -> None:
-    p = cam.project_point((x, y + r * 0.52, z))
+    """Organic multi-lobed 3-tone leafy bush with scalloped foliage silhouette (no primitive 3-circle blobs!)."""
+    p = cam.project_point((x, y + r * 0.42, z))
     if not p or p[2] <= 0.5:
         return
-    _draw_shadow_disc_3d(ctx, cam, x + 0.08, y, z + 0.05, r * 1.15, r * 0.68, alpha=0.18)
+    _draw_shadow_disc_3d(ctx, cam, x + 0.10, y, z + 0.06, r * 1.25, r * 0.65, alpha=0.20)
     sx, sy, depth = p
-    rp = max(6.0, r * cam.focal_px / depth)
-    # 3 layered cartoon leafy puffs with crisp black outline
-    puffs = [(-rp * 0.62, rp * 0.14, rp * 0.68, (0.18, 0.58, 0.26)), (rp * 0.62, rp * 0.14, rp * 0.66, (0.20, 0.62, 0.28)), (0.0, -rp * 0.18, rp * 0.84, (0.26, 0.72, 0.32))]
-    for ox, oy, rr, col in puffs:
-        ctx.arc(sx + ox, sy + oy, rr, 0, 2.0 * math.pi)
+    rp = max(7.0, r * cam.focal_px / depth)
+    sw = max(1.8, min(3.0, rp * 0.075))
+
+    def _scallop_bush(ox: float, oy: float, rx_b: float, ry_b: float, col: tuple[float, float, float], stroke: bool) -> None:
+        ctx.new_path()
+        ctx.move_to(sx + ox - rx_b, sy + oy + ry_b * 0.35)
+        ctx.curve_to(sx + ox - rx_b * 1.12, sy + oy - ry_b * 0.25, sx + ox - rx_b * 0.65, sy + oy - ry_b * 0.78, sx + ox - rx_b * 0.32, sy + oy - ry_b * 0.55)
+        ctx.curve_to(sx + ox - rx_b * 0.22, sy + oy - ry_b * 1.12, sx + ox + rx_b * 0.24, sy + oy - ry_b * 1.12, sx + ox + rx_b * 0.34, sy + oy - ry_b * 0.55)
+        ctx.curve_to(sx + ox + rx_b * 0.68, sy + oy - ry_b * 0.78, sx + ox + rx_b * 1.12, sy + oy - ry_b * 0.22, sx + ox + rx_b, sy + oy + ry_b * 0.35)
+        ctx.curve_to(sx + ox + rx_b * 0.65, sy + oy + ry_b * 0.56, sx + ox - rx_b * 0.65, sy + oy + ry_b * 0.56, sx + ox - rx_b, sy + oy + ry_b * 0.35)
+        ctx.close_path()
         ctx.set_source_rgb(*col)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*_INK)
-        ctx.set_line_width(max(1.8, min(3.2, rp * 0.08)))
+        if stroke:
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*_INK)
+            ctx.set_line_width(sw)
+            ctx.stroke()
+        else:
+            ctx.fill()
+
+    # 3 layered foliage tones: deep shadow base -> mid lush green -> sunlit upper leaf crown
+    _scallop_bush(0.0, rp * 0.06, rp * 1.12, rp * 0.86, (0.14, 0.46, 0.20), True)
+    _scallop_bush(-rp * 0.04, -rp * 0.05, rp * 0.92, rp * 0.68, (0.22, 0.64, 0.26), False)
+    _scallop_bush(-rp * 0.10, -rp * 0.20, rp * 0.62, rp * 0.44, (0.36, 0.78, 0.32), False)
+    # Leafy notch accents & tiny berry cluster
+    ctx.set_source_rgb(*_INK)
+    ctx.set_line_width(max(1.2, sw * 0.65))
+    for lx, ly in ((-rp * 0.42, -rp * 0.05), (rp * 0.32, -rp * 0.14), (0.0, rp * 0.10)):
+        ctx.move_to(sx + lx - rp * 0.10, sy + ly)
+        ctx.curve_to(sx + lx, sy + ly - rp * 0.12, sx + lx + rp * 0.08, sy + ly - rp * 0.08, sx + lx + rp * 0.12, sy + ly)
         ctx.stroke()
-    # Berry accents
-    for bx, by in ((-rp * 0.35, -rp * 0.10), (rp * 0.28, rp * 0.05)):
-        ctx.arc(sx + bx, sy + by, max(2.0, rp * 0.11), 0, 2.0 * math.pi)
-        ctx.set_source_rgb(0.96, 0.36, 0.34)
+    for bx, by in ((-rp * 0.30, -rp * 0.18), (-rp * 0.20, -rp * 0.12), (rp * 0.28, -rp * 0.02)):
+        ctx.arc(sx + bx, sy + by, max(1.8, rp * 0.075), 0, 2.0 * math.pi)
+        ctx.set_source_rgb(0.95, 0.36, 0.32)
         ctx.fill()
 
 
 def _draw_cave_3d(ctx: cairo.Context, cam: Camera3D, x: float, y: float, z: float, scale: float = 1.0) -> None:
-    """Stylized 3D rocky hill mound with dark arched cave mouth."""
-    rx = 3.2 * scale
-    rz = 2.0 * scale
-    h = 2.6 * scale
-    _draw_slab_3d(
-        ctx, cam, x, y, y + h, z,
-        rx_bot=rx, rz_bot=rz, rx_top=rx * 0.64, rz_top=rz * 0.56,
-        top_rgb=(0.56, 0.59, 0.64), side_rgb=(0.44, 0.48, 0.54),
-        segs=10, wobble_seed=2.1, outline_w=2.6,
-    )
-    # Arched dark cave entrance on front face (z + rz * 0.84)
-    cz_f = z + rz * 0.84
-    arch_pts: list[tuple[float, float, float]] = []
-    aw = 1.05 * scale
-    ah = 1.55 * scale
-    arch_pts.append((x - aw, y, cz_f))
-    for i in range(9):
-        a = math.pi * (1.0 - i / 8.0)
-        arch_pts.append((x + math.cos(a) * aw, y + ah * 0.45 + math.sin(a) * ah * 0.55, cz_f))
-    arch_pts.append((x + aw, y, cz_f))
-    _draw_poly_3d(ctx, cam, arch_pts, (0.10, 0.12, 0.18), outline_w=2.6)
-    # Crisp cartoon stone crack lines on cave rock face (reference style)
-    ctx.set_source_rgba(0.24, 0.27, 0.33, 0.75)
-    ctx.set_line_width(2.2)
-    for p_a, p_b in (
-        ((x - rx * 0.52, y + h * 0.58, cz_f * 0.96), (x - rx * 0.34, y + h * 0.46, cz_f * 0.97)),
-        ((x + rx * 0.36, y + h * 0.64, cz_f * 0.96), (x + rx * 0.54, y + h * 0.54, cz_f * 0.97)),
-    ):
-        pa = cam.project_point(p_a)
-        pb = cam.project_point(p_b)
-        if pa and pb and pa[2] > 0.5 and pb[2] > 0.5:
-            ctx.move_to(pa[0], pa[1])
-            ctx.line_to(pb[0], pb[1])
-            ctx.stroke()
+    """Organic irregular rocky mountain cliff with moss ridge, stone strata, and deep 2-layer cave mouth."""
+    p_base = cam.project_point((x, y, z))
+    if not p_base or p_base[2] <= 0.6:
+        return
+    sx, sy, depth = p_base
+    u = max(14.0, scale * cam.focal_px / depth)
+    w = u * 4.4
+    h = u * 3.1
+    sw = max(2.2, min(3.4, u * 0.09))
+
+    # Irregular jagged craggy rock mountain silhouette (NOT a flat trapezoid!)
+    ctx.new_path()
+    ctx.move_to(sx - w * 0.56, sy)
+    ctx.line_to(sx - w * 0.46, sy - h * 0.54)
+    ctx.line_to(sx - w * 0.30, sy - h * 0.78)
+    ctx.line_to(sx - w * 0.10, sy - h * 0.96)
+    ctx.line_to(sx + w * 0.12, sy - h * 1.00)
+    ctx.line_to(sx + w * 0.34, sy - h * 0.80)
+    ctx.line_to(sx + w * 0.48, sy - h * 0.50)
+    ctx.line_to(sx + w * 0.56, sy)
+    ctx.close_path()
+    ctx.set_source_rgb(0.46, 0.49, 0.55)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*_INK)
+    ctx.set_line_width(sw)
+    ctx.stroke()
+
+    # Left sunlit rocky facet plane
+    ctx.new_path()
+    ctx.move_to(sx - w * 0.54, sy - sw * 0.5)
+    ctx.line_to(sx - w * 0.45, sy - h * 0.54)
+    ctx.line_to(sx - w * 0.29, sy - h * 0.77)
+    ctx.line_to(sx - w * 0.10, sy - h * 0.94)
+    ctx.line_to(sx - w * 0.16, sy - h * 0.56)
+    ctx.line_to(sx - w * 0.28, sy - sw * 0.5)
+    ctx.close_path()
+    ctx.set_source_rgb(0.58, 0.62, 0.68)
+    ctx.fill()
+
+    # Right deep shadow rocky facet plane
+    ctx.new_path()
+    ctx.move_to(sx + w * 0.12, sy - h * 0.98)
+    ctx.line_to(sx + w * 0.33, sy - h * 0.79)
+    ctx.line_to(sx + w * 0.47, sy - h * 0.50)
+    ctx.line_to(sx + w * 0.54, sy - sw * 0.5)
+    ctx.line_to(sx + w * 0.26, sy - sw * 0.5)
+    ctx.line_to(sx + w * 0.20, sy - h * 0.58)
+    ctx.close_path()
+    ctx.set_source_rgb(0.36, 0.39, 0.45)
+    ctx.fill()
+
+    # Moss/grass tuft along upper rock ledge
+    ctx.new_path()
+    ctx.move_to(sx - w * 0.28, sy - h * 0.78)
+    ctx.curve_to(sx - w * 0.12, sy - h * 0.98, sx + w * 0.14, sy - h * 1.02, sx + w * 0.28, sy - h * 0.80)
+    ctx.curve_to(sx + w * 0.10, sy - h * 0.72, sx - w * 0.12, sy - h * 0.70, sx - w * 0.28, sy - h * 0.78)
+    ctx.close_path()
+    ctx.set_source_rgb(0.30, 0.62, 0.28)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*_INK)
+    ctx.set_line_width(max(1.6, sw * 0.75))
+    ctx.stroke()
+
+    # Rugged 2-layer cave entrance (outer slate overhang + deep pitch-black interior depth!)
+    ctx.new_path()
+    ctx.move_to(sx - w * 0.22, sy)
+    ctx.line_to(sx - w * 0.20, sy - h * 0.36)
+    ctx.line_to(sx - w * 0.08, sy - h * 0.54)
+    ctx.line_to(sx + w * 0.09, sy - h * 0.52)
+    ctx.line_to(sx + w * 0.21, sy - h * 0.34)
+    ctx.line_to(sx + w * 0.23, sy)
+    ctx.close_path()
+    ctx.set_source_rgb(0.18, 0.20, 0.27)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*_INK)
+    ctx.set_line_width(sw)
+    ctx.stroke()
+
+    ctx.new_path()
+    ctx.move_to(sx - w * 0.15, sy)
+    ctx.line_to(sx - w * 0.13, sy - h * 0.30)
+    ctx.line_to(sx - w * 0.04, sy - h * 0.44)
+    ctx.line_to(sx + w * 0.07, sy - h * 0.42)
+    ctx.line_to(sx + w * 0.15, sy - h * 0.28)
+    ctx.line_to(sx + w * 0.16, sy)
+    ctx.close_path()
+    ctx.set_source_rgb(0.07, 0.08, 0.12)
+    ctx.fill()
+
+    # Stone crack lines
+    ctx.set_source_rgba(0.20, 0.22, 0.28, 0.75)
+    ctx.set_line_width(max(1.5, sw * 0.65))
+    for (x0, y0, x1, y1) in ((-0.36, -0.44, -0.24, -0.34), (0.28, -0.58, 0.38, -0.46), (-0.18, -0.66, -0.06, -0.60)):
+        ctx.move_to(sx + w * x0, sy + h * y0)
+        ctx.line_to(sx + w * x1, sy + h * y1)
+        ctx.stroke()
 
 
 def _draw_tarp_shelter_3d(ctx: cairo.Context, cam: Camera3D, x: float, y: float, z: float, scale: float = 1.0) -> None:
@@ -339,22 +422,24 @@ def _draw_palm_tree_3d(
     height: float = 3.8,
     lean_x: float = 0.65,
     t: float = 0.0,
+    wind: float = 1.0,
 ) -> None:
+    """Organic curved palm tree with scalloped bark trunk, feathered notched fronds, and central leaf midribs."""
     _draw_shadow_disc_3d(ctx, cam, x + lean_x * 0.5, y, z + 0.2, 1.35, 0.62, alpha=0.18)
-    sway = math.sin(t * 1.8 + x * 0.5) * 0.09
-    segs = 6
-    prev_l = (x - 0.21, y, z)
-    prev_r = (x + 0.21, y, z)
+    sway = math.sin(t * (2.2 * wind) + x * 0.5) * (0.10 * wind) + (0.28 * (wind - 1.0))
+    segs = 7
+    prev_l = (x - 0.22, y, z)
+    prev_r = (x + 0.22, y, z)
     top_pt = (x + lean_x + sway, y + height, z)
     for i in range(1, segs + 1):
         u = i / segs
-        w_half = 0.21 * (1.0 - 0.48 * u)
+        w_half = 0.22 * (1.0 - 0.52 * u)
         cx_s = x + (lean_x + sway) * (u ** 1.35)
         cy_s = y + height * u
         cur_l = (cx_s - w_half, cy_s, z)
         cur_r = (cx_s + w_half, cy_s, z)
-        bark = (0.56, 0.37, 0.22) if i % 2 == 0 else (0.50, 0.32, 0.18)
-        _draw_poly_3d(ctx, cam, [prev_l, prev_r, cur_r, cur_l], bark, outline_w=2.0)
+        bark = (0.58, 0.39, 0.23) if i % 2 == 0 else (0.50, 0.33, 0.19)
+        _draw_poly_3d(ctx, cam, [prev_l, prev_r, cur_r, cur_l], bark, outline_w=1.9)
         prev_l, prev_r = cur_l, cur_r
 
     tx, ty, tz = top_pt
@@ -369,27 +454,42 @@ def _draw_palm_tree_3d(
             ctx.set_line_width(1.8)
             ctx.stroke()
 
-    # 6 smooth arching Bézier willow-style palm fronds (like reference 2D art!)
+    # 6 feathered palm fronds with notched leaflets + central midrib (gân lá)!
     p_top = cam.project_point((tx, ty + 0.06, tz))
     if p_top and p_top[2] > 0.5:
-        frond_angles = (-2.65, -2.05, -1.35, -0.55, 0.20, 0.95)
+        frond_angles = (-2.70, -2.08, -1.38, -0.52, 0.22, 0.96)
         for idx_f, ang in enumerate(frond_angles):
-            a = ang + math.sin(t * 2.1 + idx_f) * 0.05
-            p_mid = cam.project_point((tx + math.cos(a) * 1.15, ty + 0.72, tz + math.sin(a) * 0.52))
-            p_tip = cam.project_point((tx + math.cos(a) * 2.25, ty - 0.52, tz + math.sin(a) * 0.95))
+            a = ang + math.sin(t * (2.3 * wind) + idx_f) * (0.06 * wind)
+            p_mid = cam.project_point((tx + math.cos(a) * 1.18, ty + 0.74, tz + math.sin(a) * 0.52))
+            p_tip = cam.project_point((tx + math.cos(a) * 2.32, ty - 0.56, tz + math.sin(a) * 0.95))
             if not (p_mid and p_tip and p_mid[2] > 0.5 and p_tip[2] > 0.5):
                 continue
-            leaf_col = (0.34, 0.74, 0.28) if idx_f % 2 == 0 else (0.26, 0.64, 0.24)
-            thick = max(6.0, 0.32 * cam.focal_px / p_mid[2])
+            leaf_col = (0.34, 0.74, 0.28) if idx_f % 2 == 0 else (0.24, 0.62, 0.23)
+            thick = max(6.0, 0.34 * cam.focal_px / p_mid[2])
+            mx1, my1 = (p_top[0] + p_mid[0]) * 0.5, (p_top[1] + p_mid[1]) * 0.5
+            mx2, my2 = (p_mid[0] + p_tip[0]) * 0.5, (p_mid[1] + p_tip[1]) * 0.5
+            # Feathered silhouette with serrated leaflet notches along underside
             ctx.new_path()
             ctx.move_to(p_top[0], p_top[1])
-            ctx.curve_to(p_mid[0], p_mid[1] - thick * 0.85, (p_mid[0] + p_tip[0]) * 0.5, p_mid[1] - thick * 0.25, p_tip[0], p_tip[1])
-            ctx.curve_to((p_mid[0] + p_tip[0]) * 0.5, p_mid[1] + thick * 0.65, p_mid[0], p_mid[1] + thick * 0.45, p_top[0], p_top[1])
+            ctx.curve_to(p_mid[0], p_mid[1] - thick * 0.88, mx2, p_mid[1] - thick * 0.22, p_tip[0], p_tip[1])
+            ctx.line_to(mx2 + (p_tip[0] - p_mid[0]) * 0.08, my2 + thick * 0.45)
+            ctx.line_to(mx2, my2 + thick * 0.14)
+            ctx.line_to(p_mid[0], p_mid[1] + thick * 0.64)
+            ctx.line_to(mx1, my1 + thick * 0.22)
+            ctx.line_to(mx1, my1 + thick * 0.52)
+            ctx.line_to(p_top[0], p_top[1])
             ctx.close_path()
             ctx.set_source_rgb(*leaf_col)
             ctx.fill_preserve()
             ctx.set_source_rgb(*_INK)
-            ctx.set_line_width(max(1.8, min(3.0, thick * 0.14)))
+            ctx.set_line_width(max(1.6, min(2.8, thick * 0.13)))
+            ctx.stroke()
+            # Central midrib spine (gân lá)
+            ctx.new_path()
+            ctx.move_to(p_top[0], p_top[1])
+            ctx.curve_to(p_mid[0], p_mid[1] - thick * 0.12, mx2, my2 - thick * 0.05, p_tip[0], p_tip[1])
+            ctx.set_source_rgba(0.14, 0.40, 0.14, 0.78)
+            ctx.set_line_width(max(1.2, thick * 0.09))
             ctx.stroke()
 
 
@@ -422,20 +522,45 @@ def _draw_tent_3d(
     if p >= 0.25:
         _draw_poly_3d(ctx, cam, [(x - 0.06, y + pole_h - 0.06, z - hd), (x + 0.06, y + pole_h - 0.06, z - hd), (x + 0.06, y + pole_h + 0.06, z + hd), (x - 0.06, y + pole_h + 0.06, z + hd)], pole_col, outline_w=2.0)
 
-    # Step 2: Orange canvas rising/draping over the wooden frame
+    # Step 2: Orange canvas rising/draping over the wooden frame + fabric fold lines + guy-line ropes & pegs!
     if p > 0.32:
         cv = max(0.0, min(1.0, (p - 0.32) / 0.55))
         y_top = y + h * (0.28 + 0.72 * cv)
-        hw_c = hw * (1.0 - 0.72 * (1.0 - cv) * 0.0)
         canvas_main = (0.95, 0.47, 0.20)
         canvas_side = (0.80, 0.36, 0.15)
-        canvas_dark = (0.16, 0.18, 0.26)
-        _draw_poly_3d(ctx, cam, [(x + hw_c, y, z + hd), (x + hw_c, y, z - hd), (x, y_top, z - hd), (x, y_top, z + hd)], canvas_side, outline_w=2.4)
-        _draw_poly_3d(ctx, cam, [(x - hw_c, y, z - hd), (x - hw_c, y, z + hd), (x, y_top, z + hd), (x, y_top, z - hd)], canvas_main, outline_w=2.4)
-        # Step 3: Front flap + dark entrance doorway + stakes
+        canvas_dark = (0.14, 0.16, 0.24)
+        _draw_poly_3d(ctx, cam, [(x + hw, y, z + hd), (x + hw, y, z - hd), (x, y_top, z - hd), (x, y_top, z + hd)], canvas_side, outline_w=2.4)
+        _draw_poly_3d(ctx, cam, [(x - hw, y, z - hd), (x - hw, y, z + hd), (x, y_top, z + hd), (x, y_top, z - hd)], canvas_main, outline_w=2.4)
+        # Diagonal fabric folds (nếp vải) on side slope
+        ctx.set_source_rgba(0.62, 0.24, 0.08, 0.55)
+        ctx.set_line_width(1.8)
+        for fz in (-0.35, 0.25):
+            pa = cam.project_point((x - hw * 0.15, y + (y_top - y) * 0.85, z + hd * fz))
+            pb = cam.project_point((x - hw * 0.88, y + (y_top - y) * 0.15, z + hd * (fz + 0.18)))
+            if pa and pb and pa[2] > 0.5:
+                ctx.move_to(pa[0], pa[1])
+                ctx.line_to(pb[0], pb[1])
+                ctx.stroke()
+        # Guy-line ropes & wooden pegs staked into the sand (dây buộc & cọc)
+        ctx.set_source_rgb(0.86, 0.78, 0.58)
+        ctx.set_line_width(1.8)
+        for rx_s, rz_s, px_g in ((-hw, hd * 0.8, -hw - 0.52), (hw, hd * 0.8, hw + 0.52), (-hw, -hd * 0.8, -hw - 0.50)):
+            pa = cam.project_point((x + rx_s * 0.82, y + (y_top - y) * 0.35, z + rz_s))
+            pb = cam.project_point((x + px_g, y + 0.02, z + rz_s))
+            if pa and pb and pa[2] > 0.5 and pb[2] > 0.5:
+                ctx.move_to(pa[0], pa[1])
+                ctx.line_to(pb[0], pb[1])
+                ctx.stroke()
+                ctx.arc(pb[0], pb[1], 3.0, 0, 2.0 * math.pi)
+                ctx.set_source_rgb(0.46, 0.28, 0.14)
+                ctx.fill()
+                ctx.set_source_rgb(0.86, 0.78, 0.58)
+        # Step 3: Front flap + dark entrance doorway + lashed rope knot at ridge apex
         if p >= 0.72:
-            _draw_poly_3d(ctx, cam, [(x - hw_c, y, z + hd), (x + hw_c, y, z + hd), (x, y_top, z + hd)], _shade(canvas_main, 1.06), outline_w=2.4)
-            _draw_poly_3d(ctx, cam, [(x - hw_c * 0.42, y, z + hd + 0.02), (x + hw_c * 0.42, y, z + hd + 0.02), (x, y_top * 0.68, z + hd + 0.02)], canvas_dark, outline_w=2.0)
+            _draw_poly_3d(ctx, cam, [(x - hw, y, z + hd), (x + hw, y, z + hd), (x, y_top, z + hd)], _shade(canvas_main, 1.06), outline_w=2.4)
+            _draw_poly_3d(ctx, cam, [(x - hw * 0.42, y, z + hd + 0.02), (x + hw * 0.42, y, z + hd + 0.02), (x, y_top * 0.68, z + hd + 0.02)], canvas_dark, outline_w=2.0)
+            # Rolled flap highlight edge
+            _draw_poly_3d(ctx, cam, [(x + hw * 0.38, y, z + hd + 0.04), (x + hw * 0.50, y, z + hd + 0.04), (x + hw * 0.10, y_top * 0.68, z + hd + 0.04), (x, y_top * 0.68, z + hd + 0.04)], (0.98, 0.64, 0.32), outline_w=1.8)
 
 
 def _draw_campfire_3d(
@@ -469,10 +594,27 @@ def _draw_campfire_3d(
         f_scale = min(1.0, (lp - 0.30) / 0.55)
         p = cam.project_point((x, y + 0.20, z))
         if p and p[2] > 0.5:
-            f_h = max(12.0, (0.85 * f_scale + 0.10 * math.sin(t * 14.0)) * cam.focal_px / p[2])
-            f_w = f_h * 0.48
+            f_h = max(12.0, (0.88 * f_scale + 0.10 * math.sin(t * 14.0)) * cam.focal_px / p[2])
+            f_w = f_h * 0.50
             fx, fy = p[0], p[1]
-            sway = math.sin(t * 11.0) * f_w * 0.14
+            sway = math.sin(t * 11.0) * f_w * 0.15
+            # Warm radial ambient fire glow cast onto surrounding sand & scene!
+            glow_r = f_h * 2.4
+            rg = cairo.RadialGradient(fx, fy - f_h * 0.3, f_w * 0.2, fx, fy - f_h * 0.2, glow_r)
+            rg.add_color_stop_rgba(0.0, 1.0, 0.62, 0.18, 0.34 * f_scale)
+            rg.add_color_stop_rgba(0.5, 1.0, 0.46, 0.12, 0.14 * f_scale)
+            rg.add_color_stop_rgba(1.0, 1.0, 0.40, 0.10, 0.0)
+            ctx.set_source(rg)
+            ctx.arc(fx, fy - f_h * 0.2, glow_r, 0, 2.0 * math.pi)
+            ctx.fill()
+            # Rising glowing ember sparks
+            for k in range(4):
+                eu = ((t * 1.15 + k * 0.27) % 1.0)
+                ex_s = fx + math.sin(eu * 6.0 + k * 2.1) * f_w * 0.85
+                ey_s = fy - f_h * (0.65 + eu * 1.25)
+                ctx.arc(ex_s, ey_s, max(1.6, f_w * 0.075 * (1.0 - eu * 0.5)), 0, 2.0 * math.pi)
+                ctx.set_source_rgba(1.0, 0.88, 0.28, 0.92 * (1.0 - eu))
+                ctx.fill()
             # Crisp white curved cartoon smoke wisps (reference style!)
             for k in range(3):
                 su = ((t * 0.65 + k * 0.33) % 1.0)
@@ -520,48 +662,109 @@ def _draw_resource_3d(ctx: cairo.Context, cam: Camera3D, kind: str, x: float, y:
     sx, sy, depth = p
     unit = max(6.0, 0.25 * cam.focal_px / depth)
     if kind == "firewood_3d":
-        for dy_l in (0.0, -unit * 0.55):
-            ctx.rectangle(sx - unit * 1.3, sy + dy_l - unit * 0.4, unit * 2.6, unit * 0.65)
-            ctx.set_source_rgb(0.54, 0.35, 0.20)
+        # Detailed stacked logs with bark grain lines & cream oval cut cross-sections with wood rings!
+        for idx_l, (dx_l, dy_l) in enumerate(((-unit * 0.15, 0.0), (unit * 0.15, 0.0), (0.0, -unit * 0.58))):
+            lx0 = sx - unit * 1.35 + dx_l
+            ly0 = sy + dy_l - unit * 0.42
+            lw, lh = unit * 2.55, unit * 0.66
+            ctx.new_path()
+            ctx.rectangle(lx0, ly0, lw, lh)
+            ctx.set_source_rgb(0.52, 0.33, 0.18) if idx_l % 2 == 0 else ctx.set_source_rgb(0.45, 0.28, 0.15)
             ctx.fill_preserve()
             ctx.set_source_rgb(*_INK)
             ctx.set_line_width(1.8)
             ctx.stroke()
+            # Bark grain lines
+            ctx.set_source_rgba(0.26, 0.15, 0.08, 0.65)
+            ctx.set_line_width(1.2)
+            ctx.move_to(lx0 + lw * 0.14, ly0 + lh * 0.38)
+            ctx.line_to(lx0 + lw * 0.72, ly0 + lh * 0.38)
+            ctx.stroke()
+            # Cream cut cross-section oval + inner growth ring on right end
+            ctx.save()
+            ctx.translate(lx0 + lw, ly0 + lh * 0.5)
+            ctx.scale(lh * 0.36, lh * 0.50)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
+            ctx.set_source_rgb(0.88, 0.74, 0.52)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*_INK)
+            ctx.set_line_width(1.6)
+            ctx.stroke()
+            ctx.arc(lx0 + lw, ly0 + lh * 0.5, max(1.5, lh * 0.16), 0, 2.0 * math.pi)
+            ctx.set_source_rgba(0.58, 0.40, 0.22, 0.75)
+            ctx.set_line_width(1.1)
+            ctx.stroke()
     elif kind == "coconut_3d":
-        for dx_c, dy_c in ((-unit * 0.5, 0.0), (unit * 0.5, 0.0), (0.0, -unit * 0.65)):
-            ctx.arc(sx + dx_c, sy + dy_c, unit * 0.55, 0, 2.0 * math.pi)
+        for dx_c, dy_c in ((-unit * 0.52, 0.0), (unit * 0.52, 0.0), (0.0, -unit * 0.68)):
+            rc = unit * 0.56
+            ctx.save()
+            ctx.translate(sx + dx_c, sy + dy_c)
+            ctx.scale(rc * 1.08, rc * 0.94)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
             ctx.set_source_rgb(0.45, 0.27, 0.14)
             ctx.fill_preserve()
             ctx.set_source_rgb(*_INK)
             ctx.set_line_width(1.8)
             ctx.stroke()
+            # 3-dot shell detail
+            ctx.set_source_rgb(0.24, 0.14, 0.07)
+            for ox, oy in ((-rc * 0.22, -rc * 0.16), (rc * 0.18, -rc * 0.16), (0.0, rc * 0.14)):
+                ctx.arc(sx + dx_c + ox, sy + dy_c + oy, max(1.2, rc * 0.12), 0, 2.0 * math.pi)
+                ctx.fill()
     elif kind == "fish_3d":
+        # Detailed cartoon fish with dorsal fin, forked tail, pectoral fin, gill curve & glossy eye!
         ctx.save()
         ctx.translate(sx, sy)
         if jump:
             ctx.rotate(math.cos(t * 5.2 + x) * 0.35)
-        ctx.move_to(unit * 0.8, 0.0)
-        ctx.line_to(unit * 1.45, -unit * 0.55)
-        ctx.line_to(unit * 1.45, unit * 0.55)
+        # Dorsal fin
+        ctx.move_to(-unit * 0.15, -unit * 0.42)
+        ctx.curve_to(unit * 0.05, -unit * 0.92, unit * 0.52, -unit * 0.85, unit * 0.56, -unit * 0.36)
         ctx.close_path()
-        ctx.set_source_rgb(0.24, 0.66, 0.88)
+        ctx.set_source_rgb(0.18, 0.58, 0.84)
         ctx.fill_preserve()
         ctx.set_source_rgb(*_INK)
-        ctx.set_line_width(1.8)
+        ctx.set_line_width(1.6)
         ctx.stroke()
-        ctx.save()
-        ctx.scale(unit * 1.0, unit * 0.52)
-        ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
-        ctx.restore()
-        ctx.set_source_rgb(0.32, 0.76, 0.96)
+        # Forked tail fin
+        ctx.move_to(unit * 0.82, 0.0)
+        ctx.line_to(unit * 1.52, -unit * 0.58)
+        ctx.line_to(unit * 1.30, 0.0)
+        ctx.line_to(unit * 1.52, unit * 0.58)
+        ctx.close_path()
+        ctx.set_source_rgb(0.18, 0.58, 0.84)
         ctx.fill_preserve()
         ctx.set_source_rgb(*_INK)
-        ctx.set_line_width(1.8)
+        ctx.set_line_width(1.7)
         ctx.stroke()
-        ctx.arc(-unit * 0.45, -unit * 0.10, max(2.0, unit * 0.14), 0, 2.0 * math.pi)
+        # Organic fish body
+        ctx.new_path()
+        ctx.move_to(-unit * 1.05, 0.0)
+        ctx.curve_to(-unit * 0.72, -unit * 0.62, unit * 0.50, -unit * 0.62, unit * 0.92, 0.0)
+        ctx.curve_to(unit * 0.50, unit * 0.62, -unit * 0.72, unit * 0.62, -unit * 1.05, 0.0)
+        ctx.close_path()
+        ctx.set_source_rgb(0.28, 0.74, 0.94)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*_INK)
+        ctx.set_line_width(1.9)
+        ctx.stroke()
+        # Belly highlight & gill arc
+        ctx.move_to(-unit * 0.65, unit * 0.22)
+        ctx.curve_to(-unit * 0.15, unit * 0.44, unit * 0.42, unit * 0.38, unit * 0.62, unit * 0.14)
+        ctx.set_source_rgba(0.84, 0.96, 1.0, 0.75)
+        ctx.set_line_width(max(1.5, unit * 0.14))
+        ctx.stroke()
+        ctx.set_source_rgb(*_INK)
+        ctx.set_line_width(1.5)
+        ctx.arc(-unit * 0.18, 0.0, unit * 0.28, -0.8, 0.8)
+        ctx.stroke()
+        # Eye
+        ctx.arc(-unit * 0.55, -unit * 0.10, max(2.2, unit * 0.15), 0, 2.0 * math.pi)
         ctx.set_source_rgb(1.0, 1.0, 1.0)
         ctx.fill()
-        ctx.arc(-unit * 0.48, -unit * 0.10, max(1.2, unit * 0.08), 0, 2.0 * math.pi)
+        ctx.arc(-unit * 0.58, -unit * 0.10, max(1.3, unit * 0.085), 0, 2.0 * math.pi)
         ctx.set_source_rgb(*_INK)
         ctx.fill()
         ctx.restore()
@@ -689,6 +892,15 @@ def render_island_3d_frame(
     ctx.rectangle(0, hor_y, out_w, out_h - hor_y)
     ctx.fill()
 
+    # Background horizon distant misty islands (adds rich foreground/midground/background depth!)
+    ctx.set_source_rgba(0.16, 0.42, 0.62, 0.32 if tod != "storm" else 0.42)
+    for hx_f, hw_f, hh_f in ((0.12, 0.18, 0.045), (0.86, 0.22, 0.055)):
+        ctx.new_path()
+        ctx.move_to(out_w * (hx_f - hw_f * 0.5), hor_y)
+        ctx.curve_to(out_w * (hx_f - hw_f * 0.2), hor_y - out_h * hh_f, out_w * (hx_f + hw_f * 0.2), hor_y - out_h * hh_f * 0.9, out_w * (hx_f + hw_f * 0.5), hor_y)
+        ctx.close_path()
+        ctx.fill()
+
     ctx.move_to(0, hor_y)
     ctx.line_to(out_w, hor_y)
     ctx.set_source_rgba(_INK[0], _INK[1], _INK[2], 0.40)
@@ -745,6 +957,33 @@ def render_island_3d_frame(
             ctx.scale(rw, rw * 0.28)
             ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
             ctx.restore()
+            ctx.fill()
+
+    # Subtle cartoon footprints (dấu chân) & tiny beach pebbles on sandy plateau
+    ctx.set_source_rgba(0.68, 0.54, 0.28, 0.48)
+    for fp_i in range(9):
+        fx3 = -13.2 + fp_i * 0.65
+        fz3 = 4.6 - fp_i * 0.42 + (0.14 if fp_i % 2 == 0 else -0.14)
+        p = cam.project_point((fx3, 0.012, fz3))
+        if p and p[2] > 0.6 and 0 <= p[0] <= out_w and 0 <= p[1] <= out_h:
+            rf = max(2.2, min(10.0, 0.14 * cam.focal_px / p[2]))
+            ctx.save()
+            ctx.translate(p[0], p[1])
+            ctx.scale(rf * 1.4, rf * 0.55)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
+            ctx.fill()
+    for pb_i in range(18):
+        hv = (pb_i * 1103515245 + 31) & 0x7FFFFFFF
+        px3 = ((hv % 400) / 10.0) - 20.0
+        pz3 = (((hv >> 9) % 200) / 10.0) - 8.0
+        if (px3 / 21.0) ** 2 + (pz3 / 12.0) ** 2 > 0.90:
+            continue
+        p = cam.project_point((px3, 0.015, pz3))
+        if p and p[2] > 0.6 and 0 <= p[0] <= out_w and 0 <= p[1] <= out_h:
+            rp = max(2.0, min(8.0, 0.11 * cam.focal_px / p[2]))
+            ctx.arc(p[0], p[1], rp, 0, 2.0 * math.pi)
+            ctx.set_source_rgb(0.56, 0.54, 0.50)
             ctx.fill()
 
     # Raised Lush Green Palm Grove Meadow (center-left to center-back)
@@ -872,6 +1111,7 @@ def render_island_3d_frame(
         )
         render_items.append({"kind": "sprite", "depth": depth, "sprite": spr, "xy": (sx, sy - bob)})
 
+    wind_strength = 2.4 if tod == "storm" else 1.0
     # 5. Back-to-front depth-sorted compositing directly on 1 Cairo surface
     render_items.sort(key=lambda it: it["depth"], reverse=True)
     for it in render_items:
@@ -881,7 +1121,7 @@ def render_island_3d_frame(
             pos = pr.get("position") or [0.0, 0.0, 0.0]
             px3, py3, pz3 = float(pos[0]), float(pos[1]), float(pos[2])
             if pt == "palm_3d":
-                _draw_palm_tree_3d(ctx, cam, px3, py3, pz3, float(pr.get("height", 4.2)), float(pr.get("lean_x", 0.6)), local_t)
+                _draw_palm_tree_3d(ctx, cam, px3, py3, pz3, float(pr.get("height", 4.2)), float(pr.get("lean_x", 0.6)), local_t, wind=wind_strength)
             elif pt == "tent_3d":
                 bp = _eval_progress(pr.get("build_progress"), u, default=1.0)
                 _draw_tent_3d(ctx, cam, px3, py3, pz3, float(pr.get("scale", 1.0)), build_progress=bp)
@@ -908,5 +1148,44 @@ def render_island_3d_frame(
             spr_surf = _pil_to_cairo_surface(spr)
             ctx.set_source_surface(spr_surf, round(sx - spr.width * 0.5), round(sy - spr.height * 0.94))
             ctx.paint()
+
+    # 6. Atmospheric Weather Layer: Storm Rain Streaks, Wind Gusts & Periodic Lightning Flash!
+    if tod == "storm" or str(scene.get("weather", "")).lower() in ("rain", "storm"):
+        # Diagonal animated rain streaks across 2 depth layers
+        ctx.set_source_rgba(0.80, 0.90, 1.0, 0.52)
+        ctx.set_line_width(2.0)
+        for ri in range(65):
+            hv = (ri * 2654435761 + 13) & 0x7FFFFFFF
+            rx0 = ((hv % 1200) / 1000.0 * out_w - local_t * 360.0) % (out_w + 180) - 90
+            ry0 = (((hv >> 10) % 1000) / 1000.0 * out_h + local_t * 1150.0) % (out_h + 120) - 60
+            rlen = 36.0 + (ri % 3) * 16.0
+            ctx.move_to(rx0, ry0)
+            ctx.line_to(rx0 - rlen * 0.34, ry0 + rlen)
+            ctx.stroke()
+        # Sweeping wind-gust lines
+        ctx.set_source_rgba(0.90, 0.95, 1.0, 0.28)
+        ctx.set_line_width(2.6)
+        for wi in range(5):
+            wy = out_h * (0.18 + wi * 0.14)
+            wx = ((wi * 380.0 - local_t * 920.0) % (out_w + 420)) - 210
+            ctx.move_to(wx, wy)
+            ctx.curve_to(wx + 90, wy - 12, wx + 180, wy + 12, wx + 260, wy - 4)
+            ctx.stroke()
+        # Periodic lightning bolt + brief sky flash
+        l_phase = (local_t * 1.1) % 1.8
+        if l_phase < 0.16:
+            flash_a = (1.0 - l_phase / 0.16) * 0.28
+            ctx.set_source_rgba(0.95, 0.98, 1.0, flash_a)
+            ctx.rectangle(0, 0, out_w, out_h)
+            ctx.fill()
+            lx = out_w * 0.72
+            ctx.new_path()
+            ctx.move_to(lx, 0)
+            ctx.line_to(lx - 26, out_h * 0.16)
+            ctx.line_to(lx + 12, out_h * 0.18)
+            ctx.line_to(lx - 34, out_h * 0.38)
+            ctx.set_source_rgba(1.0, 0.98, 0.76, 0.92)
+            ctx.set_line_width(5.5)
+            ctx.stroke()
 
     return style_lib.surface_to_pil(surf)

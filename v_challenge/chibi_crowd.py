@@ -550,15 +550,21 @@ def render_chibi_sprite(
     if fs != "story_hero":
         _draw_back_hair(ctx, hs, hair_rgb, sw)
 
-    # 4. Chibi short arms (pose-driven)
+    # 4. Chibi short arms (pose-driven: idle, cheer, wave, panic, point, think, bend/crouch, argue)
     arm_up = ps in ("cheer", "wave", "panic", "celebrate")
+    is_bend = ps in ("bend", "crouch")
+    if is_bend:
+        ctx.save()
+        ctx.translate(0.0, 9.0)
     for side, ax0 in ((-1, 51.0), (1, 109.0)):
         ctx.save()
         ctx.translate(ax0, 125.0)
         ang = (side * -2.25) if arm_up else (side * -0.26)
-        if ps == "wave" and side == -1:
+        if is_bend:
+            ang = side * -0.58
+        elif ps == "wave" and side == -1:
             ang = 0.26
-        elif ps == "point" and side == 1:
+        elif ps in ("point", "argue") and side == 1:
             ang = -1.55
         elif ps == "think" and side == 1:
             ang = -2.45
@@ -715,19 +721,40 @@ def render_chibi_sprite(
                 ctx.close_path()
                 _fill_stroke(ctx, (0.94, 0.28, 0.24), 2.6)
 
-    # 8. Optional Held Action Item (drawn in front of torso/hands so actions read clearly!)
+    # 8. Optional Held Action Item (detailed vector art matching ground props 1:1!)
     if hi == "firewood":
-        # Bundle of 3 wooden logs hugged in front of chest + hugging hands
-        for ly_w in (144.0, 134.0, 125.0):
-            _rounded_rect(ctx, 44.0, ly_w, 72.0, 13.0, 5.0)
-            _fill_stroke(ctx, (0.56, 0.36, 0.20), 2.6)
-        for hx in (49.0, 111.0):
+        # Bundle of 3 detailed wooden logs with bark lines & cream cut end-rings
+        for ly_w, col_w in ((144.0, (0.50, 0.31, 0.17)), (134.0, (0.58, 0.37, 0.21)), (125.0, (0.53, 0.33, 0.18))):
+            _rounded_rect(ctx, 44.0, ly_w, 72.0, 13.0, 5.5)
+            _fill_stroke(ctx, col_w, 2.5)
+            # Bark grain stroke
+            ctx.set_source_rgba(0.28, 0.16, 0.08, 0.65)
+            ctx.set_line_width(1.5)
+            ctx.move_to(54.0, ly_w + 5.5)
+            ctx.line_to(96.0, ly_w + 5.5)
+            ctx.stroke()
+            # Cut wood cross-section ring on right end
+            ctx.save()
+            ctx.translate(111.0, ly_w + 6.5)
+            ctx.scale(4.5, 5.8)
+            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+            ctx.restore()
+            _fill_stroke(ctx, (0.86, 0.72, 0.50), 1.8)
+        for hx in (49.0, 108.0):
             ctx.arc(hx, 138.0, 7.6, 0, 2.0 * math.pi)
             _fill_stroke(ctx, skin_rgb, 2.6)
     elif hi == "coconut":
-        # Hugging a round tropical coconut with both hands
-        ctx.arc(80.0, 138.0, 19.0, 0, 2.0 * math.pi)
+        # Hugging a shaded organic coconut with husk fiber arcs & 3-dot shell detail
+        ctx.save()
+        ctx.translate(80.0, 138.0)
+        ctx.scale(19.0, 17.5)
+        ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
+        ctx.restore()
         _fill_stroke(ctx, (0.46, 0.28, 0.14), 2.8)
+        ctx.set_source_rgba(0.62, 0.42, 0.24, 0.55)
+        ctx.set_line_width(1.8)
+        ctx.arc(76.0, 134.0, 11.0, math.pi * 1.1, math.pi * 1.65)
+        ctx.stroke()
         for dx_d, dy_d in ((-5.0, -4.0), (5.0, -4.0), (0.0, 4.0)):
             ctx.arc(80.0 + dx_d, 138.0 + dy_d, 2.5, 0, 2.0 * math.pi)
             ctx.set_source_rgb(0.24, 0.14, 0.08)
@@ -746,23 +773,49 @@ def render_chibi_sprite(
         _fill_stroke(ctx, (0.42, 0.46, 0.54), 2.6)
         ctx.restore()
     elif hi == "fish":
-        # Holding a wriggling blue cartoon fish in both hands
+        # Detailed cartoon fish with dorsal fin, forked tail, pectoral fin, gill curve & belly highlight
         ctx.save()
         ctx.translate(82.0, 140.0)
-        ctx.move_to(22.0, 0.0)
-        ctx.line_to(35.0, -11.0)
-        ctx.line_to(35.0, 11.0)
+        # Dorsal fin
+        ctx.move_to(-4.0, -10.0)
+        ctx.curve_to(2.0, -21.0, 14.0, -19.0, 15.0, -9.0)
         ctx.close_path()
-        _fill_stroke(ctx, (0.20, 0.64, 0.88), 2.4)
-        ctx.save()
-        ctx.scale(24.0, 12.0)
-        ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
-        ctx.restore()
-        _fill_stroke(ctx, (0.30, 0.78, 0.96), 2.6)
-        ctx.arc(-11.0, -2.0, 3.2, 0, 2.0 * math.pi)
+        _fill_stroke(ctx, (0.18, 0.58, 0.84), 2.2)
+        # Forked tail fin
+        ctx.move_to(20.0, 0.0)
+        ctx.line_to(36.0, -12.0)
+        ctx.line_to(31.0, 0.0)
+        ctx.line_to(36.0, 12.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.18, 0.58, 0.84), 2.3)
+        # Organic fish body
+        ctx.new_path()
+        ctx.move_to(-26.0, 0.0)
+        ctx.curve_to(-18.0, -14.0, 12.0, -14.0, 22.0, 0.0)
+        ctx.curve_to(12.0, 14.0, -18.0, 14.0, -26.0, 0.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.28, 0.74, 0.94), 2.5)
+        # Belly highlight
+        ctx.new_path()
+        ctx.move_to(-18.0, 4.0)
+        ctx.curve_to(-6.0, 10.0, 10.0, 9.0, 16.0, 3.0)
+        ctx.set_source_rgba(0.84, 0.96, 1.0, 0.75)
+        ctx.set_line_width(3.0)
+        ctx.stroke()
+        # Curved gill & pectoral fin
+        ctx.set_source_rgb(*_INK)
+        ctx.set_line_width(2.0)
+        ctx.arc(-5.0, 0.0, 7.0, -0.8, 0.8)
+        ctx.stroke()
+        ctx.move_to(-1.0, 3.0)
+        ctx.curve_to(5.0, 8.0, 10.0, 7.0, 8.0, 1.0)
+        ctx.close_path()
+        _fill_stroke(ctx, (0.20, 0.62, 0.86), 1.8)
+        # Glossy eye
+        ctx.arc(-14.0, -2.5, 3.3, 0, 2.0 * math.pi)
         ctx.set_source_rgb(1.0, 1.0, 1.0)
         ctx.fill()
-        ctx.arc(-12.0, -2.0, 1.6, 0, 2.0 * math.pi)
+        ctx.arc(-15.0, -2.5, 1.7, 0, 2.0 * math.pi)
         ctx.set_source_rgb(*_INK)
         ctx.fill()
         ctx.restore()
@@ -772,8 +825,8 @@ def render_chibi_sprite(
     elif hi == "torch":
         # Lit survival torch in right hand (lighting campfire!)
         ctx.save()
-        ctx.translate(124.0, 116.0)
-        ctx.rotate(0.25)
+        ctx.translate(126.0, 118.0)
+        ctx.rotate(0.28)
         _rounded_rect(ctx, -4.5, -24.0, 9.0, 38.0, 3.5)
         _fill_stroke(ctx, (0.52, 0.32, 0.18), 2.4)
         ctx.arc(0.0, -30.0, 12.0, 0, 2.0 * math.pi)
@@ -781,6 +834,9 @@ def render_chibi_sprite(
         ctx.arc(0.0, -28.0, 6.5, 0, 2.0 * math.pi)
         ctx.set_source_rgb(1.0, 0.88, 0.24)
         ctx.fill()
+        ctx.restore()
+
+    if is_bend:
         ctx.restore()
 
     ctx.restore()

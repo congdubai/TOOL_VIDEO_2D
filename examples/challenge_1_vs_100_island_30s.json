@@ -241,7 +241,7 @@
         {"type": "coconut_3d", "position": [-12.8, 0.0, 5.2]}
       ],
       "chibis": [
-        {"id": "main_character", "world_pos": [-11.5, 0.0, 4.7], "scale": 1.0, "expression": "happy", "pose": "point", "hold_item": "torch"}
+        {"id": "main_character", "world_pos": [-11.5, 0.0, 4.7], "scale": 1.0, "expression": "happy", "pose": "bend", "hold_item": "torch"}
       ],
       "components": [
         {"type": "day_counter", "day": 7, "label": "DAY"},
