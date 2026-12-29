@@ -10,6 +10,7 @@ from PIL import Image
 
 import style as style_lib
 from v4.svg_renderer import parse_color
+from v5.main_character_rig import _draw_main_hair
 
 SUPPORTED_CHIBI_HAIR: tuple[str, ...] = (
     "spiky",
@@ -250,34 +251,19 @@ def _draw_front_hair(
         _fill_stroke(ctx, brim_col, sw * 0.9)
 
 
-def _draw_story_hero_hair(ctx: cairo.Context, sw: float) -> None:
-    """Iconic Story Hero messy dark-black hair silhouette with subtle curved sheen."""
-    hair_rgb = (0.11, 0.12, 0.15)
-    ctx.new_path()
-    # Left temple sideburn sweeping up into messy layered crown tufts
-    ctx.move_to(32.0, 74.0)
-    ctx.curve_to(24.0, 58.0, 22.0, 44.0, 32.0, 38.0)
-    ctx.line_to(28.0, 28.0)
-    ctx.curve_to(40.0, 24.0, 52.0, 22.0, 62.0, 12.0)
-    ctx.curve_to(72.0, 12.0, 82.0, 18.0, 94.0, 11.0)
-    ctx.curve_to(106.0, 15.0, 116.0, 24.0, 128.0, 24.0)
-    ctx.curve_to(126.0, 32.0, 134.0, 40.0, 134.0, 48.0)
-    ctx.curve_to(132.0, 58.0, 130.0, 66.0, 126.0, 72.0)
-    # Iconic swept front bangs leaving white forehead/face clean
-    ctx.curve_to(118.0, 54.0, 108.0, 46.0, 96.0, 44.0)
-    ctx.curve_to(88.0, 52.0, 80.0, 56.0, 72.0, 52.0)
-    ctx.curve_to(62.0, 56.0, 50.0, 52.0, 42.0, 58.0)
-    ctx.curve_to(38.0, 64.0, 36.0, 70.0, 32.0, 74.0)
-    ctx.close_path()
-    _fill_stroke(ctx, hair_rgb, sw)
-    # Signature Story Hero subtle gray sheen curve on crown
-    ctx.save()
-    ctx.set_source_rgba(0.45, 0.48, 0.54, 0.45)
-    ctx.set_line_width(3.2)
-    ctx.move_to(52.0, 32.0)
-    ctx.curve_to(70.0, 24.0, 92.0, 24.0, 108.0, 32.0)
-    ctx.stroke()
-    ctx.restore()
+def _draw_story_hero_hair(ctx: cairo.Context, view: str = "front") -> None:
+    """Call the exact official Story Hero hairstyle from v5.main_character_rig."""
+    _draw_main_hair(
+        ctx,
+        80.0,
+        74.0,
+        0.565,
+        0.0,
+        (0.16, 0.16, 0.16),
+        (0.33, 0.33, 0.33),
+        _INK,
+        "back" if view == "back" else "front",
+    )
 
 
 def _draw_face(ctx: cairo.Context, ex: str, gl: str) -> None:
@@ -650,33 +636,33 @@ def render_chibi_sprite(
         _rounded_rect(ctx, 88.0, 116.0, 12.0, 22.0, 5.0)
         _fill_stroke(ctx, (0.92, 0.26, 0.30), 2.4)
 
-    # 6 & 7. Head + Face (Story Hero white head & messy hair + expressive Chibi faces, or standard Chibi)
+    # 6 & 7. Head + Face (Story Hero white head & exact official hair + expressive Chibi faces, or standard Chibi)
     if fs == "story_hero":
-        # Pure white round/slightly wide Story Hero head with soft 1-step cel shadow
+        # Pure white round/slightly wide Story Hero head matching v5.main_character_rig (rx=82*0.565=46.3, ry=78*0.565=44.1)
         ctx.save()
-        ctx.translate(80.0, 70.0)
-        ctx.scale(48.0, 45.0)
+        ctx.translate(80.0, 74.0)
+        ctx.scale(46.3, 44.1)
         ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
         ctx.restore()
         _fill_stroke(ctx, (1.0, 1.0, 1.0), 3.4)
         # Subtle light-gray crescent shade along left/bottom edge (matches Story Hero)
         ctx.save()
         ctx.save()
-        ctx.translate(80.0, 70.0)
-        ctx.scale(48.0, 45.0)
+        ctx.translate(80.0, 74.0)
+        ctx.scale(46.3, 44.1)
         ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
         ctx.restore()
         ctx.clip()
-        ctx.arc(92.0, 62.0, 52.0, 0, 2.0 * math.pi)
-        ctx.rectangle(20.0, 15.0, 120.0, 110.0)
+        ctx.arc(92.0, 66.0, 50.0, 0, 2.0 * math.pi)
+        ctx.rectangle(20.0, 15.0, 120.0, 115.0)
         ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
-        ctx.set_source_rgba(0.76, 0.79, 0.84, 0.28)
+        ctx.set_source_rgba(0.82, 0.84, 0.88, 0.40)
         ctx.fill()
         ctx.restore()
         # Re-stroke clean head outline
         ctx.save()
-        ctx.translate(80.0, 70.0)
-        ctx.scale(48.0, 45.0)
+        ctx.translate(80.0, 74.0)
+        ctx.scale(46.3, 44.1)
         ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
         ctx.restore()
         ctx.set_source_rgb(*_INK)
@@ -684,16 +670,13 @@ def render_chibi_sprite(
         ctx.stroke()
 
         if fc == "back":
-            ctx.save()
-            ctx.translate(80.0, 70.0)
-            ctx.scale(48.0, 45.0)
-            ctx.arc(0, 0, 1.0, 0, 2.0 * math.pi)
-            ctx.restore()
-            _fill_stroke(ctx, (0.11, 0.12, 0.15), 3.4)
-            _draw_story_hero_hair(ctx, sw)
+            _draw_story_hero_hair(ctx, "back")
         else:
+            ctx.save()
+            ctx.translate(0.0, 5.0)
             _draw_face(ctx, ex, gl)
-            _draw_story_hero_hair(ctx, sw)
+            ctx.restore()
+            _draw_story_hero_hair(ctx, "front")
     else:
         for ear_x in (31.0, 129.0):
             ctx.arc(ear_x, 76.0, 8.5, 0, 2.0 * math.pi)
