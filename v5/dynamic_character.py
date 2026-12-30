@@ -439,6 +439,12 @@ def draw_dynamic_character(
     r_hand_kind = r_hand_gesture or str(limb_cfg.get("r_hand_gesture", "") or "") or default_r
     l_hand_kind = l_hand_gesture or str(limb_cfg.get("l_hand_gesture", "") or "") or default_l
 
+    # Ngồi nghiêng/3-4: tay phải (mép ngực xa camera) nằm SAU thân áo, tay trái (phía lưng ghế gần camera) nằm TRƯỚC thân áo
+    far_r_arm_behind = skel.is_sitting and render_facing in ("right", "three_quarter")
+    if far_r_arm_behind:
+        _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
+        _draw_hand_pt(skel.r_hand, r_hand_kind, 1.0)
+
     # 4. Thân + Trang phục (SVG / Path / Procedural Layers hoặc Preset)
     torso_rad = math.radians(skel.angles["torso"])
     primary_rgb = _parse_color(shirt_color_override or body_cfg.get("fill", "#3b82f6"), (0.23, 0.51, 0.96))
@@ -513,11 +519,13 @@ def draw_dynamic_character(
                 _draw_vector_layer(ctx, layer, outline_rgb)
             ctx.restore()
 
-    # 5. Cả hai cánh tay & bàn tay vẽ trên áo (kể cả khi đi/chạy)
+    # 5. Cánh tay gần vẽ trên áo
     _draw_bezier_limb(ctx, skel.l_shoulder, skel.l_elbow, skel.l_hand, arm_w, limb_rgb, smooth=smooth_limbs)
-    _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
+    if not far_r_arm_behind:
+        _draw_bezier_limb(ctx, skel.r_shoulder, skel.r_elbow, skel.r_hand, arm_w, limb_rgb, smooth=smooth_limbs)
     _draw_hand_pt(skel.l_hand, l_hand_kind, -1.0)
-    _draw_hand_pt(skel.r_hand, r_hand_kind, 1.0)
+    if not far_r_arm_behind:
+        _draw_hand_pt(skel.r_hand, r_hand_kind, 1.0)
 
     # 6. Đầu, Tóc, Biểu cảm & Phụ kiện gắn đầu
     head_cx, head_cy = skel.head_center

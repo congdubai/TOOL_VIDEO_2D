@@ -37,6 +37,7 @@ TEMPLATE_CATALOG: dict[str, str] = {
     "park": "Công viên (trời theo giờ, thảm cỏ, lối đi, ghế đá bench_1/bench_2, cây xanh, cột đèn)",
     "classroom": "Lớp học (bảng trắng, đồng hồ, cửa sổ, bàn học sinh school_desk, ghế)",
     "rooftop": "Sân thượng thành phố (bầu trời, tòa nhà xa, lan can, ghế đá/cây cảnh)",
+    "supermarket": "Siêu thị (kệ hàng nhiều tầng, biển lối đi, sàn gạch sáng, quầy thu ngân)",
     "empty_void": "Nền tối giản phẳng theo bảng màu (tập trung nhân vật, không đồ vật)",
 }
 
@@ -679,6 +680,81 @@ def _build_empty_void_scene(
     return ground_y, [], _default_stands(w, ground_y), [], []
 
 
+def _build_supermarket_scene(
+    ctxs: dict[str, cairo.Context],
+    w: int,
+    h: int,
+    st: StyleContext,
+    palette: dict[str, RgbColor],
+    time_of_day: str,
+    prop_list: list[str] | None,
+    seed: int,
+) -> tuple[float, list[SeatAnchor], list[StandAnchor], list[OccluderBox], list[LightSource]]:
+    del time_of_day, prop_list, seed
+    horizon_y = h * 0.72
+    ground_y = h * 0.86
+    _draw_room_backdrop_and_floor(ctxs["backdrop"], ctxs["floor"], w, h, horizon_y, st, palette)
+
+    # Supermarket ceiling fluorescent panels + background shelves
+    bctx = ctxs["windows_decor"]
+    for lx in (0.18, 0.50, 0.82):
+        bctx.rectangle(w * (lx - 0.09), h * 0.05, w * 0.18, h * 0.025)
+        bctx.set_source_rgb(0.96, 0.98, 1.0)
+        bctx.fill_preserve()
+        bctx.set_source_rgb(0.15, 0.18, 0.24)
+        bctx.set_line_width(2.5)
+        bctx.stroke()
+
+    prod_cols = [(0.84, 0.38, 0.34), (0.36, 0.66, 0.48), (0.90, 0.70, 0.32), (0.38, 0.56, 0.78)]
+    for s_idx, sx in enumerate((0.06, 0.38)):
+        sw, sh = w * 0.28, h * 0.46
+        sy = ground_y - sh - h * 0.04
+        bctx.rectangle(w * sx, sy, sw, sh)
+        bctx.set_source_rgb(0.84, 0.87, 0.90)
+        bctx.fill_preserve()
+        bctx.set_source_rgb(0.12, 0.14, 0.18)
+        bctx.set_line_width(3.0)
+        bctx.stroke()
+        for tier in range(4):
+            ty = sy + sh * (0.20 + tier * 0.20)
+            bctx.move_to(w * sx, ty)
+            bctx.line_to(w * sx + sw, ty)
+            bctx.set_source_rgb(0.12, 0.14, 0.18)
+            bctx.set_line_width(2.5)
+            bctx.stroke()
+            for pi in range(5):
+                px = w * sx + sw * (0.06 + pi * 0.18)
+                pw = sw * 0.13
+                ph = sh * (0.12 + (pi % 2) * 0.03)
+                bctx.rectangle(px, ty - ph, pw, ph)
+                bctx.set_source_rgb(*prod_cols[(s_idx + tier + pi) % len(prod_cols)])
+                bctx.fill_preserve()
+                bctx.set_source_rgb(0.12, 0.14, 0.18)
+                bctx.set_line_width(2.0)
+                bctx.stroke()
+
+    cx0, cy0, cw, ch = w * 0.72, ground_y - h * 0.22, w * 0.22, h * 0.22
+    bctx.rectangle(cx0, cy0, cw, ch)
+    bctx.set_source_rgb(0.32, 0.46, 0.56)
+    bctx.fill_preserve()
+    bctx.set_source_rgb(0.12, 0.14, 0.18)
+    bctx.set_line_width(3.0)
+    bctx.stroke()
+    bctx.rectangle(cx0 - 6, cy0, cw + 12, h * 0.03)
+    bctx.set_source_rgb(0.76, 0.80, 0.84)
+    bctx.fill_preserve()
+    bctx.set_source_rgb(0.12, 0.14, 0.18)
+    bctx.set_line_width(2.5)
+    bctx.stroke()
+
+    stands = [
+        StandAnchor(id="aisle_left", x=w * 0.28, y=ground_y, facing="right"),
+        StandAnchor(id="aisle_right", x=w * 0.70, y=ground_y, facing="left"),
+        StandAnchor(id="center", x=w * 0.50, y=ground_y, facing="front"),
+    ]
+    return ground_y, [], stands, [], []
+
+
 _TEMPLATE_BUILDERS = {
     "office": _build_office_scene,
     "living_room": _build_living_room_scene,
@@ -689,6 +765,7 @@ _TEMPLATE_BUILDERS = {
     "park": _build_park_scene,
     "classroom": _build_classroom_scene,
     "rooftop": _build_rooftop_scene,
+    "supermarket": _build_supermarket_scene,
     "empty_void": _build_empty_void_scene,
 }
 

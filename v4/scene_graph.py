@@ -499,6 +499,11 @@ def compile_v4_scene(
                 changed = True
 
     scene_depth_mode = str(scene.get("depth_sorting", "auto")).lower()
+    for _gi in (scene.get("interactions") or []):
+        if isinstance(_gi, dict):
+            for _gk in ("object", "door", "table"):
+                if _gi.get(_gk):
+                    animated_ids.add(str(_gi[_gk]))
 
     def _is_dynamic_obj(o: dict[str, Any]) -> bool:
         oid = str(o.get("id", ""))
@@ -661,6 +666,9 @@ def _resolve_subtitle_overlay(
     cues = v4_doc.get("_resolved_subtitle_cues")
     if cues is None:
         cues = subtitles.load_subtitle_cues(v4_doc)
+        if not cues and any(isinstance(s, dict) and s.get("dialogue") for s in (v4_doc.get("scenes") or [])):
+            from v_film.dialogue import extract_dialogue_subtitle_cues
+            cues = extract_dialogue_subtitle_cues(v4_doc)
         if sub_settings.get("karaoke_mode") and cues:
             cues = chunk_words_into_subtitles(cues, max_words=int(sub_settings.get("max_words_per_chunk", 10)))
         v4_doc["_resolved_subtitle_cues"] = cues
@@ -703,6 +711,13 @@ def _finalize_v4_frame(
             mg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
             mg_img.alpha_composite(mg_layer)
             frame_arr = np.asarray(mg_img.convert("RGB"), dtype=np.uint8)
+    if scene.get("components"):
+        from v_challenge.components import render_challenge_components
+        comp_layer = render_challenge_components(list(scene["components"]), out_w, out_h, local_t, scene_dur)
+        if comp_layer is not None:
+            c_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+            c_img.alpha_composite(comp_layer)
+            frame_arr = np.asarray(c_img.convert("RGB"), dtype=np.uint8)
     if sub_overlay is not None:
         frame_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
         frame_img.alpha_composite(sub_overlay)
@@ -745,10 +760,49 @@ def render_v4_scene_frame(
             local_t, scene_dur_ch, rng, has_v8_ch, sub_ov_ch,
         )
 
+    if scene.get("set_id"):
+        from v_film.sets import expand_film_set
+        scene = expand_film_set(scene)
+
+    _dialogue_state = None
+    if scene.get("dialogue"):
+        from v_film.dialogue import resolve_scene_dialogue_state
+        _dialogue_state = resolve_scene_dialogue_state(
+            v4_doc, scene, local_t, fps=int(v4_doc.get("fps", config.DEFAULT_FPS)),
+        )
+
+    _film_setting = str(scene.get("setting") or "").strip().lower() if scene_style == "film" else ""
+    if scene_style == "film" and _film_setting == "island_3d":
+        from v_challenge.island_3d import render_island_3d_frame
+        scene_dur_i3d = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
+        canvas_i3d = render_island_3d_frame(scene, local_t, scene_dur_i3d, out_w, out_h)
+        if scene.get("effects"):
+            from v8.environment_fx import render_environment_effect
+            from v8.quality import resolve_quality_profile
+            v8_qi = resolve_quality_profile(v4_doc, scene)
+            for ef in scene.get("effects", []) or []:
+                if isinstance(ef, dict):
+                    ef_layer = render_environment_effect(
+                        ef, out_w, out_h, local_t, scene_dur_i3d, particle_scale=v8_qi.particle_scale,
+                    )
+                    if ef_layer is not None:
+                        canvas_i3d.alpha_composite(ef_layer)
+        if scene.get("lighting"):
+            from v8.lighting_shadow import apply_dynamic_lighting
+            canvas_i3d = apply_dynamic_lighting(canvas_i3d, scene["lighting"], out_w, out_h, local_t, scene_dur_i3d)
+        sub_ov_i3d = _resolve_subtitle_overlay(v4_doc, scene, global_t, out_w, out_h)
+        has_v8_i3d = bool(scene.get("post_processing") or scene.get("motion_graphics") or scene.get("animation_cues") or scene.get("effects") or scene.get("lighting"))
+        return _finalize_v4_frame(
+            v4_doc, scene, canvas_i3d.convert("RGB"), out_w, out_h,
+            local_t, scene_dur_i3d, rng, has_v8_i3d, sub_ov_i3d,
+        )
+
     if str(scene.get("space", "2d")).strip().lower() == "3d":
         from v3d.scene3d import render_3d_world_canvas
         scene_dur_3d = max(0.01, float(scene.get("end", 1.0)) - float(scene.get("start", 0.0)))
-        canvas_3d, char_centers_3d = render_3d_world_canvas(v4_doc, scene, out_w, out_h, local_t, global_t, u)
+        canvas_3d, char_centers_3d = render_3d_world_canvas(
+            v4_doc, scene, out_w, out_h, local_t, global_t, u, dialogue_state=_dialogue_state,
+        )
         if scene.get("effects"):
             from v8.environment_fx import render_environment_effect
             from v8.quality import resolve_quality_profile
@@ -762,14 +816,55 @@ def render_v4_scene_frame(
                     )
                     if ef_layer is not None:
                         canvas_3d.alpha_composite(ef_layer)
+        if scene.get("lighting"):
+            from v8.lighting_shadow import apply_dynamic_lighting
+            canvas_3d = apply_dynamic_lighting(
+                canvas_3d, scene["lighting"], out_w, out_h, local_t, scene_dur_3d,
+                char_centers=char_centers_3d,
+            )
+        rgb_3d = canvas_3d.convert("RGB")
+        if scene.get("shot"):
+            from v_film.cinematography import compute_film_shot_box
+            _facings_3d = {
+                str(c.get("instance_id") or c.get("id") or ""): str(c.get("facing", "")).lower()
+                for c in (scene.get("characters") or []) if isinstance(c, dict)
+            }
+            _shot_box_3d = compute_film_shot_box(
+                scene.get("shot"),
+                char_anchors={},
+                char_centers=char_centers_3d,
+                obj_centers={},
+                out_w=out_w,
+                out_h=out_h,
+                u=u,
+                active_speaker=_dialogue_state.active_speaker if _dialogue_state is not None else None,
+                char_facings=_facings_3d,
+            )
+            if _shot_box_3d is not None:
+                rgb_3d = rgb_3d.resize((out_w, out_h), resample=Image.Resampling.LANCZOS, box=_shot_box_3d)
         sub_ov_3d = _resolve_subtitle_overlay(v4_doc, scene, global_t, out_w, out_h)
-        has_v8_3d = bool(scene.get("post_processing") or scene.get("motion_graphics") or scene.get("animation_cues") or scene.get("effects"))
+        has_v8_3d = bool(scene.get("post_processing") or scene.get("motion_graphics") or scene.get("animation_cues") or scene.get("effects") or scene.get("lighting"))
         return _finalize_v4_frame(
-            v4_doc, scene, canvas_3d.convert("RGB"), out_w, out_h,
+            v4_doc, scene, rgb_3d, out_w, out_h,
             local_t, scene_dur_3d, rng, has_v8_3d, sub_ov_3d,
         )
 
     st = style_lib.load_style()
+    if bg_res is None and isinstance(scene.get("background"), dict) and scene["background"].get("template"):
+        import scene_builder as _sb_auto
+        _bg_d = scene["background"]
+        bg_res = _sb_auto.build_scene(
+            template=str(_bg_d["template"]),
+            width=out_w,
+            height=out_h,
+            palette=_bg_d.get("palette"),
+            time_of_day=str(_bg_d.get("time_of_day", "day")),
+            weather=str(_bg_d.get("weather", "clear")),
+            mood=str(_bg_d.get("mood", "warm")),
+            props=_bg_d.get("props"),
+            exclude_props=_bg_d.get("exclude_props"),
+            seed=int(_bg_d.get("seed", 0)),
+        )
     ckey = (
         id(v4_doc),
         str(scene.get("id", "")),
@@ -860,6 +955,52 @@ def render_v4_scene_frame(
                 "wheel_angle": _w_ang,
                 "crank_angle": _c_ang,
             }
+    # GĐ6: Film grasping/handoff/door/hug/hold_hands IK & collision prevention
+    _film_inter_res = None
+    _film_coll_pos: dict[str, tuple[float, float]] = {}
+    if scene_style == "film" or scene.get("interactions"):
+        from v6.vector_props import get_vector_prop_metadata as _get_vpm_g6
+        from v_film.interactions import resolve_film_collisions, resolve_film_interactions
+        _g6_props_px: dict[str, dict[str, float]] = {}
+        for _gpid, _gpobj in scene_props_by_id.items():
+            _gpk = str(_gpobj.get("prop_kind", "")).lower()
+            _gm = _get_vpm_g6(_gpk) if _gpk else {"width": 200, "height": 200}
+            _gsc = float(_gpobj.get("scale", 1.0))
+            _g6_props_px[_gpid] = {
+                "x": to_px(float(_gpobj.get("x", 0.5)), out_w),
+                "y": to_px(float(_gpobj.get("y", ground_y_norm)), out_h),
+                "w": to_px(float(_gpobj.get("width", _gm.get("width", 200))), out_w) * _gsc,
+                "h": to_px(float(_gpobj.get("height", _gm.get("height", 200))), out_h) * _gsc,
+                "prop_kind": _gpk,
+            }
+        _g6_cpos: dict[str, tuple[float, float]] = {}
+        _g6_cscales: dict[str, float] = {}
+        _g6_cfacings: dict[str, str] = {}
+        _g6_csitting: dict[str, bool] = {}
+        _g6_ciw: dict[str, str] = {}
+        for _gc in (scene.get("characters") or []):
+            if not isinstance(_gc, dict):
+                continue
+            _gkid = str(_gc.get("instance_id") or _gc.get("id") or "")
+            if not _gkid:
+                continue
+            _gpos = _gc.get("position", [_gc.get("x", 0.5), _gc.get("y", ground_y_norm)])
+            _gxy = character.resolve_position_px(_gpos, out_w, out_h, ground_y=_gc.get("ground_y", ground_y_norm))
+            _g6_cpos[_gkid] = (float(_gxy[0]), float(_gxy[1]))
+            _g6_cscales[_gkid] = float(_gc.get("scale", 1.0))
+            _g6_cfacings[_gkid] = str(_gc.get("facing", "right")).lower()
+            _ginter = str(_gc.get("interaction") or "").lower()
+            _gpose = str(_gc.get("pose") or "").lower()
+            _g6_csitting[_gkid] = _ginter in ("sit_on_chair", "sit_at_desk", "use_computer", "sit_on_sofa", "sit_on_bed", "lie_on_bed", "sleep_on_bed") or _gpose.startswith(("sitting", "sofa_", "typing", "sleeping", "lying"))
+            _g6_ciw[_gkid] = str(_gc.get("interact_with") or "")
+        _film_inter_res = resolve_film_interactions(
+            scene, _g6_cpos, _g6_cscales, _g6_cfacings, _g6_props_px, local_t, out_w, out_h,
+        )
+        _film_coll_pos = resolve_film_collisions(
+            _g6_cpos, _g6_cscales, _g6_csitting, _g6_ciw, _g6_props_px, out_w,
+            hugging_pairs=_film_inter_res.hugging_pairs,
+        )
+
     for cidx, ch in enumerate(scene.get("characters", [])):
         cid = str(ch.get("id", "hero"))
         key_id = str(ch.get("instance_id", cid))
@@ -1235,6 +1376,127 @@ def render_v4_scene_frame(
             if _eye_dir.strip().lower() in _eye_map:
                 _gaze_vec = _eye_map[_eye_dir.strip().lower()]
 
+        _char_mouth_ov = None
+        _char_speaking = bool(ch.get("speaking", False))
+        _eff_expr = expr
+        if _dialogue_state is not None:
+            _dl_key = key_id if key_id in _dialogue_state.mouth_open_by_char else cid
+            if _dl_key in _dialogue_state.mouth_open_by_char:
+                _char_mouth_ov = _dialogue_state.mouth_open_by_char[_dl_key]
+                _char_speaking = _char_mouth_ov > 0.08
+            if _dl_key in _dialogue_state.emotion_by_char:
+                _eff_expr = _dialogue_state.emotion_by_char[_dl_key]
+
+        _eff_idle_cfg = ch.get("idle_config")
+        _film_speak_env = 0.0
+        if scene_style == "film" or ch.get("actions") or ch.get("look_at"):
+            from v_film.acting import resolve_character_acting
+            _film_char_pos = {}
+            for _oc in scene.get("characters", []) or []:
+                if isinstance(_oc, dict):
+                    _ok = str(_oc.get("instance_id") or _oc.get("id") or "")
+                    _op = _oc.get("position") or [_oc.get("x", 0.5), _oc.get("y", ground_y_norm)]
+                    if _ok and isinstance(_op, (list, tuple)) and len(_op) >= 2:
+                        _film_char_pos[_ok] = (float(_op[0]), float(_op[1]))
+            _act_res = resolve_character_acting(
+                v4_doc=v4_doc,
+                scene=scene,
+                ch=ch,
+                char_id=key_id,
+                local_t=local_t,
+                base_pose=pose,
+                base_facing=facing,
+                base_expression=_eff_expr,
+                is_sitting=is_sitting_char,
+                is_speaking=_char_speaking,
+                mouth_open=float(_char_mouth_ov or 0.0),
+                active_speaker=_dialogue_state.active_speaker if _dialogue_state is not None else None,
+                speaker_emotion=(
+                    _dialogue_state.emotion_by_char.get(_dialogue_state.active_speaker)
+                    if (_dialogue_state is not None and _dialogue_state.active_speaker)
+                    else None
+                ),
+                char_positions=_film_char_pos,
+            )
+            pose = _act_res.pose
+            if _act_res.prev_pose is not None:
+                prev_pose = _act_res.prev_pose
+                pose_blend = _act_res.pose_blend
+            facing = _act_res.facing
+            _eff_expr = _act_res.expression
+            if _act_res.joint_overrides:
+                merged_joints = dict(merged_joints)
+                for _jk, _jv in _act_res.joint_overrides.items():
+                    merged_joints[_jk] = _jv
+            if _act_res.gaze_vector is not None:
+                _gaze_vec = _act_res.gaze_vector
+            if _act_res.l_hand_gesture is not None:
+                l_gest = _act_res.l_hand_gesture
+            if _act_res.r_hand_gesture is not None:
+                r_gest = _act_res.r_hand_gesture
+            _eff_idle_cfg = _act_res.idle_config
+            _film_speak_env = float(_act_res.speak_env)
+
+        # Film seated-at-table IK + Tabletop Z-order split (legs UNDER table, near arm & hands ON TOP of tabletop!)
+        _split_table_layers = False
+        _table_depth_y = fy
+        if scene_style == "film" and is_sitting_char and not _split_bed_layers and not _split_bike_layers:
+            from v6.vector_props import get_vector_prop_metadata as _get_vpm_tbl
+            _best_tbl = None
+            _best_dist = 1e9
+            for _t_id, _t_obj in scene_props_by_id.items():
+                _t_pk = str(_t_obj.get("prop_kind", "")).lower()
+                if _t_pk in ("vector_desk", "vector_table") or "table" in _t_id.lower() or "desk" in _t_id.lower():
+                    _tx = to_px(float(_t_obj.get("x", 0.5)), out_w)
+                    _ty = to_px(float(_t_obj.get("y", ground_y_norm)), out_h)
+                    _tm = _get_vpm_tbl(_t_pk) if _t_pk else {"width": 360, "height": 235}
+                    _tsc = float(_t_obj.get("scale", 1.0))
+                    _tw = to_px(float(_t_obj.get("width", _tm.get("width", 360))), out_w) * _tsc * (out_w / 1920.0)
+                    _th = to_px(float(_t_obj.get("height", _tm.get("height", 235))), out_h) * _tsc * (out_h / 1080.0)
+                    _dx_t = abs(_tx - fx)
+                    if _dx_t < _tw * 0.92 and _dx_t < _best_dist:
+                        _best_dist = _dx_t
+                        _best_tbl = (_tx, _ty, _tw, _th)
+            if _best_tbl is not None:
+                _tx, _ty, _tw, _th = _best_tbl
+                _table_top_y = _ty - _th * 0.84
+                _dir_s = 1.0 if facing != "left" else -1.0
+                _edge_x = (_tx - _tw * 0.5) if _dir_s > 0 else (_tx + _tw * 0.5)
+                # Near hand (l_hand) always rests flat on TOP of tabletop; far hand (r_hand) rests on tabletop or lifts gently above table when speaking!
+                _l_wx = _edge_x + _dir_s * (38.0 * eff_s)
+                _l_wy = _table_top_y - 4.0 * eff_s
+                _lift_y = (-56.0 * eff_s + 8.0 * eff_s * math.sin(local_t * 4.2)) * _film_speak_env
+                _r_wx = _edge_x + _dir_s * (62.0 * eff_s + 14.0 * eff_s * _film_speak_env)
+                _r_wy = _table_top_y - 6.0 * eff_s + _lift_y
+                _base_h_t = config.CHARACTER_BASE_HEIGHT * eff_s
+                _pw_t = max(260, int(round(_base_h_t * 1.45)))
+                _ph_t = max(300, int(round(_base_h_t * 1.50)))
+                _pcx_t, _pgy_t = _pw_t * 0.5, _ph_t * 0.88
+                for _tk_name, (_wx_t, _wy_t) in (("l_hand", (_l_wx, _l_wy)), ("r_hand", (_r_wx, _r_wy))):
+                    _lx_t = _pcx_t + (_wx_t - fx)
+                    if facing == "left":
+                        _lx_t = _pw_t - _lx_t
+                    _ly_t = _pgy_t + (_wy_t - fy)
+                    ik_local[_tk_name] = (_lx_t, _ly_t)
+                _split_table_layers = True
+                _table_depth_y = _ty
+                _under_lv = {**(_under_lv or {}), "left_arm": False, "left_hand": False}
+
+        # GĐ6: Apply collision-safe position for standing characters and 2-bone IK hand targets
+        if _film_coll_pos and key_id in _film_coll_pos and not is_sitting_char and not ch.get("move_to") and not ch.get("motion_path"):
+            fx, fy = _film_coll_pos[key_id]
+        if _film_inter_res is not None and key_id in _film_inter_res.ik_world_by_char:
+            _base_h_g6 = config.CHARACTER_BASE_HEIGHT * eff_s
+            _pw_g6 = max(260, int(round(_base_h_g6 * 1.45)))
+            _ph_g6 = max(300, int(round(_base_h_g6 * 1.50)))
+            _pcx_g6, _pgy_g6 = _pw_g6 * 0.5, _ph_g6 * 0.88
+            for _tk6, (_wx6, _wy6) in _film_inter_res.ik_world_by_char[key_id].items():
+                _lx6 = _pcx_g6 + (_wx6 - fx)
+                if facing == "left":
+                    _lx6 = _pw_g6 - _lx6
+                _ly6 = _pgy_g6 + (_wy6 - fy)
+                ik_local[_tk6] = (_lx6, _ly6)
+
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -1242,15 +1504,16 @@ def render_v4_scene_frame(
             position=(fx, fy),
             scale=scale,
             facing=facing,
-            expression=expr,
+            expression=_eff_expr,
             distance_px=dist_px,
             scene_u=u,
             prev_pose=prev_pose,
             pose_blend=pose_blend,
-            speaking=False if _split_bed_layers else bool(ch.get("speaking", False)),
+            speaking=False if _split_bed_layers else _char_speaking,
             hold=None if _split_bed_layers else _effective_hold,
+            mouth_open_override=None if _split_bed_layers else _char_mouth_ov,
             is_sitting=is_sitting_char,
-            idle_config=ch.get("idle_config"),
+            idle_config=_eff_idle_cfg,
             joint_overrides=merged_joints or None,
             shirt_color_override=ch.get("shirt_color"),
             npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
@@ -1304,13 +1567,43 @@ def render_v4_scene_frame(
             "id": key_id,
             "rgba": char_rgba,
             "foot_xy": (fx, fy),
-            "depth_y": ch_depth_y,
+            "depth_y": (_table_depth_y - 6.0) if _split_table_layers else ch_depth_y,
             "depth_z": _ch_depth_z_f,
             "blur": _ch_blur,
             "depth_mode": str(ov.get("depth_layer", ch.get("depth_layer", "auto"))).lower(),
             "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))),
             "is_sitting": is_sitting_char,
         })
+        if _split_table_layers:
+            # Pass 2 (ON TOP of tabletop): near arm (left_arm + left_hand) + far hand (right_hand) cleanly over the table!
+            _tbl_over_lv = {
+                "shadow": False, "torso": False, "head": False,
+                "left_leg": False, "right_leg": False, "left_foot": False, "right_foot": False, "shoes": False,
+                "left_arm": True, "left_hand": True, "right_arm": False, "right_hand": True,
+            }
+            _tbl_arms_rgba = character.draw_character(
+                char_id=cid, pose=pose, t=local_t, position=(fx, fy), scale=scale, facing=facing,
+                expression=_eff_expr, distance_px=dist_px, scene_u=u, prev_pose=prev_pose, pose_blend=pose_blend,
+                speaking=False, hold=_effective_hold, is_sitting=is_sitting_char, idle_config=_eff_idle_cfg,
+                joint_overrides=merged_joints or None, shirt_color_override=ch.get("shirt_color"),
+                npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
+                role=ch.get("role"), clothing_style=ch.get("clothing_style") or ch.get("outfit_style"),
+                design=resolved_design if isinstance(resolved_design, dict) else None, walk_speed=walk_speed,
+                ik_targets=ik_local or None, l_hand_gesture=str(l_gest) if l_gest else None,
+                r_hand_gesture=str(r_gest) if r_gest else None, limb_visibility=_tbl_over_lv,
+                hand_lod=str(ov.get("hand_lod", ch.get("hand_lod", "auto"))), debug_skeleton=False, gaze_vector=_gaze_vec,
+            )
+            char_depth_meta.append({
+                "id": f"{key_id}__arms_over_table",
+                "rgba": _tbl_arms_rgba,
+                "foot_xy": (fx, fy),
+                "depth_y": _table_depth_y + 12.0,
+                "depth_z": _ch_depth_z_f,
+                "blur": _ch_blur,
+                "depth_mode": "auto",
+                "z_index": int(ov.get("z_index", ch.get("z_index", interaction_res.get("z_index", 50)))) + 2,
+                "is_sitting": False,
+            })
         if _split_bike_layers:
             _bike_pid = str(ch.get("interact_with") or "")
             _bike_obj = scene_props_by_id.get(_bike_pid, {})
@@ -1413,13 +1706,14 @@ def render_v4_scene_frame(
                 position=(fx, fy),
                 scale=scale,
                 facing=facing,
-                expression=expr,
+                expression=_eff_expr,
                 distance_px=dist_px,
                 scene_u=u,
                 prev_pose=prev_pose,
                 pose_blend=pose_blend,
-                speaking=bool(ch.get("speaking", False)),
+                speaking=_char_speaking,
                 hold=None,
+                mouth_open_override=_char_mouth_ov,
                 is_sitting=is_sitting_char,
                 idle_config=ch.get("idle_config"),
                 joint_overrides=merged_joints or None,
@@ -1534,6 +1828,33 @@ def render_v4_scene_frame(
                     world_map[_oid_b] = _tf_b
                 _new_sorted_dyn.append((_o_b, _tf_b))
             sorted_dyn = _new_sorted_dyn
+        if _film_inter_res is not None and (
+            _film_inter_res.object_attach_by_id
+            or _film_inter_res.object_pos_by_id
+            or _film_inter_res.object_scale_x_by_id
+        ):
+            _g6_dyn = []
+            for _o6, _tf6 in sorted_dyn:
+                _oid6 = str(_o6.get("id", ""))
+                _tf6_new = dict(_tf6)
+                if _oid6 in _film_inter_res.object_attach_by_id:
+                    _att6 = _film_inter_res.object_attach_by_id[_oid6]
+                    _tid6, _anc6 = str(_att6["target_id"]), str(_att6["anchor"])
+                    if _tid6 in char_anchors and _anc6 in char_anchors[_tid6]:
+                        _ax6, _ay6 = char_anchors[_tid6][_anc6]
+                        _tf6_new["x"] = _ax6 / max(1, out_w)
+                        _tf6_new["y"] = _ay6 / max(1, out_h)
+                        _o6 = {**_o6, "z_index": max(int(_o6.get("z_index", 0)), 85)}
+                elif _oid6 in _film_inter_res.object_pos_by_id:
+                    _px6, _py6 = _film_inter_res.object_pos_by_id[_oid6]
+                    _tf6_new["x"] = _px6 / max(1, out_w)
+                    _tf6_new["y"] = _py6 / max(1, out_h)
+                    _o6 = {**_o6, "z_index": max(int(_o6.get("z_index", 0)), 80)}
+                if _oid6 in _film_inter_res.object_scale_x_by_id:
+                    _tf6_new["scale_x"] = float(_tf6_new.get("scale_x", 1.0)) * _film_inter_res.object_scale_x_by_id[_oid6]
+                world_map[_oid6] = _tf6_new
+                _g6_dyn.append((_o6, _tf6_new))
+            sorted_dyn = _g6_dyn
 
     depth_entities: list[DepthEntity] = []
     for idx_c, cm in enumerate(char_depth_meta):
@@ -1589,6 +1910,30 @@ def render_v4_scene_frame(
             for o, tf in sorted_dyn if o.get("id")
         }
         cam_box = compute_v8_camera_box(cam_cfg, char_world_centers, obj_centers, u, local_t, out_w, out_h)
+    if cam_box is None and scene.get("shot"):
+        from v_film.cinematography import compute_film_shot_box
+        _shot_obj_centers = {
+            str(o.get("id", "")): (
+                float(tf.get("x", 0.5)) * (out_w if abs(float(tf.get("x", 0.5))) <= 1.5 else 1.0),
+                float(tf.get("y", 0.5)) * (out_h if abs(float(tf.get("y", 0.5))) <= 1.5 else 1.0) - out_h * 0.08,
+            )
+            for o, tf in sorted_dyn if o.get("id")
+        }
+        _shot_facings = {
+            str(c.get("instance_id") or c.get("id") or ""): str(c.get("facing", "")).lower()
+            for c in (scene.get("characters") or []) if isinstance(c, dict)
+        }
+        cam_box = compute_film_shot_box(
+            scene.get("shot"),
+            char_anchors=char_anchors,
+            char_centers=char_world_centers,
+            obj_centers=_shot_obj_centers,
+            out_w=out_w,
+            out_h=out_h,
+            u=u,
+            active_speaker=_dialogue_state.active_speaker if _dialogue_state is not None else None,
+            char_facings=_shot_facings,
+        )
     if cam_box is None:
         cam_box = _compute_v4_camera_box(
             scene.get("camera", "static"),
@@ -1694,12 +2039,43 @@ def render_v4_scene_frame(
     show_debug_depth = bool(v4_doc.get("debug_depth_overlay", scene.get("debug_depth_overlay", False)))
     show_debug_perf = bool(v4_doc.get("debug_perf_overlay", scene.get("debug_perf_overlay", getattr(config, "ENABLE_PERF_OVERLAY", False))))
 
+    # Film style 2D inheritance: optional Challenge V4/procedural backdrop ('setting') and/or distant chibi 'crowd'
+    _film_custom_bg_rgba: Image.Image | None = None
+    if scene_style == "film" and (_film_setting or scene.get("crowd")):
+        if _film_setting:
+            from v_challenge.backgrounds import SUPPORTED_CHALLENGE_BACKGROUNDS, render_challenge_background
+            from v_challenge.environments_v4 import SUPPORTED_V4_ENVIRONMENTS, render_v4_environment_frame
+            if _film_setting in SUPPORTED_V4_ENVIRONMENTS:
+                _bg_sc = {**scene, "characters": [], "chibis": []}
+                _film_custom_bg_rgba = render_v4_environment_frame(_film_setting, _bg_sc, local_t, scene_dur, out_w, out_h)
+            elif _film_setting in SUPPORTED_CHALLENGE_BACKGROUNDS:
+                _film_custom_bg_rgba = render_challenge_background(
+                    _film_setting, out_w, out_h, local_t,
+                    cfg=scene.get("background") if isinstance(scene.get("background"), dict) else None,
+                )
+        if scene.get("crowd") and isinstance(scene["crowd"], dict):
+            from v_challenge.chibi_crowd import draw_chibi_crowd
+            if _film_custom_bg_rgba is None:
+                _film_custom_bg_rgba = compiled.static_under_rgba.copy()
+            if not _film_setting or _film_setting not in ("beach_wide", "jungle", "cave_interior", "campsite", "beach_storm", "fish_tug_closeup", "reaction_closeup"):
+                draw_chibi_crowd(_film_custom_bg_rgba, scene["crowd"], out_w, out_h, local_t)
+
     if compiled.static_under_gpu is not None and gpu_compositor.is_gpu_available() and not show_debug_depth:
         import time as _time
         _perf_t0 = _time.perf_counter()
         _perf: dict[str, float] = {}
-        dst_rgb = compiled.static_under_gpu.clone()
-        if bg_blur_px > 0.35 or bg_veil_amt > 0.005:
+        if _film_custom_bg_rgba is not None:
+            _bg_pil = _film_custom_bg_rgba.copy()
+            if bg_blur_px > 0.35:
+                from PIL import ImageFilter as _IF_bg
+                _bg_pil = _bg_pil.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
+            if bg_veil_amt > 0.005:
+                _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
+                _bg_pil = Image.alpha_composite(_bg_pil, _veil_im)
+            dst_rgb = gpu_compositor.upload_rgb_to_gpu(_bg_pil.convert("RGB"))
+        else:
+            dst_rgb = compiled.static_under_gpu.clone()
+        if _film_custom_bg_rgba is None and (bg_blur_px > 0.35 or bg_veil_amt > 0.005):
             _bv_key = (round(bg_blur_px, 2), round(bg_veil_amt, 3), bg_veil_col)
             _bv_cache = getattr(compiled, "_bg_blur_veil_gpu_cache", None)
             if _bv_cache is not None and _bv_cache[0] == _bv_key:
@@ -1875,6 +2251,12 @@ def render_v4_scene_frame(
                 dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, mg_layer)
             _perf["mg_ms"] = (_time.perf_counter() - _tmg) * 1000.0
 
+        if scene.get("components"):
+            from v_challenge.components import render_challenge_components
+            comp_layer_gpu = render_challenge_components(list(scene["components"]), out_w, out_h, local_t, scene_dur)
+            if comp_layer_gpu is not None:
+                dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, comp_layer_gpu)
+
         grain_str = (
             config.FILM_GRAIN_STRENGTH
             if config.ENABLE_FILM_GRAIN
@@ -1895,7 +2277,7 @@ def render_v4_scene_frame(
             print(f"[PERF GPU] {scene.get('id', '?')} t={local_t:.2f}s total={tot_ms:.1f}ms ({fps_est:.1f} FPS) | " + " ".join(f"{k}={v:.1f}ms" for k, v in _perf.items()))
         return out_frame
 
-    canvas_rgba = compiled.static_under_rgba.copy()
+    canvas_rgba = _film_custom_bg_rgba.copy() if _film_custom_bg_rgba is not None else compiled.static_under_rgba.copy()
     if bg_blur_px > 0.35:
         from PIL import ImageFilter as _IF_bg
         canvas_rgba = canvas_rgba.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))

@@ -342,7 +342,6 @@ def render_environment_effect(
 
     elif etype == "lens_streak":
         # Vệt lóa sáng ngang kiểu ống kính anamorphic (lens streak) qua nguồn sáng mạnh
-        from PIL import ImageFilter
         ox, oy = cx - rx, cy - ry
         raw_sw = float(effect.get("width", effect.get("streak_width", 0.52)))
         sw = (raw_sw * rw if raw_sw <= 1.5 else raw_sw) * spread

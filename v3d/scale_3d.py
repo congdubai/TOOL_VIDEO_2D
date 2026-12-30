@@ -44,6 +44,13 @@ STYLIZED_SCALE_TABLE_3D: dict[str, ScaleSpec3D] = {
     "bookshelf_3d": ScaleSpec3D(0.68, 1.15, 0.24, note="Kệ sách 1.15 H cao hơn nhân vật một chút"),
     "plant_3d": ScaleSpec3D(0.30, 0.62, 0.30, note="Chậu cây tán lá 0.62 H"),
     "lamp_3d": ScaleSpec3D(0.24, 1.04, 0.24, note="Đèn cây 1.04 H ngang tầm đầu"),
+    "counter_3d": ScaleSpec3D(1.38, 0.60, 0.48, note="Quầy pha chế / thu ngân cao 0.60 H"),
+    "shelf_3d": ScaleSpec3D(1.22, 1.18, 0.34, note="Kệ siêu thị nhiều tầng cao 1.18 H"),
+    "tv_stand_3d": ScaleSpec3D(1.05, 0.85, 0.32, note="Kệ TV phòng khách kèm màn hình"),
+    "bench_3d": ScaleSpec3D(1.18, 0.56, 0.44, seat_height_h=0.26, note="Ghế băng công viên / vỉa hè"),
+    "tree_3d": ScaleSpec3D(0.95, 2.05, 0.95, note="Cây xanh ngoài trời tán tròn cách điệu"),
+    "streetlamp_3d": ScaleSpec3D(0.26, 1.98, 0.26, note="Đèn đường ngoài trời"),
+    "shopping_cart_3d": ScaleSpec3D(0.56, 0.58, 0.38, note="Xe đẩy siêu thị"),
 }
 
 

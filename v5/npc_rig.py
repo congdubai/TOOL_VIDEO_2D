@@ -661,12 +661,14 @@ def draw_npc_character(
     l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
     r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
     draw_arms_behind_npc = (render_facing == "back" and skel.is_sitting)
-    if draw_arms_behind_npc:
-        if _vis("left_arm"):
+    # Ngồi nghiêng/3-4: vai phải (mép ngực) là tay xa camera -> vẽ SAU áo; vai trái (phía lưng ghế) là tay gần camera -> vẽ TRƯỚC áo
+    far_r_arm_behind_npc = (not draw_arms_behind_npc) and skel.is_sitting and render_facing in ("right", "three_quarter")
+    if draw_arms_behind_npc or far_r_arm_behind_npc:
+        if draw_arms_behind_npc and _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
         if _vis("right_arm"):
             _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
-        if _vis("left_hand") and _vis("left_arm"):
+        if draw_arms_behind_npc and _vis("left_hand") and _vis("left_arm"):
             draw_cartoon_hand_v911(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.90, l_hand_kind, side_sign=-1.0, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
         if _vis("right_hand") and _vis("right_arm"):
             draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
@@ -687,16 +689,16 @@ def draw_npc_character(
         is_back=(render_facing == "back"),
     )
 
-    # 4. Cả hai cánh tay & bàn tay vẽ trên áo (trừ khi ngồi quay lưng về camera)
+    # 4. Cánh tay & bàn tay gần vẽ trên áo (tay xa đã vẽ phía sau thân áo khi ngồi nghiêng)
     hand_view = "back" if render_facing == "back" else ("front" if render_facing == "front" else "side")
     if not draw_arms_behind_npc:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-        if _vis("right_arm"):
+        if not far_r_arm_behind_npc and _vis("right_arm"):
             _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
         if _vis("left_hand") and _vis("left_arm"):
             draw_cartoon_hand_v911(ctx, skel.l_hand[0], skel.l_hand[1], s * 0.90, l_hand_kind, side_sign=-1.0, wrist_rotation_deg=l_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
-        if _vis("right_hand") and _vis("right_arm"):
+        if not far_r_arm_behind_npc and _vis("right_hand") and _vis("right_arm"):
             draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
     # 5. Cổ (khi quay lưng) & Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
@@ -884,13 +886,46 @@ def draw_npc_character(
             ctx.curve_to(bx, by - 7 * s, bx + dx * 0.5, by + dy * 0.5 - 3 * s, bx + dx, by + dy)
             ctx.stroke()
 
-        # Miệng biểu cảm (có khoang miệng tối + lưỡi đỏ khi há to)
+        # Miệng biểu cảm (có khoang miệng tối + lưỡi đỏ khi há to, hỗ trợ khẩu hình mouth_open_override)
         mx = head_cx + view_shift
         my = head_cy + 35 * s
         mouth_kind = ep.get("mouth", "smile_gentle")
+        if mouth_open_override is not None and mouth_open_override > 0.08 and not is_static:
+            mouth_kind = "talk"
+        elif expression == "talking" and not is_static:
+            mouth_kind = "talk"
         ctx.set_source_rgb(*outline_rgb)
         ctx.set_line_width(4.2 * s)
-        if mouth_kind in ("smile_gentle", "smile_wide"):
+        if mouth_kind == "talk":
+            open_amt = mouth_open_override if mouth_open_override is not None else (0.3 + 0.6 * abs(math.sin(2.0 * math.pi * 3.8 * t)))
+            rx_m = 11.5 * s
+            ry_m = max(3.0 * s, 12.5 * s * min(1.0, max(0.15, float(open_amt))))
+            ctx.save()
+            ctx.translate(mx, my + 3 * s)
+            ctx.scale(rx_m, ry_m)
+            ctx.arc(0, 0, 1.0, 0, 6.2832)
+            ctx.restore()
+            ctx.set_source_rgb(0.24, 0.05, 0.05)
+            ctx.fill_preserve()
+            if open_amt > 0.45:
+                ctx.save()
+                ctx.clip()
+                ctx.save()
+                ctx.translate(mx + 1.5 * s, my + 9 * s)
+                ctx.scale(rx_m * 0.6, ry_m * 0.45)
+                ctx.arc(0, 0, 1.0, 0, 6.2832)
+                ctx.restore()
+                ctx.set_source_rgb(0.92, 0.42, 0.42)
+                ctx.fill()
+                ctx.restore()
+            ctx.save()
+            ctx.translate(mx, my + 3 * s)
+            ctx.scale(rx_m, ry_m)
+            ctx.arc(0, 0, 1.0, 0, 6.2832)
+            ctx.restore()
+            ctx.set_source_rgb(*outline_rgb)
+            ctx.stroke()
+        elif mouth_kind in ("smile_gentle", "smile_wide"):
             w_m = 16 * s if mouth_kind == "smile_wide" else 13 * s
             ctx.move_to(mx - w_m, my)
             ctx.curve_to(mx - w_m * 0.3, my + 12 * s, mx + w_m * 0.3, my + 12 * s, mx + w_m, my)

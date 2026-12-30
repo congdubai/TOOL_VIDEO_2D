@@ -30,6 +30,13 @@ SUPPORTED_3D_OBJECT_TYPES: tuple[str, ...] = (
     "plant_3d",
     "bookshelf_3d",
     "lamp_3d",
+    "counter_3d",
+    "shelf_3d",
+    "tv_stand_3d",
+    "bench_3d",
+    "tree_3d",
+    "streetlamp_3d",
+    "shopping_cart_3d",
 )
 
 SUPPORTED_3D_INTERACTIONS: tuple[str, ...] = (
@@ -104,6 +111,13 @@ SUPPORTED_3D_EFFECTS: tuple[str, ...] = (
     "floating_particles",
     "sparkle",
     "sunlight_rays",
+    "fog",
+    "smoke",
+    "steam",
+    "clouds",
+    "rain",
+    "snow",
+    "lens_streak",
 )
 
 _INK_RGB = (0.08, 0.09, 0.12)
@@ -293,6 +307,30 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
     rd = float(room_cfg.get("depth", 5.6))
     rh = float(room_cfg.get("height", 3.3))
     hx, hz = rw * 0.5, rd * 0.5
+
+    if bool(room_cfg.get("outdoor", False)):
+        sky_rgb = _rgb01(room_cfg.get("sky_color"), (0.62, 0.78, 0.88))
+        ground_rgb = _rgb01(room_cfg.get("floor_color"), (0.42, 0.62, 0.38))
+        ground_mode = str(room_cfg.get("ground_mode", "park")).strip().lower()
+        # Flat stylized sky backdrop
+        ctx.set_source_rgb(*sky_rgb)
+        ctx.paint()
+        # Ground plane
+        _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz), (-hx, 0.0, hz)], ground_rgb, outline_w=2.2)
+        if ground_mode == "street":
+            # Sidewalk strip along back + road lane markings
+            _draw_quad_3d(ctx, cam, [(-hx, 0.004, -hz), (hx, 0.004, -hz), (hx, 0.004, -hz + 2.2), (-hx, 0.004, -hz + 2.2)], (0.76, 0.75, 0.72), outline_w=2.0)
+            for xi in (-3.2, -1.2, 0.8, 2.8):
+                _draw_quad_3d(ctx, cam, [(xi - 0.45, 0.006, 0.45), (xi + 0.45, 0.006, 0.45), (xi + 0.45, 0.006, 0.62), (xi - 0.45, 0.006, 0.62)], (0.94, 0.88, 0.62), outline_w=0.0)
+            # Stylized distant flat-roof modern buildings along horizon
+            b_cols = [(0.56, 0.64, 0.72), (0.68, 0.64, 0.58), (0.52, 0.60, 0.66), (0.64, 0.58, 0.54)]
+            for idx_b, (bx0, bx1, bh) in enumerate(((-5.2, -2.9, 3.1), (-2.7, -0.4, 2.5), (-0.2, 2.2, 3.4), (2.4, 5.0, 2.7))):
+                _draw_quad_3d(ctx, cam, [(bx0, 0.0, -hz), (bx1, 0.0, -hz), (bx1, bh, -hz), (bx0, bh, -hz)], b_cols[idx_b % len(b_cols)], outline_w=2.2)
+        else:
+            # Park walkway strip + distant rolling hill silhouette
+            _draw_quad_3d(ctx, cam, [(-hx, 0.004, -0.35), (hx, 0.004, -0.35), (hx, 0.004, 1.55), (-hx, 0.004, 1.55)], (0.78, 0.74, 0.65), outline_w=2.0)
+            _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 1.45, -hz), (-hx, 1.15, -hz)], (0.48, 0.66, 0.52), outline_w=1.8)
+        return
 
     wall_rgb = _rgb01(room_cfg.get("wall_color"), (0.78, 0.75, 0.69))
     floor_rgb = _rgb01(room_cfg.get("floor_color"), (0.67, 0.56, 0.45))
@@ -641,6 +679,111 @@ def _draw_prop_3d(ctx: cairo.Context, cam: Camera3D, obj: dict[str, Any]) -> Non
         _draw_box_3d(ctx, cam, cx, cy, cz, w, h, d, (0.18, 0.22, 0.28), yaw_deg=yaw, outline_w=2.0)
         _draw_box_3d(ctx, cam, cx, cy + h * 0.12, cz + d * 0.4, w * 0.78, h * 0.76, 0.005, (0.60, 0.86, 0.96), yaw_deg=yaw, outline_w=1.2)
 
+    elif otype == "counter_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("counter_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        base_col = _rgb01(obj.get("color", obj.get("fill")), (0.48, 0.34, 0.24))
+        top_col = _shade(base_col, 1.24)
+        _draw_box_3d(ctx, cam, cx, cy, cz, w, h - 0.07, d, base_col, yaw_deg=yaw, outline_w=2.6)
+        _draw_box_3d(ctx, cam, cx, cy + h - 0.07, cz, w + 0.08, 0.07, d + 0.08, top_col, yaw_deg=yaw, outline_w=2.6)
+        variant = str(obj.get("variant", "cafe")).strip().lower()
+        if variant == "checkout":
+            # Cash register + conveyor belt strip
+            _draw_box_3d(ctx, cam, cx - w * 0.22, cy + h, cz, w * 0.42, 0.03, d * 0.65, (0.24, 0.27, 0.31), yaw_deg=yaw, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + w * 0.22, cy + h, cz, 0.32, 0.24, 0.28, (0.34, 0.38, 0.44), yaw_deg=yaw, outline_w=2.0)
+            _draw_box_3d(ctx, cam, cx + w * 0.22, cy + h + 0.24, cz - 0.04, 0.26, 0.18, 0.04, (0.58, 0.84, 0.94), yaw_deg=yaw, outline_w=1.6)
+        else:
+            # Cafe espresso machine + glass pastry case
+            _draw_box_3d(ctx, cam, cx + w * 0.22, cy + h, cz - 0.05, 0.44, 0.40, 0.34, (0.36, 0.40, 0.46), yaw_deg=yaw, outline_w=2.2)
+            _draw_box_3d(ctx, cam, cx - w * 0.24, cy + h, cz, 0.56, 0.32, 0.36, (0.82, 0.90, 0.94), yaw_deg=yaw, outline_w=2.0)
+
+    elif otype == "shelf_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("shelf_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        frame_col = _rgb01(obj.get("color", obj.get("fill")), (0.82, 0.85, 0.88))
+        _draw_box_3d(ctx, cam, cx, cy, cz - d * 0.42, w, h, 0.06, _shade(frame_col, 0.88), yaw_deg=yaw, outline_w=2.4)
+        prod_cols = [(0.82, 0.36, 0.34), (0.38, 0.66, 0.48), (0.88, 0.68, 0.32), (0.36, 0.54, 0.78)]
+        for tier in range(4):
+            ty = cy + 0.14 + tier * ((h - 0.34) / 3.0)
+            _draw_box_3d(ctx, cam, cx, ty, cz, w, 0.045, d, frame_col, yaw_deg=yaw, outline_w=2.0)
+            for pi in range(5):
+                px = cx - w * 0.38 + pi * (w * 0.19)
+                _draw_box_3d(ctx, cam, px, ty + 0.045, cz + 0.04, w * 0.14, 0.22 + (pi % 2) * 0.05, d * 0.58, prod_cols[(tier + pi) % len(prod_cols)], yaw_deg=yaw, outline_w=1.8)
+
+    elif otype == "tv_stand_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("tv_stand_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        wood = _rgb01(obj.get("color", obj.get("fill")), (0.54, 0.39, 0.27))
+        cab_h = h * 0.38
+        _draw_box_3d(ctx, cam, cx, cy + 0.08, cz, w, cab_h, d, wood, yaw_deg=yaw, outline_w=2.4)
+        # TV stand neck + flat screen
+        _draw_box_3d(ctx, cam, cx, cy + 0.08 + cab_h, cz, 0.14, 0.12, 0.10, (0.24, 0.27, 0.32), yaw_deg=yaw, outline_w=2.0)
+        tv_y = cy + 0.20 + cab_h
+        tv_h = max(0.50, h - cab_h - 0.20)
+        _draw_box_3d(ctx, cam, cx, tv_y, cz, w * 0.84, tv_h, 0.06, (0.18, 0.21, 0.26), yaw_deg=yaw, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx, tv_y + 0.05, cz + 0.032, w * 0.78, tv_h - 0.10, 0.01, (0.44, 0.62, 0.74), yaw_deg=yaw, outline_w=1.4)
+
+    elif otype == "bench_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("bench_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        seat_h = float(obj.get("seat_height", get_scale_spec_3d("bench_3d").seat_m))
+        wood = _rgb01(obj.get("color", obj.get("fill")), (0.64, 0.44, 0.28))
+        iron = (0.24, 0.27, 0.31)
+        for lx in (-w * 0.42, w * 0.42):
+            _draw_box_3d(ctx, cam, cx + lx, cy, cz, 0.07, seat_h, d * 0.84, iron, yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + seat_h - 0.05, cz + 0.04, w, 0.07, d * 0.86, wood, yaw_deg=yaw, outline_w=2.4)
+        _draw_box_3d(ctx, cam, cx, cy + seat_h + 0.08, cz - d * 0.36, w, max(0.32, h - seat_h - 0.06), 0.07, _shade(wood, 0.92), yaw_deg=yaw, outline_w=2.4)
+
+    elif otype == "tree_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("tree_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        trunk_h = h * 0.48
+        _draw_box_3d(ctx, cam, cx, cy, cz, w * 0.18, trunk_h, d * 0.18, (0.48, 0.34, 0.24), yaw_deg=yaw, outline_w=2.4)
+        leaf_col = _rgb01(obj.get("color"), (0.34, 0.64, 0.42))
+        base_p = cam.project_point((cx, cy + trunk_h * 0.92, cz))
+        top_p = cam.project_point((cx, cy + h, cz))
+        side_p = cam.project_point((cx + w * 0.55, cy + trunk_h + (h - trunk_h) * 0.45, cz))
+        if base_p and top_p and side_p:
+            px_b, py_b, _ = base_p
+            span_y = max(36.0, py_b - top_p[1])
+            span_x = max(56.0, abs(side_p[0] - px_b) * 1.45)
+            for ox_l, oy_l, rx_l, ry_l, col_l in (
+                (-0.46, -0.34, 0.50, 0.40, _shade(leaf_col, 0.85)),
+                (0.46, -0.34, 0.50, 0.40, _shade(leaf_col, 0.88)),
+                (0.0, -0.64, 0.62, 0.48, leaf_col),
+                (-0.18, -0.48, 0.44, 0.34, _shade(leaf_col, 1.12)),
+            ):
+                ctx.save()
+                ctx.translate(px_b + ox_l * span_x, py_b + oy_l * span_y)
+                ctx.scale(rx_l * span_x, ry_l * span_y)
+                ctx.arc(0.0, 0.0, 1.0, 0.0, 2.0 * math.pi)
+                ctx.restore()
+                ctx.set_source_rgb(*col_l)
+                ctx.fill_preserve()
+                ctx.set_source_rgb(*_INK_RGB)
+                ctx.set_line_width(2.6)
+                ctx.stroke()
+
+    elif otype == "streetlamp_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("streetlamp_3d").to_meters()
+        h = float(sz[1]) if isinstance(sz, (list, tuple)) and len(sz) >= 2 else def_h
+        pole = (0.24, 0.27, 0.32)
+        _draw_box_3d(ctx, cam, cx, cy, cz, 0.26, 0.14, 0.26, pole, yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + 0.14, cz, 0.07, h - 0.42, 0.07, pole, yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx, cy + h - 0.30, cz, 0.30, 0.28, 0.30, (0.96, 0.90, 0.68), yaw_deg=yaw, outline_w=2.4)
+
+    elif otype == "shopping_cart_3d":
+        def_w, def_h, def_d = get_scale_spec_3d("shopping_cart_3d").to_meters()
+        w, h, d = (float(sz[0]), float(sz[1]), float(sz[2])) if isinstance(sz, (list, tuple)) and len(sz) >= 3 else (def_w, def_h, def_d)
+        metal = (0.64, 0.69, 0.75)
+        # 4 wheels + vertical frame struts connecting tray to basket
+        for lx, lz in ((-w * 0.38, -d * 0.38), (w * 0.38, -d * 0.38), (w * 0.38, d * 0.38), (-w * 0.38, d * 0.38)):
+            _draw_box_3d(ctx, cam, cx + lx, cy, cz + lz, 0.08, 0.10, 0.08, (0.20, 0.22, 0.26), yaw_deg=yaw, outline_w=1.8)
+            _draw_box_3d(ctx, cam, cx + lx, cy + 0.10, cz + lz, 0.04, h * 0.42, 0.04, metal, yaw_deg=yaw, outline_w=1.8)
+        _draw_box_3d(ctx, cam, cx, cy + 0.12, cz, w * 0.86, 0.05, d * 0.86, metal, yaw_deg=yaw, outline_w=2.0)
+        _draw_box_3d(ctx, cam, cx, cy + h * 0.45, cz, w, h * 0.45, d, (0.76, 0.80, 0.84), yaw_deg=yaw, outline_w=2.2)
+        _draw_box_3d(ctx, cam, cx - w * 0.48, cy + h * 0.88, cz, 0.06, 0.06, d * 0.94, (0.82, 0.32, 0.30), yaw_deg=yaw, outline_w=2.0)
+
 
 def _prop_shadow_radii(obj: dict[str, Any]) -> tuple[float, float]:
     sz = obj.get("size")
@@ -648,7 +791,7 @@ def _prop_shadow_radii(obj: dict[str, Any]) -> tuple[float, float]:
         return (float(sz[0]) * 0.56, float(sz[2]) * 0.56)
     otype = str(obj.get("type", "box_3d")).lower()
     sp = get_scale_spec_3d(otype)
-    if otype in ("table_3d", "desk_3d", "chair_3d", "sofa_3d", "bed_3d", "door_3d", "bookshelf_3d", "plant_3d", "lamp_3d", "laptop_3d", "phone_3d"):
+    if otype in SUPPORTED_3D_OBJECT_TYPES and otype not in ("box_3d", "pillar_3d"):
         w_m, _h_m, d_m = sp.to_meters()
         return (w_m * 0.56, d_m * 0.56)
     return (0.38, 0.38)
@@ -682,6 +825,7 @@ def render_3d_world_canvas(
     local_t: float,
     global_t: float,
     u: float,
+    dialogue_state: Any = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Render 3D room + 3D props + depth-sorted 2D characters into an RGBA canvas (out_w, out_h)."""
     del global_t
@@ -856,6 +1000,67 @@ def render_3d_world_canvas(
                     ly = pgy + (tp[1] - fy)
                     ik_local[tk] = (lx, ly)
 
+        _mouth_ov_3d = None
+        _speaking_3d = bool(ch.get("speaking", False))
+        _expr_3d = expr
+        if dialogue_state is not None:
+            _dl_k3 = str(ch.get("instance_id") or cid)
+            if _dl_k3 not in dialogue_state.mouth_open_by_char:
+                _dl_k3 = cid
+            if _dl_k3 in dialogue_state.mouth_open_by_char:
+                _mouth_ov_3d = dialogue_state.mouth_open_by_char[_dl_k3]
+                _speaking_3d = _mouth_ov_3d > 0.08
+            if _dl_k3 in dialogue_state.emotion_by_char:
+                _expr_3d = dialogue_state.emotion_by_char[_dl_k3]
+
+        _prev_pose_3d = None
+        _pose_blend_3d = 1.0
+        _joints_3d: dict[str, float] | None = None
+        _gaze_3d: tuple[float, float] | None = None
+        _idle_3d = ch.get("idle_config")
+        _sc_style_3d = str(scene.get("style") or v4_doc.get("style") or "story").strip().lower()
+        if _sc_style_3d == "film" or ch.get("actions") or ch.get("look_at"):
+            from v_film.acting import resolve_character_acting
+            _cpos_3d = {}
+            for _oc3 in scene.get("characters", []) or []:
+                if isinstance(_oc3, dict):
+                    _ok3 = str(_oc3.get("instance_id") or _oc3.get("id") or "")
+                    _op3 = _oc3.get("position") or [0.0, 0.0, 0.0]
+                    if _ok3 and isinstance(_op3, (list, tuple)) and len(_op3) >= 3:
+                        _cpos_3d[_ok3] = (float(_op3[0]), float(_op3[2]))
+            _act3 = resolve_character_acting(
+                v4_doc=v4_doc,
+                scene=scene,
+                ch=ch,
+                char_id=str(ch.get("instance_id") or cid),
+                local_t=local_t,
+                base_pose=pose,
+                base_facing=facing,
+                base_expression=_expr_3d,
+                is_sitting=is_sitting,
+                is_speaking=_speaking_3d,
+                mouth_open=float(_mouth_ov_3d or 0.0),
+                active_speaker=dialogue_state.active_speaker if dialogue_state is not None else None,
+                speaker_emotion=(
+                    dialogue_state.emotion_by_char.get(dialogue_state.active_speaker)
+                    if (dialogue_state is not None and dialogue_state.active_speaker)
+                    else None
+                ),
+                char_positions=_cpos_3d,
+            )
+            pose = _act3.pose
+            _prev_pose_3d = _act3.prev_pose
+            _pose_blend_3d = _act3.pose_blend
+            facing = _act3.facing
+            _expr_3d = _act3.expression
+            _joints_3d = _act3.joint_overrides or None
+            _gaze_3d = _act3.gaze_vector
+            if _act3.l_hand_gesture is not None:
+                l_gest = _act3.l_hand_gesture
+            if _act3.r_hand_gesture is not None:
+                r_gest = _act3.r_hand_gesture
+            _idle_3d = _act3.idle_config
+
         char_rgba = character.draw_character(
             char_id=cid,
             pose=pose,
@@ -863,15 +1068,21 @@ def render_3d_world_canvas(
             position=(fx, fy),
             scale=proj_scale,
             facing=facing,
-            expression=expr,
+            expression=_expr_3d,
             distance_px=dist_px,
             scene_u=u,
-            speaking=bool(ch.get("speaking", False)),
+            prev_pose=_prev_pose_3d,
+            pose_blend=_pose_blend_3d,
+            speaking=_speaking_3d,
             hold=resolved_hold,
+            mouth_open_override=_mouth_ov_3d,
             is_sitting=is_sitting,
+            idle_config=_idle_3d,
+            joint_overrides=_joints_3d,
             ik_targets=ik_local or None,
             l_hand_gesture=str(l_gest) if l_gest else None,
             r_hand_gesture=str(r_gest) if r_gest else None,
+            gaze_vector=_gaze_3d,
             shirt_color_override=ch.get("shirt_color"),
             npc_config=ch.get("npc_config") or {k: ch[k] for k in ("age_group", "hair_style", "hair_color", "skin_color", "cheek_color", "iris_color", "glasses", "cheeks", "height_scale", "outfit_style", "body_shape") if k in ch},
             role=ch.get("role"),

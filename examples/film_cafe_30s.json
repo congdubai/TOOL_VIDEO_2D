@@ -1,0 +1,258 @@
+{
+  "title": "The Last Coffee — Film Style 30s Demo",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1280x720",
+  "seed": 2026,
+  "scenes": [
+    {
+      "id": "s01_cafe_3d_establish",
+      "style": "film",
+      "space": "3d",
+      "set_id": "cafe",
+      "start": 0.0,
+      "end": 5.0,
+      "camera_3d": {
+        "preset": "wide",
+        "yaw_start": -14.0,
+        "yaw_end": 8.0,
+        "pitch": -4.0
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "neutral",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character",
+          "design": {
+            "gender": "female",
+            "hair_style": "long_wavy",
+            "hair_color": "#2E211B",
+            "shirt_color": "#D96B6B",
+            "pants_color": "#34495E",
+            "skin_color": "#FDE2CC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s02_gf_close_up",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 5.0,
+      "end": 10.0,
+      "shot": {
+        "type": "close_up",
+        "target": "npc_girlfriend"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "worried",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character",
+          "design": {
+            "gender": "female",
+            "hair_style": "long_wavy",
+            "hair_color": "#2E211B",
+            "shirt_color": "#D96B6B",
+            "pants_color": "#34495E",
+            "skin_color": "#FDE2CC"
+          },
+          "actions": [
+            { "t": 3.4, "gesture": "look_down", "expression": "sad" }
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "npc_girlfriend",
+          "t": 0.4,
+          "text": "I think we need some space.",
+          "audio": "output/film_gd3_voices/gf_space.wav",
+          "emotion": "sad"
+        }
+      ]
+    },
+    {
+      "id": "s03_hero_ots",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 10.0,
+      "end": 15.0,
+      "shot": {
+        "type": "over_shoulder",
+        "target": "main_character",
+        "over": "npc_girlfriend"
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "worried",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character",
+          "design": {
+            "gender": "female",
+            "hair_style": "long_wavy",
+            "hair_color": "#2E211B",
+            "shirt_color": "#D96B6B",
+            "pants_color": "#34495E",
+            "skin_color": "#FDE2CC"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "main_character",
+          "t": 0.4,
+          "text": "Wait... why are you saying that now?",
+          "audio": "output/film_gd3_voices/hero_why.wav",
+          "emotion": "worried"
+        }
+      ]
+    },
+    {
+      "id": "s04_explain_graphic",
+      "style": "film",
+      "space": "2d",
+      "start": 15.0,
+      "end": 20.0,
+      "background_color": "#1E2530",
+      "motion_graphics": [
+        {
+          "type": "blueprint_grid",
+          "opacity": 0.22
+        },
+        {
+          "type": "data_card",
+          "title": "6 MONTHS OF SILENCE",
+          "value": "78%",
+          "subtitle": "Unspoken expectations build quiet distance",
+          "x": 0.5,
+          "y": 0.46
+        }
+      ],
+      "characters": []
+    },
+    {
+      "id": "s05_table_interaction",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 20.0,
+      "end": 25.0,
+      "shot": {
+        "type": "two_shot"
+      },
+      "objects": [
+        {
+          "id": "letter_note",
+          "type": "rect",
+          "x": 0.65,
+          "y": 0.62,
+          "width": 36,
+          "height": 24,
+          "fill": "#F5EFE6",
+          "stroke": "#1C1F26",
+          "stroke_width": 3,
+          "z_index": 80
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "sad",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character",
+          "design": {
+            "gender": "female",
+            "hair_style": "long_wavy",
+            "hair_color": "#2E211B",
+            "shirt_color": "#D96B6B",
+            "pants_color": "#34495E",
+            "skin_color": "#FDE2CC"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "type": "place_on_table",
+          "character": "npc_girlfriend",
+          "object": "letter_note",
+          "table": "set_table",
+          "t": 0.6,
+          "duration": 1.6
+        },
+        {
+          "type": "hold_hands",
+          "a": "main_character",
+          "b": "npc_girlfriend",
+          "t": 2.6,
+          "duration": 2.0
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "npc_girlfriend",
+          "t": 0.4,
+          "text": "I have to go now. Take care.",
+          "audio": "output/film_gd3_voices/gf_go.wav",
+          "emotion": "sad"
+        }
+      ]
+    },
+    {
+      "id": "s06_ending_wide",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 25.0,
+      "end": 30.0,
+      "shot": {
+        "type": "wide"
+      },
+      "post_processing": {
+        "color_grade": "cinematic_cool",
+        "vignette": 0.35
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "sad",
+          "actions": [
+            { "t": 1.0, "gesture": "look_down", "expression": "sad" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

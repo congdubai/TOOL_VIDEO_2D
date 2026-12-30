@@ -81,12 +81,20 @@ def is_v4_document(data: dict[str, Any]) -> bool:
     sv = str(data.get("schema_version", ""))
     if sv.startswith(("4", "5", "6", "7", "8")):
         return True
+    if str(data.get("style", "")).strip().lower() in ("challenge", "film"):
+        return True
     if "assets" in data or "animation_presets" in data:
         return True
     scenes = data.get("scenes", [])
     if isinstance(scenes, list):
         for sc in scenes:
-            if isinstance(sc, dict) and ("objects" in sc or "animations" in sc or "background_color" in sc):
+            if isinstance(sc, dict) and (
+                "objects" in sc
+                or "animations" in sc
+                or "background_color" in sc
+                or "dialogue" in sc
+                or str(sc.get("style", "")).strip().lower() in ("challenge", "film")
+            ):
                 return True
     return False
 
@@ -162,21 +170,30 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
 
         style_raw = sc.get("style", data.get("style", "story"))
         style_val = str(style_raw).strip().lower()
-        if style_val not in ("story", "challenge"):
-            rep.errors.append(ValidationIssue("error", sid, None, "style", f"{spath}.style", style_raw, f"Style '{style_raw}' không hợp lệ.", "Chỉ dùng 'story' hoặc 'challenge' (không ghi mặc định 'story')."))
+        if style_val not in ("story", "challenge", "film"):
+            rep.errors.append(ValidationIssue("error", sid, None, "style", f"{spath}.style", style_raw, f"Style '{style_raw}' không hợp lệ.", "Chỉ dùng 'story', 'challenge' hoặc 'film' (không ghi mặc định 'story')."))
             style_val = "story"
         if style_val == "challenge":
             from v_challenge.validator import validate_challenge_scene
             validate_challenge_scene(sc, spath, sid, rep, ValidationIssue)
+        elif style_val == "film" or sc.get("dialogue") is not None or sc.get("set_id") is not None:
+            from v_film.validator import validate_film_scene
+            base_dir = Path(str(data["_base_dir"])) if data.get("_base_dir") else None
+            validate_film_scene(sc, spath, sid, rep, ValidationIssue, valid_exprs, base_dir=base_dir)
 
-        space_raw = sc.get("space", "2d")
+        eff_sc = sc
+        if sc.get("set_id"):
+            from v_film.sets import expand_film_set
+            eff_sc = expand_film_set(sc)
+
+        space_raw = eff_sc.get("space", "2d")
         space_val = str(space_raw).strip().lower()
         if space_val not in ("2d", "3d"):
             rep.errors.append(ValidationIssue("error", sid, None, "space", f"{spath}.space", space_raw, f"Giá trị space '{space_raw}' không hợp lệ.", "Chỉ dùng '2d' hoặc '3d' (bỏ trống mặc định '2d')."))
             space_val = "2d"
         if space_val == "3d":
             from v3d.validator3d import validate_3d_scene
-            validate_3d_scene(sc, spath, sid, rep, ValidationIssue)
+            validate_3d_scene(eff_sc, spath, sid, rep, ValidationIssue)
 
         start = sc.get("start")
         end = sc.get("end")
@@ -317,6 +334,13 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
                 by = float(b.get("y", 0.85))
                 if {ak, bk} == {"vector_chair", "vector_tv"} and abs(ax - bx) < 0.14 and abs(ay - by) < 0.06:
                     rep.warnings.append(ValidationIssue("warning", sid, str(a.get("id")), "furniture.overlap", "$.scenes[].objects[]", [ax, bx], "Ghế và tủ TV chồng lấn nhau.", "Tách tọa độ x của ghế và TV."))
+
+    if str(data.get("style", "")).strip().lower() == "film" or any(
+        isinstance(sc, dict) and str(sc.get("style", "")).strip().lower() == "film" for sc in scenes
+    ):
+        from v_film.cinematography import validate_180_degree_axis
+        validate_180_degree_axis(scenes, rep, ValidationIssue)
+
     return rep
 
 

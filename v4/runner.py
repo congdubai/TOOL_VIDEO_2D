@@ -61,9 +61,13 @@ def _infer_excluded_bg_props(sc: dict[str, Any], template: str) -> list[str]:
 def _build_v4_backgrounds(v4_doc: dict[str, Any], out_w: int, out_h: int, regen: bool = False) -> dict[int, scene_builder.SceneBuildResult | None]:
     results: dict[int, scene_builder.SceneBuildResult | None] = {}
     for idx, sc in enumerate(v4_doc.get("scenes", [])):
-        bg = sc.get("background")
-        if isinstance(bg, dict) and bg.get("template"):
-            ex_props = set(_infer_excluded_bg_props(sc, str(bg["template"])))
+        eff_sc = sc
+        if isinstance(sc, dict) and sc.get("set_id"):
+            from v_film.sets import expand_film_set
+            eff_sc = expand_film_set(sc)
+        bg = eff_sc.get("background") if isinstance(eff_sc, dict) else None
+        if isinstance(bg, dict) and bg.get("template") and str(eff_sc.get("space", "2d")).strip().lower() != "3d":
+            ex_props = set(_infer_excluded_bg_props(eff_sc, str(bg["template"])))
             if isinstance(bg.get("exclude_props"), list):
                 ex_props.update(str(p) for p in bg["exclude_props"])
             ex_list = sorted(ex_props)
@@ -215,6 +219,7 @@ def run_v4_pipeline(
 ) -> tuple[int, ValidationReport]:
     """Chạy toàn bộ luồng V4: validate -> storyboard hoặc render MP4 không âm thanh."""
     v4_doc = json.loads(json_path.read_text(encoding="utf-8"))
+    v4_doc["_base_dir"] = str(json_path.parent)
     report = validate_v4_document(v4_doc)
     for w in report.warnings:
         print(w.format_line())
@@ -239,6 +244,8 @@ def run_v4_pipeline(
     eff_quality = quality or str(rs.get("quality", "standard"))
     eff_bitrate = bitrate or rs.get("bitrate")
     eff_audio = _resolve_audio_path(audio_override or v4_doc.get("audio"), json_path=json_path)
+    from v_film.dialogue import mix_project_audio
+    eff_audio = mix_project_audio(v4_doc, base_audio_path=eff_audio, base_dir=json_path.parent)
     out_file = renderer.render_video(
         timeline=tl_proxy,
         frames=frames_iter,
@@ -251,6 +258,9 @@ def run_v4_pipeline(
     if sub_cfg.get("export_srt", True):
         import subtitles as _sub_lib
         cues = _sub_lib.load_subtitle_cues(v4_doc, base_dir=json_path.parent)
+        if not cues:
+            from v_film.dialogue import extract_dialogue_subtitle_cues
+            cues = extract_dialogue_subtitle_cues(v4_doc, base_dir=json_path.parent)
         if not cues:
             cues = [
                 {"start": float(sc["start"]), "end": float(sc["end"]), "text": str(sc["subtitle"])}

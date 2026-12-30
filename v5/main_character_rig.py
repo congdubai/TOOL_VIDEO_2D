@@ -388,9 +388,15 @@ def draw_main_character(
         and _vis("left_arm")
     )
 
-    # 3. Nếu đang đi/chạy/ngồi nghiêng hoặc 3/4, vẽ cánh tay xa (trái) PHÍA SAU thân áo để tránh đè chéo trước ngực
-    draw_far_arm_behind = is_profile_view and (is_locomotion or pose in (
-        "typing", "using_mouse", "sitting_work", "sitting_relaxed", "sofa_relax", "cycling",
+    # 3. Nếu đang đi/chạy hoặc nằm nghiêng, tay trái nằm sau áo; nếu đang NGỒI nghiêng/3-4 (không nằm giường),
+    # vai trái (phía lưng ghế) gần camera hơn -> vẽ tay trái TRƯỚC áo, tay phải (mép ngực xa camera) SAU áo!
+    _is_bed_pose = pose in (
+        "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book",
+        "lying_on_back", "lying_on_stomach", "sleeping_on_back", "reclining_on_bed",
+        "lying_on_sofa", "waking_up", "sleeping", "lying",
+    )
+    draw_seated_far_r_behind = is_profile_view and skel.is_sitting and not _is_bed_pose
+    draw_far_arm_behind = (not draw_seated_far_r_behind) and is_profile_view and (is_locomotion or pose in (
         "reaching", "reaching_forward", "leaning_forward", "bending_down",
         "lying_with_phone", "lying_with_book", "lying_on_back", "lying_on_stomach",
         "sleeping_on_back", "reclining_on_bed", "lying_on_sofa", "waking_up",
@@ -401,7 +407,7 @@ def draw_main_character(
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
         if _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
             _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
-    if draw_both_arms_behind:
+    if draw_seated_far_r_behind or draw_both_arms_behind:
         if _vis("right_arm"):
             _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
         if _vis("right_hand") and _vis("right_arm"):
@@ -428,11 +434,11 @@ def draw_main_character(
     if not draw_far_arm_behind and not draw_both_arms_behind:
         if _vis("left_arm"):
             _draw_arm_line(skel.l_shoulder, skel.l_elbow, skel.l_hand)
-    if not draw_both_arms_behind and _vis("right_arm"):
+    if not draw_seated_far_r_behind and not draw_both_arms_behind and _vis("right_arm"):
         _draw_arm_line(skel.r_shoulder, skel.r_elbow, skel.r_hand)
     if not draw_far_arm_behind and not draw_both_arms_behind and _vis("left_hand") and _vis("left_arm") and not _swipe_hand_over_phone:
         _draw_hand(skel.l_elbow, skel.l_hand, l_hand_gesture, -1.0)
-    if not draw_both_arms_behind and _vis("right_hand") and _vis("right_arm"):
+    if not draw_seated_far_r_behind and not draw_both_arms_behind and _vis("right_hand") and _vis("right_arm"):
         _draw_hand(skel.r_elbow, skel.r_hand, r_hand_gesture, 1.0)
 
     # 5. Đầu tròn lớn + Bóng mặt + Tóc + Biểu cảm (kích thước đồng bộ với NPC ở cùng scale)
