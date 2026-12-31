@@ -339,7 +339,9 @@ def validate_v4_document(data: dict[str, Any]) -> ValidationReport:
         isinstance(sc, dict) and str(sc.get("style", "")).strip().lower() == "film" for sc in scenes
     ):
         from v_film.cinematography import validate_180_degree_axis
+        from v_film.continuity import check_film_continuity
         validate_180_degree_axis(scenes, rep, ValidationIssue)
+        check_film_continuity(scenes, rep=rep, issue_cls=ValidationIssue)
 
     return rep
 

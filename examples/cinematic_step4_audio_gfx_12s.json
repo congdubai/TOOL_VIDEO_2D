@@ -1,0 +1,194 @@
+{
+  "title": "Cinematic_Step4_Audio_Graphics_12s",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1920x1080",
+  "seed": 4001,
+  "audio": "output/film_gd3_voices/cafe_ambience_bgm.wav",
+  "audio_volume": 0.36,
+  "bgm_auto_duck": true,
+  "bgm_duck_level": 0.22,
+  "scenes": [
+    {
+      "id": "g01_street_phone_notif",
+      "style": "film",
+      "space": "2d",
+      "set_id": "street",
+      "start": 0.0,
+      "end": 5.5,
+      "shot": { "type": "medium", "target": "main_character", "push_in": 0.05 },
+      "cinematic_25d": {
+        "time_of_day": "evening",
+        "bg_blur": 7.5,
+        "rim_color": "#FFCC7A",
+        "rim_strength": 0.70,
+        "shadow_strength": 0.24,
+        "light_dir": [1.0, -0.3]
+      },
+      "ambience": {
+        "audio": "output/film_gd3_voices/street_ambience.wav",
+        "volume": 0.22
+      },
+      "audio_effects": [
+        { "sfx": "pop", "start_t": 0.4, "volume": 0.55 }
+      ],
+      "post_processing": { "vignette": 0.30 },
+      "film_graphics": [
+        {
+          "type": "phone_notification",
+          "t": 0.4,
+          "duration": 4.8,
+          "x": 0.52,
+          "y": 0.16,
+          "width": 0.58,
+          "height": 0.20,
+          "app": "MAIL",
+          "icon": "M",
+          "title": "HR — TechCorp Recruitment",
+          "message": "We regret to inform you we won't be moving forward.",
+          "time_label": "now",
+          "accent": "#E45652"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "x": 0.38,
+          "y": 0.86,
+          "scale": 1.05,
+          "facing": "right",
+          "pose": "sad_walk",
+          "expression": "sad",
+          "move_to": [0.54, 0.86],
+          "move_duration": 5.5
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.3,
+          "text": "Another rejection email. Forty-two applications, zero offers.",
+          "audio": "output/film_gd3_voices/narr_reject.wav"
+        }
+      ]
+    },
+    {
+      "id": "g02_bedroom_probability",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 5.5,
+      "end": 11.0,
+      "shot": { "type": "medium", "target": "main_character", "push_in": 0.05 },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 8.0,
+        "rim_color": "#FFCC70",
+        "rim_strength": 0.72,
+        "shadow_strength": 0.26,
+        "light_dir": [1.0, -0.25]
+      },
+      "ambience": {
+        "audio": "output/film_gd3_voices/bedroom_night_ambience.wav",
+        "volume": 0.20
+      },
+      "audio_effects": [
+        { "sfx": "sparkle", "start_t": 0.5, "volume": 0.50 }
+      ],
+      "post_processing": { "vignette": 0.34 },
+      "film_graphics": [
+        {
+          "type": "probability_card",
+          "t": 0.5,
+          "duration": 4.8,
+          "x": 0.73,
+          "y": 0.34,
+          "width": 0.46,
+          "height": 0.36,
+          "title": "SUCCESS PROBABILITY",
+          "subtitle": "Next Interview — With the Contract",
+          "from_value": 12,
+          "to_value": 94,
+          "unit": "%",
+          "cost_text": "-1 DAY LIFESPAN",
+          "accent": "#F5C65C"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "desk",
+          "expression": "curious"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.2,
+          "text": "Then, on his desk, a contract promised to reveal his true odds of success.",
+          "audio": "output/film_gd3_voices/narr_contract.wav"
+        }
+      ]
+    },
+    {
+      "id": "g03_bedroom_days_lost",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 11.0,
+      "end": 15.0,
+      "shot": { "type": "close_up", "target": "main_character", "push_in": 0.06 },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 9.5,
+        "rim_color": "#FFCC70",
+        "rim_strength": 0.76,
+        "shadow_strength": 0.26,
+        "light_dir": [1.0, -0.25]
+      },
+      "ambience": {
+        "audio": "output/film_gd3_voices/bedroom_night_ambience.wav",
+        "volume": 0.20
+      },
+      "audio_effects": [
+        { "sfx": "tick", "start_t": 0.4, "volume": 0.55 }
+      ],
+      "post_processing": { "vignette": 0.35 },
+      "film_graphics": [
+        {
+          "type": "days_lost_counter",
+          "t": 0.4,
+          "duration": 4.8,
+          "x": 0.75,
+          "y": 0.24,
+          "width": 0.40,
+          "height": 0.24,
+          "label": "LIFESPAN COST",
+          "from_days": 0,
+          "to_days": -1,
+          "subtitle": "Every prediction takes one day",
+          "accent": "#EB584C"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "desk",
+          "expression": "surprised",
+          "actions": [
+            { "t": 1.8, "gesture": "look_down", "expression": "worried" }
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.3,
+          "text": "Every time he looked, it cost one day of his life.",
+          "audio": "output/film_gd3_voices/narr_cost.wav"
+        }
+      ]
+    }
+  ]
+}

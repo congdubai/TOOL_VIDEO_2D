@@ -134,6 +134,8 @@ VECTOR_PROP_DEFAULTS: dict[str, dict[str, Any]] = {
     "vector_bedside_table": {"width": 124, "height": 130, "pivot": [0.5, 1.0], "surface_anchor": [0.5, 0.12], "ground_contact": [0.5, 0.96]},
     "vector_phone": {"width": 28, "height": 46, "pivot": [0.5, 0.5]},
     "vector_book": {"width": 72, "height": 52, "pivot": [0.5, 0.5]},
+    "vector_contract": {"width": 96, "height": 64, "pivot": [0.5, 0.5]},
+    "vector_contract_open": {"width": 168, "height": 122, "pivot": [0.5, 0.5]},
     "vector_bookshelf": {"width": 190, "height": 380, "pivot": [0.5, 1.0], "ground_contact": [0.5, 0.97]},
     "vector_wall_shelf": {"width": 240, "height": 90, "pivot": [0.5, 0.5]},
     "vector_picture_frame": {"width": 220, "height": 150, "pivot": [0.5, 0.5]},
@@ -292,6 +294,8 @@ _DRAW_VIEWBOX: dict[str, tuple[float, float]] = {
     "vector_bedside_table": (124.0, 130.0),
     "vector_phone": (28.0, 46.0),
     "vector_book": (72.0, 52.0),
+    "vector_contract": (96.0, 64.0),
+    "vector_contract_open": (168.0, 122.0),
     "vector_bookshelf": (190.0, 380.0),
     "vector_wall_shelf": (240.0, 90.0),
     "vector_picture_frame": (220.0, 150.0),
@@ -789,6 +793,100 @@ def render_vector_prop(
         _rounded_rect(ctx, 8, 20, 12, 6, 1.5)
         ctx.set_source_rgb(0.95, 0.82, 0.56)
         ctx.fill()
+
+    elif prop_kind == "vector_contract":
+        # Sealed folded contract parchment with warm golden rim & red wax seal (clearly visible on desk)
+        ctx.save()
+        # Subtle warm amber highlight aura around the sealed contract
+        _rounded_rect(ctx, 2, 4, 92, 56, 7)
+        ctx.set_source_rgba(0.98, 0.80, 0.36, 0.32)
+        ctx.fill()
+        # Parchment body
+        _rounded_rect(ctx, 7, 9, 82, 46, 5)
+        _fill_and_outline(ctx, (0.97, 0.92, 0.80), 3.0)
+        # Inner gold-ink decorative border
+        _rounded_rect(ctx, 13, 14, 70, 36, 3)
+        ctx.set_source_rgb(0.68, 0.52, 0.24)
+        ctx.set_line_width(1.6)
+        ctx.stroke()
+        # Title bar & folded ink lines
+        ctx.set_source_rgb(0.22, 0.18, 0.14)
+        ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_font_size(9.5)
+        ctx.move_to(20, 27)
+        ctx.show_text("CONTRACT")
+        ctx.set_line_width(1.6)
+        ctx.set_source_rgb(0.45, 0.40, 0.34)
+        for ly in (34, 40, 45):
+            ctx.move_to(20, ly)
+            ctx.line_to(58, ly)
+        ctx.stroke()
+        # Iconic red wax seal on lower-right corner
+        ctx.new_sub_path()
+        ctx.arc(71, 39, 8.5, 0, 6.2832)
+        _fill_and_outline(ctx, (0.82, 0.20, 0.22), 2.2)
+        ctx.arc(71, 39, 4.2, 0, 6.2832)
+        ctx.set_source_rgb(0.94, 0.68, 0.34)
+        ctx.fill()
+        ctx.restore()
+
+    elif prop_kind == "vector_contract_open":
+        # Open unfolded two-page Life Odds Contract — crisp, readable in hand and close-up!
+        ctx.save()
+        # Outer warm glow
+        _rounded_rect(ctx, 2, 2, 164, 118, 8)
+        ctx.set_source_rgba(0.98, 0.80, 0.38, 0.24)
+        ctx.fill()
+        # Left & right unfolded parchment sheet
+        _rounded_rect(ctx, 7, 7, 154, 108, 6)
+        _fill_and_outline(ctx, (0.98, 0.94, 0.83), 3.2)
+        # Subtle center fold crease
+        ctx.move_to(84, 9)
+        ctx.line_to(84, 113)
+        ctx.set_source_rgba(0.55, 0.45, 0.30, 0.35)
+        ctx.set_line_width(1.8)
+        ctx.stroke()
+        # Inner gold frame
+        _rounded_rect(ctx, 14, 13, 140, 96, 3)
+        ctx.set_source_rgb(0.72, 0.54, 0.24)
+        ctx.set_line_width(1.8)
+        ctx.stroke()
+        # Header text
+        ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_source_rgb(0.18, 0.14, 0.10)
+        ctx.set_font_size(11.5)
+        ctx.move_to(22, 31)
+        ctx.show_text("LIFE ODDS CONTRACT")
+        # Divider
+        ctx.move_to(22, 37)
+        ctx.line_to(146, 37)
+        ctx.set_source_rgb(0.72, 0.54, 0.24)
+        ctx.set_line_width(1.6)
+        ctx.stroke()
+        # Clause lines (readable at close-up!)
+        ctx.set_font_size(9.5)
+        ctx.set_source_rgb(0.20, 0.26, 0.36)
+        ctx.move_to(22, 54)
+        ctx.show_text("TRUE ODDS: 12% -> 94%")
+        ctx.set_source_rgb(0.78, 0.18, 0.18)
+        ctx.move_to(22, 71)
+        ctx.show_text("COST: -1 DAY LIFESPAN")
+        # Signature line & wax seal
+        ctx.set_source_rgb(0.38, 0.34, 0.28)
+        ctx.set_line_width(1.6)
+        ctx.move_to(22, 95)
+        ctx.line_to(96, 95)
+        ctx.stroke()
+        ctx.set_font_size(7.5)
+        ctx.move_to(22, 104)
+        ctx.show_text("SIGN TO ACTIVATE")
+        ctx.new_sub_path()
+        ctx.arc(130, 91, 11.5, 0, 6.2832)
+        _fill_and_outline(ctx, (0.84, 0.20, 0.22), 2.4)
+        ctx.arc(130, 91, 5.5, 0, 6.2832)
+        ctx.set_source_rgb(0.95, 0.72, 0.34)
+        ctx.fill()
+        ctx.restore()
 
     elif prop_kind == "vector_book":
         _rounded_rect(ctx, 4, 8, 64, 38, 5)

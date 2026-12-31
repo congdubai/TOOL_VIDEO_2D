@@ -1,0 +1,247 @@
+{
+  "title": "Cinematic_V2_Batch2_Interactions_12s",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1920x1080",
+  "seed": 6022,
+  "audio": "output/cinematic_72s_audio/bgm_cinematic_85s.wav",
+  "audio_volume": 0.28,
+  "bgm_auto_duck": true,
+  "bgm_duck_level": 0.24,
+  "scenes": [
+    {
+      "id": "b2_s01_notice",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 0.0,
+      "end": 2.4,
+      "shot": {
+        "type": "medium",
+        "target": "main_character",
+        "push_in": 0.05
+      },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 5.5,
+        "rim_color": "#FFB866",
+        "rim_strength": 0.72,
+        "shadow_strength": 0.26,
+        "light_dir": [1.0, -0.35]
+      },
+      "post_processing": {"vignette": 0.30},
+      "objects": [
+        {
+          "id": "contract_doc",
+          "type": "vector_prop",
+          "prop_kind": "vector_contract",
+          "x": 0.70,
+          "y": 0.65,
+          "scale": 0.92,
+          "depth_layer": "foreground",
+          "z_index": 102
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "desk",
+          "pose": "sitting_relaxed",
+          "expression": "tired"
+        }
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "t": 0.25,
+          "steps": [
+            {"beat": "notice", "duration": 1.0, "expression": "curious"},
+            {"beat": "react", "duration": 1.0, "expression": "surprised"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2_s02_contract_closed_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 2.4,
+      "end": 4.4,
+      "shot": {
+        "type": "insert",
+        "target": "contract_doc",
+        "push_in": 0.08
+      },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 8.0,
+        "rim_color": "#FFD485",
+        "rim_strength": 0.65,
+        "shadow_strength": 0.22,
+        "light_dir": [1.0, -0.35]
+      },
+      "post_processing": {"vignette": 0.34},
+      "objects": [
+        {
+          "id": "contract_doc",
+          "type": "vector_prop",
+          "prop_kind": "vector_contract",
+          "x": 0.50,
+          "y": 0.52,
+          "scale": 2.2,
+          "depth_layer": "foreground",
+          "z_index": 105
+        }
+      ],
+      "characters": []
+    },
+    {
+      "id": "b2_s03_pickup_and_read",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 4.4,
+      "end": 8.2,
+      "shot": {
+        "type": "medium",
+        "target": "main_character",
+        "push_in": 0.05
+      },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 6.5,
+        "rim_color": "#FFC270",
+        "rim_strength": 0.75,
+        "shadow_strength": 0.26,
+        "light_dir": [1.0, -0.35]
+      },
+      "post_processing": {"vignette": 0.30},
+      "objects": [
+        {
+          "id": "contract_doc",
+          "type": "vector_prop",
+          "prop_kind": "vector_contract",
+          "x": 0.70,
+          "y": 0.65,
+          "scale": 0.92,
+          "depth_layer": "foreground",
+          "z_index": 102
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "desk",
+          "pose": "sitting_relaxed",
+          "expression": "curious"
+        }
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "open_prop_kind": "vector_contract_open",
+          "t": 0.15,
+          "steps": [
+            {"beat": "pick_up", "duration": 1.5, "both_hands": true, "expression": "curious"},
+            {"beat": "open_and_read", "duration": 2.0, "expression": "surprised"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2_s04_contract_open_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 8.2,
+      "end": 10.4,
+      "shot": {
+        "type": "insert",
+        "target": "contract_doc",
+        "push_in": 0.06
+      },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 8.5,
+        "rim_color": "#FFD485",
+        "rim_strength": 0.65,
+        "shadow_strength": 0.22,
+        "light_dir": [1.0, -0.35]
+      },
+      "post_processing": {"vignette": 0.34},
+      "objects": [
+        {
+          "id": "contract_doc",
+          "type": "vector_prop",
+          "prop_kind": "vector_contract_open",
+          "x": 0.50,
+          "y": 0.52,
+          "scale": 2.15,
+          "depth_layer": "foreground",
+          "z_index": 105
+        }
+      ],
+      "characters": []
+    },
+    {
+      "id": "b2_s05_place_and_power",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 10.4,
+      "end": 13.0,
+      "shot": {
+        "type": "medium",
+        "target": "main_character",
+        "push_in": 0.05
+      },
+      "cinematic_25d": {
+        "time_of_day": "night",
+        "bg_blur": 6.5,
+        "rim_color": "#FFD280",
+        "rim_strength": 0.78,
+        "shadow_strength": 0.26,
+        "light_dir": [1.0, -0.35]
+      },
+      "post_processing": {"vignette": 0.30},
+      "objects": [
+        {
+          "id": "contract_doc",
+          "type": "vector_prop",
+          "prop_kind": "vector_contract_open",
+          "x": 0.70,
+          "y": 0.65,
+          "scale": 0.68,
+          "depth_layer": "foreground",
+          "z_index": 102
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "desk",
+          "pose": "sitting_relaxed",
+          "expression": "thinking"
+        }
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "t": 0.1,
+          "steps": [
+            {"beat": "place_down", "duration": 1.15, "expression": "thinking"},
+            {"beat": "try_power", "duration": 1.25, "expression": "confident"}
+          ]
+        }
+      ]
+    }
+  ]
+}

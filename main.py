@@ -83,6 +83,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Xuất bảng toàn bộ 14+ hành động cố định của nhân vật ID vào output/pose_sheet_<ID>.png.",
     )
     parser.add_argument(
+        "--preview-action",
+        type=str,
+        default=None,
+        metavar="SPEC",
+        help="Preview 1 hành động/chuyển pose/đoạn cảnh trước khi render (VD: 'standing->sitting_talk:2.0' hoặc 's01_street_wide:0.0-3.0').",
+    )
+    parser.add_argument(
+        "--preview-char",
+        type=str,
+        default="main_character",
+        help="ID nhân vật dùng cho --preview-action (mặc định: main_character).",
+    )
+    parser.add_argument(
+        "--debug-skeleton",
+        action="store_true",
+        help="Hiển thị khung xương & các khớp khi chạy --preview-action.",
+    )
+    parser.add_argument(
         "--export-catalog",
         action="store_true",
         help="Xuất file catalog.md và schema_v4.json cho AI bên ngoài.",
@@ -170,6 +188,20 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"[HOÀN TẤT] Đã xuất pose sheet tại: {ps_path}")
         return 0
+
+    if args.preview_action:
+        from v_film.action_preview import render_action_preview
+
+        mp4_p, sheet_p, metrics = render_action_preview(
+            args.preview_action,
+            timeline_path=args.timeline,
+            char_id=args.preview_char,
+            debug_skeleton=bool(args.debug_skeleton),
+        )
+        print(f"[PREVIEW] Video: {mp4_p}")
+        print(f"[PREVIEW] Contact Sheet: {sheet_p}")
+        print(f"[PREVIEW] Continuity: {metrics.summary()}")
+        return 0 if metrics.ok else 2
 
     if args.export_catalog:
         from v4.schema_v4 import export_v4_json_schema

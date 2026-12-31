@@ -783,10 +783,13 @@ def draw_character(
     from v5.perf_cache import CHARACTER_FRAME_CACHE, stable_hash
 
     _DYNAMIC_TIME_POSES = {
-        "walking", "running", "jumping", "standing_up", "waving", "hand_waving",
+        "walking", "sad_walk", "slow_walk", "tired_walk", "confident_walk",
+        "walk_with_phone", "walk_with_book", "walk_with_cup", "walk_with_bag",
+        "walk_carrying", "start_walk", "stop_walk", "idle_to_walk", "walk_to_idle",
+        "running", "jumping", "standing_up", "waving", "hand_waving",
         "talking", "standing_talk", "sitting_talk", "typing", "using_mouse", "writing",
         "looking_around", "sitting_relaxed", "sofa_relax", "sleeping", "sleeping_on_back",
-        "sleeping_on_side", "drinking",
+        "sleeping_on_side", "lying_with_phone", "reading", "holding_book", "drinking",
     }
     icfg = idle_config or {}
     is_static = (pose == "static") or (icfg.get("idle_enabled") is False)
@@ -924,6 +927,7 @@ def draw_character(
             r_hand_gesture=r_hand_gesture,
             limb_visibility=limb_visibility,
             hand_lod=hand_lod,
+            gaze_vector=gaze_vector,
         )
         img.info["anchor"] = anchors["foot"]
         img.info["joints_local"] = anchors

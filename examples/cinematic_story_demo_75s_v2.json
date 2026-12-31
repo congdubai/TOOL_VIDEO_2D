@@ -1,0 +1,656 @@
+{
+  "title": "Cinematic_Story_Demo_75s_V2",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1920x1080",
+  "seed": 7025,
+  "audio": "output/cinematic_72s_audio/bgm_cinematic_85s.wav",
+  "audio_volume": 0.34,
+  "bgm_auto_duck": true,
+  "bgm_duck_level": 0.22,
+  "characters": {
+    "npc_girlfriend": {
+      "id": "npc_girlfriend",
+      "gender": "female",
+      "hair_style": "long_wavy",
+      "hair_color": "#2E211B",
+      "shirt_color": "#D96B6B",
+      "skin_color": "#FDE2CC",
+      "clothing_style": "sweater",
+      "npc_config": {
+        "gender": "female",
+        "eyelashes": true,
+        "hair_clip": true,
+        "hair_style": "long_wavy",
+        "hair_color": "#2E211B",
+        "shirt_color": "#D96B6B",
+        "skin_color": "#FDE2CC",
+        "outfit_style": "sweater",
+        "cheeks": true
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "s01_city_3d_high",
+      "style": "film",
+      "space": "3d",
+      "set_id": "street",
+      "start": 0.0,
+      "end": 4.4,
+      "room_3d": {
+        "outdoor": true,
+        "ground_mode": "street",
+        "time_of_day": "evening",
+        "width": 24.0,
+        "depth": 14.0,
+        "height": 5.5,
+        "sky_color": "#38415E",
+        "floor_color": "#434A56"
+      },
+      "camera_3d": {
+        "preset": "high_angle",
+        "pos_start": [-1.8, 5.3, 6.3],
+        "pos_end": [0.9, 4.6, 5.4],
+        "pitch_start": -26.0,
+        "pitch_end": -24.0,
+        "yaw_start": -4.0,
+        "yaw_end": 4.0,
+        "fov": 46.0
+      },
+      "ambience": {"audio": "output/film_gd3_voices/street_ambience.wav", "volume": 0.22},
+      "post_processing": {"vignette": 0.26},
+      "characters": [
+        {
+          "id": "main_character",
+          "position": [-2.6, 0.08, -1.4],
+          "move_to": [1.2, 0.08, -1.4],
+          "move_duration": 4.4,
+          "scale": 1.22,
+          "facing": "right",
+          "pose": "sad_walk",
+          "expression": "sad"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.2,
+          "text": "Six months after graduation, Ethan still carried the same folder of resumes.",
+          "audio": "output/cinematic_72s_audio/01_narr_street.wav"
+        }
+      ]
+    },
+    {
+      "id": "s02_street_med",
+      "style": "film",
+      "space": "2d",
+      "set_id": "street",
+      "start": 4.4,
+      "end": 7.2,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 7.0, "rim_color": "#FFCC7A", "rim_strength": 0.72, "shadow_strength": 0.24, "light_dir": [1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/street_ambience.wav", "volume": 0.22},
+      "post_processing": {"vignette": 0.30},
+      "characters": [
+        {
+          "id": "main_character",
+          "x": 0.30,
+          "y": 0.86,
+          "scale": 1.05,
+          "facing": "right",
+          "pose": "sad_walk",
+          "expression": "tired",
+          "move_to": [0.46, 0.86],
+          "move_duration": 2.8
+        }
+      ]
+    },
+    {
+      "id": "s03_street_notif",
+      "style": "film",
+      "space": "2d",
+      "set_id": "street",
+      "start": 7.2,
+      "end": 10.6,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 7.8, "rim_color": "#FFCC7A", "rim_strength": 0.74, "shadow_strength": 0.24, "light_dir": [1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/street_ambience.wav", "volume": 0.22},
+      "audio_effects": [{"sfx": "pop", "start_t": 0.25, "volume": 0.55}],
+      "post_processing": {"vignette": 0.32},
+      "film_graphics": [
+        {
+          "type": "phone_notification",
+          "t": 0.25,
+          "duration": 3.0,
+          "x": 0.78,
+          "y": 0.14,
+          "width": 0.40,
+          "height": 0.19,
+          "app": "MAIL",
+          "icon": "M",
+          "title": "HR — TechCorp Recruitment",
+          "message": "We regret to inform you we won't be moving forward.",
+          "time_label": "now",
+          "accent": "#E45652"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "x": 0.40,
+          "y": 0.86,
+          "scale": 1.05,
+          "facing": "right",
+          "pose": "sad_walk",
+          "expression": "sad",
+          "move_to": [0.54, 0.86],
+          "move_duration": 3.4
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.2,
+          "text": "Forty-two applications. Zero offers.",
+          "audio": "output/cinematic_72s_audio/02_narr_42.wav"
+        }
+      ]
+    },
+    {
+      "id": "s04_street_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "street",
+      "start": 10.6,
+      "end": 13.4,
+      "shot": {"type": "close_up", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 9.5, "rim_color": "#FFD280", "rim_strength": 0.76, "shadow_strength": 0.25, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/street_ambience.wav", "volume": 0.22},
+      "post_processing": {"vignette": 0.32},
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "center",
+          "facing": "right",
+          "pose": "standing",
+          "expression": "worried",
+          "actions": [{"t": 0.1, "duration": 1.2, "gesture": "sigh", "expression": "worried"}]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "main_character",
+          "t": 0.25,
+          "text": "At least Maya is waiting for me.",
+          "audio": "output/cinematic_72s_audio/03_ethan_maya.wav",
+          "emotion": "worried"
+        }
+      ]
+    },
+    {
+      "id": "s05_cafe_wide",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 13.4,
+      "end": 15.6,
+      "shot": {"type": "wide", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 3.0, "rim_color": "#FFD89B", "rim_strength": 0.62, "shadow_strength": 0.20, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.26},
+      "objects": [
+        {"id": "fg_leaf_l", "type": "vector_prop", "prop_kind": "vector_plant", "x": 0.03, "y": 1.08, "scale": 1.55, "depth_z": 1.32, "blur": 6.0, "z_index": 120}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "neutral"},
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad"}
+      ]
+    },
+    {
+      "id": "s06_cafe_maya_med",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 15.6,
+      "end": 19.4,
+      "shot": {"type": "medium", "target": "npc_girlfriend", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 7.5, "rim_color": "#FFD89B", "rim_strength": 0.68, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "worried"},
+        {
+          "id": "npc_girlfriend", "spot": "chair_right", "expression": "sad",
+          "actions": [
+            {"t": 0.2, "duration": 1.4, "gesture": "sigh", "expression": "sad"},
+            {"t": 1.8, "duration": 1.6, "gesture": "hesitate", "expression": "worried"}
+          ]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "npc_girlfriend", "t": 0.3, "text": "Ethan, I need some space.", "audio": "output/cinematic_72s_audio/05_maya_space.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "s07_cafe_react_ethan",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 19.4,
+      "end": 22.4,
+      "shot": {"type": "reaction", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 8.5, "rim_color": "#FFD89B", "rim_strength": 0.72, "shadow_strength": 0.24, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.30},
+      "characters": [
+        {
+          "id": "main_character", "spot": "chair_left", "expression": "surprised",
+          "actions": [
+            {"t": 0.1, "duration": 0.9, "gesture": "startle", "expression": "surprised"},
+            {"t": 1.1, "duration": 1.4, "gesture": "chin_rest", "expression": "worried"}
+          ]
+        },
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad"}
+      ],
+      "dialogue": [
+        {"speaker": "main_character", "t": 0.6, "text": "Wait... why?", "audio": "output/cinematic_72s_audio/06_ethan_why.wav", "emotion": "worried"}
+      ]
+    },
+    {
+      "id": "s08_cafe_maya_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 22.4,
+      "end": 26.2,
+      "shot": {"type": "close_up", "target": "npc_girlfriend", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 8.0, "rim_color": "#FFD89B", "rim_strength": 0.70, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad"},
+        {
+          "id": "npc_girlfriend", "spot": "chair_right", "expression": "sad",
+          "actions": [{"t": 0.2, "duration": 2.2, "gesture": "clasp_hands", "expression": "sad"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "npc_girlfriend", "t": 0.2, "text": "I can't keep waiting for someday.", "audio": "output/cinematic_72s_audio/07_maya_someday.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "s09_cafe_pov_maya",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 26.2,
+      "end": 29.4,
+      "shot": {"type": "pov", "from": "main_character", "target": "npc_girlfriend", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 8.5, "rim_color": "#FFD89B", "rim_strength": 0.72, "shadow_strength": 0.24, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.30},
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad"},
+        {
+          "id": "npc_girlfriend", "spot": "chair_right", "expression": "sad",
+          "actions": [{"t": 0.2, "duration": 2.0, "gesture": "bow_head", "expression": "sad"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "npc_girlfriend", "t": 0.2, "text": "Goodbye, Ethan.", "audio": "output/cinematic_72s_audio/08_maya_bye.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "s10_cafe_place_letter",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 29.4,
+      "end": 32.2,
+      "shot": {"type": "two_shot", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 5.0, "rim_color": "#FFD89B", "rim_strength": 0.64, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.62, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad", "look_at": "letter_note"},
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad", "look_at": "letter_note"}
+      ],
+      "interactions": [
+        {"type": "place_on_table", "character": "npc_girlfriend", "object": "letter_note", "table": "set_table", "t": 0.35, "duration": 1.6}
+      ]
+    },
+    {
+      "id": "s11_cafe_maya_exit",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 32.2,
+      "end": 36.2,
+      "shot": {"type": "two_shot", "push_in": 0.03},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 4.5, "rim_color": "#FFD89B", "rim_strength": 0.62, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.62, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad", "actions": [{"t": 0.4, "duration": 2.4, "gesture": "bow_head", "expression": "sad"}]},
+        {
+          "id": "npc_girlfriend",
+          "x": 0.66,
+          "y": 0.85,
+          "scale": 1.10,
+          "facing": "right",
+          "pose": "walking",
+          "expression": "sad",
+          "move_to": [1.14, 0.85],
+          "move_duration": 3.6
+        }
+      ]
+    },
+    {
+      "id": "s12_cafe_empty_chair",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 36.2,
+      "end": 39.4,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 7.0, "rim_color": "#FFD89B", "rim_strength": 0.66, "shadow_strength": 0.24, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.34},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.62, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {
+          "id": "main_character", "spot": "chair_left", "expression": "sad", "look_at": "letter_note",
+          "actions": [{"t": 0.2, "duration": 2.6, "gesture": "sigh", "expression": "sad"}]
+        }
+      ]
+    },
+    {
+      "id": "s13_bedroom_wide",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 39.4,
+      "end": 41.6,
+      "shot": {"type": "wide", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 3.0, "rim_color": "#FFB866", "rim_strength": 0.68, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.34},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.70, "y": 0.65, "scale": 0.92, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "tired", "actions": [{"t": 0.1, "duration": 1.8, "gesture": "bow_head", "expression": "tired"}]}
+      ]
+    },
+    {
+      "id": "s14_bedroom_despair_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 41.6,
+      "end": 45.2,
+      "shot": {"type": "close_up", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 8.5, "rim_color": "#FFB866", "rim_strength": 0.74, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.34},
+      "characters": [
+        {
+          "id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "sad",
+          "actions": [{"t": 0.2, "duration": 2.4, "gesture": "chin_rest", "expression": "sad"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "main_character", "t": 0.3, "text": "Why can't I ever get one real chance?", "audio": "output/cinematic_72s_audio/10_ethan_chance.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "s15_bedroom_notice",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 45.2,
+      "end": 47.8,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 6.0, "rim_color": "#FFB866", "rim_strength": 0.72, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.32},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.70, "y": 0.65, "scale": 0.92, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "tired", "look_at": "contract_doc"}
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "t": 0.2,
+          "steps": [
+            {"beat": "notice", "duration": 1.0, "expression": "curious"},
+            {"beat": "react", "duration": 1.1, "expression": "surprised", "gesture": "startle"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s16_contract_closed_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 47.8,
+      "end": 50.0,
+      "shot": {"type": "prop_closeup", "target": "contract_doc", "push_in": 0.08},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 9.5, "rim_color": "#FFD485", "rim_strength": 0.65, "shadow_strength": 0.22, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.36},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.50, "y": 0.52, "scale": 2.15, "depth_layer": "foreground", "z_index": 105}
+      ],
+      "characters": []
+    },
+    {
+      "id": "s17_bedroom_pickup_read",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 50.0,
+      "end": 54.0,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 6.5, "rim_color": "#FFC270", "rim_strength": 0.75, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.30},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.70, "y": 0.65, "scale": 0.92, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "curious"}
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "open_prop_kind": "vector_contract_open",
+          "t": 0.15,
+          "steps": [
+            {"beat": "pick_up", "duration": 1.6, "both_hands": true, "expression": "curious"},
+            {"beat": "open_and_read", "duration": 2.0, "expression": "surprised"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s18_contract_open_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 54.0,
+      "end": 56.6,
+      "shot": {"type": "prop_closeup", "target": "contract_doc", "push_in": 0.06},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 9.5, "rim_color": "#FFD485", "rim_strength": 0.65, "shadow_strength": 0.22, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.36},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract_open", "x": 0.50, "y": 0.52, "scale": 2.15, "depth_layer": "foreground", "z_index": 105}
+      ],
+      "characters": []
+    },
+    {
+      "id": "s19_bedroom_prob_card",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 56.6,
+      "end": 60.8,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 7.5, "rim_color": "#FFD280", "rim_strength": 0.78, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "audio_effects": [{"sfx": "pop", "start_t": 0.3, "volume": 0.55}],
+      "post_processing": {"vignette": 0.32},
+      "film_graphics": [
+        {
+          "type": "probability_card",
+          "t": 0.3,
+          "duration": 3.6,
+          "x": 0.75,
+          "y": 0.30,
+          "width": 0.38,
+          "height": 0.32,
+          "title": "SUCCESS PROBABILITY",
+          "from_value": 12,
+          "to_value": 94,
+          "unit": "%",
+          "cost_text": "-1 DAY LIFESPAN"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "surprised",
+          "actions": [{"t": 0.2, "duration": 2.2, "gesture": "lean_in", "expression": "curious"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "narrator", "t": 0.2, "text": "A strange contract promised to reveal the true odds of every choice.", "audio": "output/cinematic_72s_audio/11_narr_contract.wav"}
+      ]
+    },
+    {
+      "id": "s20_bedroom_days_cost",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 60.8,
+      "end": 64.6,
+      "shot": {"type": "reaction", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 8.5, "rim_color": "#FFB866", "rim_strength": 0.74, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "audio_effects": [{"sfx": "pop", "start_t": 0.25, "volume": 0.50}],
+      "post_processing": {"vignette": 0.34},
+      "film_graphics": [
+        {
+          "type": "days_lost_counter",
+          "t": 0.25,
+          "duration": 3.2,
+          "x": 0.78,
+          "y": 0.22,
+          "width": 0.32,
+          "height": 0.22,
+          "from_days": 0,
+          "to_days": 1,
+          "unit": "DAY",
+          "label": "LIFESPAN COST / USE"
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "worried",
+          "actions": [{"t": 0.2, "duration": 2.4, "gesture": "chin_rest", "expression": "worried"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "narrator", "t": 0.2, "text": "Every glimpse into fate costs one day of your life.", "audio": "output/cinematic_72s_audio/12_narr_price.wav"}
+      ]
+    },
+    {
+      "id": "s21_bedroom_place_power",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 64.6,
+      "end": 67.6,
+      "shot": {"type": "medium", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 7.0, "rim_color": "#FFD485", "rim_strength": 0.80, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.30},
+      "objects": [
+        {"id": "contract_doc", "type": "vector_prop", "prop_kind": "vector_contract_open", "x": 0.70, "y": 0.65, "scale": 0.68, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "thinking"}
+      ],
+      "action_chains": [
+        {
+          "character": "main_character",
+          "object": "contract_doc",
+          "table": "set_desk",
+          "t": 0.15,
+          "steps": [
+            {"beat": "place_down", "duration": 1.2, "expression": "thinking"},
+            {"beat": "try_power", "duration": 1.4, "expression": "confident"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s22_bedroom_ethan_94",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 67.6,
+      "end": 70.6,
+      "shot": {"type": "close_up", "target": "main_character", "push_in": 0.06},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 9.0, "rim_color": "#FFD485", "rim_strength": 0.82, "shadow_strength": 0.26, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.32},
+      "characters": [
+        {
+          "id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "confident",
+          "actions": [{"t": 0.1, "duration": 2.2, "gesture": "nod", "expression": "confident"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "main_character", "t": 0.2, "text": "Ninety-four percent... I'll take it.", "audio": "output/cinematic_72s_audio/13_ethan_94.wav", "emotion": "confident"}
+      ]
+    },
+    {
+      "id": "s23_bedroom_ending",
+      "style": "film",
+      "space": "2d",
+      "set_id": "bedroom",
+      "start": 70.6,
+      "end": 74.6,
+      "shot": {"type": "close_up", "target": "main_character", "push_in": 0.06},
+      "cinematic_25d": {"time_of_day": "night", "bg_blur": 9.5, "rim_color": "#FFD485", "rim_strength": 0.84, "shadow_strength": 0.28, "light_dir": [1.0, -0.35]},
+      "ambience": {"audio": "output/film_gd3_voices/night_room_ambience.wav", "volume": 0.16},
+      "post_processing": {"vignette": 0.36},
+      "characters": [
+        {
+          "id": "main_character", "spot": "desk", "pose": "sitting_relaxed", "expression": "confident", "look_at": "camera"
+        }
+      ],
+      "dialogue": [
+        {"speaker": "narrator", "t": 0.2, "text": "The contract was signed. Tomorrow would cost him one day.", "audio": "output/cinematic_72s_audio/14_narr_end.wav"}
+      ]
+    }
+  ]
+}

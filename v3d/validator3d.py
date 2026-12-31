@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from v3d.camera3d import MAX_CAMERA_ANGLE_DEG, SUPPORTED_CAMERA_3D_PRESETS
+from v3d.camera3d import MAX_CAMERA_ANGLE_DEG, MAX_CAMERA_PITCH_DEG, SUPPORTED_CAMERA_3D_PRESETS
 from v3d.scene3d import (
     SUPPORTED_3D_EFFECTS,
     SUPPORTED_3D_INTERACTIONS,
@@ -28,11 +28,12 @@ def validate_3d_scene(scene: dict[str, Any], spath: str, sid: str, rep: Any, iss
         for k in ("yaw", "yaw_start", "yaw_end", "pitch", "pitch_start", "pitch_end"):
             if k in cam_cfg:
                 val = float(cam_cfg[k])
-                if abs(val) > MAX_CAMERA_ANGLE_DEG:
+                lim = MAX_CAMERA_PITCH_DEG if k.startswith("pitch") else MAX_CAMERA_ANGLE_DEG
+                if abs(val) > lim:
                     rep.errors.append(issue_cls(
                         "error", sid, None, f"camera_3d.{k}", f"{spath}.camera_3d.{k}", val,
-                        f"Góc xoay camera 3D '{k}'={val}° vượt quá giới hạn cho phép ±{MAX_CAMERA_ANGLE_DEG}°.",
-                        f"Đặt giá trị trong khoảng [-{MAX_CAMERA_ANGLE_DEG}, {MAX_CAMERA_ANGLE_DEG}].",
+                        f"Góc xoay camera 3D '{k}'={val}° vượt quá giới hạn cho phép ±{lim}°.",
+                        f"Đặt giá trị trong khoảng [-{lim}, {lim}].",
                     ))
 
     # 2. Objects must be supported 3D types

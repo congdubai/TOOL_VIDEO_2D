@@ -272,6 +272,7 @@ def mix_project_audio(
     eff_base = Path(str(v4_doc["_base_dir"])) if v4_doc.get("_base_dir") else base_dir
 
     dialogue_clips: list[tuple[float, Path, float]] = []
+    ambience_clips: list[tuple[float, float, Path, float]] = []
     sfx_events: list[dict[str, Any]] = []
     scenes = v4_doc.get("scenes") or []
     tot_dur = max(0.5, float(scenes[-1].get("end", 1.0))) if scenes else 1.0
@@ -280,6 +281,16 @@ def mix_project_audio(
         if not isinstance(sc, dict):
             continue
         s_start = float(sc.get("start", 0.0))
+        s_end = float(sc.get("end", s_start + 1.0))
+        amb = sc.get("ambience")
+        if isinstance(amb, str) and amb.strip():
+            ap_amb = resolve_dialogue_audio_path(amb, base_dir=eff_base)
+            if ap_amb is not None:
+                ambience_clips.append((s_start, s_end, ap_amb, 0.22))
+        elif isinstance(amb, dict) and amb.get("audio"):
+            ap_amb = resolve_dialogue_audio_path(amb.get("audio"), base_dir=eff_base)
+            if ap_amb is not None:
+                ambience_clips.append((s_start, s_end, ap_amb, float(amb.get("volume", 0.22))))
         for item in sc.get("dialogue") or []:
             if not isinstance(item, dict) or not item.get("audio"):
                 continue
@@ -302,23 +313,16 @@ def mix_project_audio(
                 if cc.get("sfx"):
                     sfx_events.append({"sfx": cc["sfx"], "start_t": s_start + float(cc["start_t"]), "volume": float(cc.get("sfx_volume", 0.55))})
 
-    if not dialogue_clips and not sfx_events:
+    if not dialogue_clips and not sfx_events and not ambience_clips:
         return base_audio_path
 
     sr = 44100
     total_samples = int(math.ceil(tot_dur * sr))
     mix = np.zeros(total_samples, dtype=np.float32)
 
-    # 1. Base narration / BGM track
-    if base_audio_path:
-        bp = Path(base_audio_path)
-        if bp.exists():
-            b_arr, b_sr = _load_audio_mono_float(bp)
-            b_arr = _resample_linear(b_arr, b_sr, sr)
-            n_copy = min(total_samples, b_arr.size)
-            mix[:n_copy] += b_arr[:n_copy] * float(v4_doc.get("audio_volume", 0.85))
-
-    # 2. Dialogue clips placed at exact scene.start + item.t
+    # Pre-load dialogue clips so we can build a smooth BGM auto-ducking envelope!
+    loaded_dialogues: list[tuple[int, np.ndarray, float]] = []
+    duck_mask = np.zeros(total_samples, dtype=np.float32)
     for t_abs, ap, vol in dialogue_clips:
         d_arr, d_sr = _load_audio_mono_float(ap)
         d_arr = _resample_linear(d_arr, d_sr, sr)
@@ -326,7 +330,54 @@ def mix_project_audio(
         if i0 >= total_samples or d_arr.size == 0:
             continue
         n_copy = min(total_samples - i0, d_arr.size)
-        mix[i0:i0 + n_copy] += d_arr[:n_copy] * vol
+        loaded_dialogues.append((i0, d_arr[:n_copy], vol))
+        duck_mask[i0:i0 + n_copy] = 1.0
+
+    # Smooth attack/release ducking envelope (auto-reduces BGM to ~28% during speech)
+    duck_level = float(v4_doc.get("bgm_duck_level", 0.28))
+    if loaded_dialogues and bool(v4_doc.get("bgm_auto_duck", True)):
+        win = max(1, int(round(0.22 * sr)))
+        # Fast boxcar smoothing via cumulative sum (O(N), ~2ms for 90s!)
+        padded = np.pad(duck_mask, (win // 2, win - 1 - win // 2), mode="edge")
+        csum = np.cumsum(np.insert(padded, 0, 0.0))
+        smooth_speech = (csum[win:] - csum[:-win]) / float(win)
+        duck_gain = 1.0 - (1.0 - duck_level) * np.clip(smooth_speech, 0.0, 1.0)
+    else:
+        duck_gain = np.ones(total_samples, dtype=np.float32)
+
+    # 1. Base narration / BGM track (with automatic ducking under dialogue)
+    if base_audio_path:
+        bp = Path(base_audio_path)
+        if bp.exists():
+            b_arr, b_sr = _load_audio_mono_float(bp)
+            b_arr = _resample_linear(b_arr, b_sr, sr)
+            n_copy = min(total_samples, b_arr.size)
+            mix[:n_copy] += b_arr[:n_copy] * float(v4_doc.get("audio_volume", 0.85)) * duck_gain[:n_copy]
+
+    # 1b. Per-scene location ambience (smooth 0.25s fade-in/out + gentle ducking)
+    for s0, s1, ap_amb, avol in ambience_clips:
+        a_arr, a_sr = _load_audio_mono_float(ap_amb)
+        a_arr = _resample_linear(a_arr, a_sr, sr)
+        i0 = max(0, int(round(s0 * sr)))
+        i1 = min(total_samples, int(round(s1 * sr)))
+        seg_n = i1 - i0
+        if seg_n <= 0 or a_arr.size == 0:
+            continue
+        if a_arr.size < seg_n:
+            reps = int(math.ceil(seg_n / float(a_arr.size)))
+            a_seg = np.tile(a_arr, reps)[:seg_n]
+        else:
+            a_seg = a_arr[:seg_n]
+        fade_n = min(seg_n // 3, int(round(0.25 * sr)))
+        env = np.ones(seg_n, dtype=np.float32)
+        if fade_n > 1:
+            env[:fade_n] = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+            env[-fade_n:] = np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
+        mix[i0:i1] += a_seg * avol * env * (0.65 + 0.35 * duck_gain[i0:i1])
+
+    # 2. Dialogue clips placed at exact scene.start + item.t
+    for i0, d_seg, vol in loaded_dialogues:
+        mix[i0:i0 + d_seg.size] += d_seg * vol
 
     # 3. SFX track via existing v8.sfx_engine
     if sfx_events:

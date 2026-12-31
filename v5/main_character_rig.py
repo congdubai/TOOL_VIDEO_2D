@@ -16,6 +16,7 @@ import config
 import style as style_lib
 from v5.clothing import draw_torso_with_clothing, get_body_shape, normalize_clothing_style
 from v5.cartoon_hands_v911 import HAND_LIBRARY_VERSION as _HAND_LIB_VER, draw_cartoon_hand_v911
+from v5.rig_joints import draw_articulated_arm, draw_articulated_leg, draw_neck_connector
 
 RENDERER_VERSION = "V9.11"
 from v5.skeleton import SkeletonDimensions, draw_skeleton_debug_overlay, resolve_speed_multiplier, solve_skeleton
@@ -281,17 +282,12 @@ def draw_main_character(
     is_barefoot = (lv.get("shoes") is False) or (pose in ("sleeping", "sleeping_on_back", "sleeping_on_side", "lying", "lying_on_back", "lying_on_side", "lying_on_stomach", "lying_with_phone", "lying_with_phone_two_hands", "lying_with_book", "resting_on_bed", "reclining_on_bed"))
 
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float, show_foot: bool = True) -> tuple[float, float]:
-        # Chân vector semi-flat mượt (Bezier qua khớp gối, viền ngoài + lõi sắc nét)
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(14.0 * s)
-        ctx.move_to(*hip_pt)
-        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
-        ctx.stroke()
-        ctx.set_source_rgb(0.20, 0.22, 0.28)
-        ctx.set_line_width(7.2 * s)
-        ctx.move_to(*hip_pt)
-        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
-        ctx.stroke()
+        # Chân vector V2 có khớp hông, đầu gối bo gọn và ống chân thanh thoát
+        shoe_pitch = draw_articulated_leg(
+            ctx, hip_pt, knee_pt, foot_pt, s,
+            outline_rgb=outline_rgb, core_rgb=(0.20, 0.22, 0.28),
+            leg_w=14.0, core_w=7.2,
+        )
 
         if show_foot:
             if is_barefoot:
@@ -307,9 +303,11 @@ def draw_main_character(
                 ctx.set_line_width(3.2 * s)
                 ctx.stroke()
             else:
-                # Giày đen đế trắng
+                # Giày đen đế trắng (nghiêng nhẹ theo cổ chân khi bước đi)
                 ctx.save()
                 ctx.translate(foot_pt[0] + side_dir * 3 * s, foot_pt[1] + 6 * s)
+                if is_locomotion:
+                    ctx.rotate(shoe_pitch)
                 if side_dir < 0:
                     ctx.scale(-s, s)
                 else:
@@ -339,19 +337,15 @@ def draw_main_character(
     arm_w = 11.2 * s
 
     def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(arm_w)
-        ctx.move_to(*sh_pt)
-        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
-        ctx.stroke()
-        ctx.set_source_rgb(0.20, 0.22, 0.28)
-        ctx.set_line_width(5.2 * s)
-        ctx.move_to(*sh_pt)
-        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
-        ctx.stroke()
+        draw_articulated_arm(
+            ctx, sh_pt, el_pt, ha_pt, s,
+            outline_rgb=outline_rgb, core_rgb=(0.20, 0.22, 0.28),
+            arm_w=11.2, core_w=5.2, sleeve_rgb=shirt_rgb,
+        )
 
     def _draw_hand(el_pt: tuple[float, float], ha_pt: tuple[float, float], gesture: str | None = None, side_sign: float = 1.0, target_ctx: cairo.Context | None = None) -> None:
         wrist_deg = math.degrees(math.atan2(ha_pt[1] - el_pt[1], ha_pt[0] - el_pt[0])) - 90.0
+        wrist_art = skel.l_wrist_deg if side_sign < 0 else skel.r_wrist_deg
         scroll_micro = (math.sin(t * 4.5) * 4.5) if (side_sign > 0 and pose == "lying_with_phone_two_hands" and not is_static) else 0.0
         eff_gest = gesture or "relaxed_hand"
         typing_tap = 0.0
@@ -367,7 +361,7 @@ def draw_main_character(
         is_surface_hand = eff_gest in ("typing", "keyboard_rest", "keyboard_press", "mouse_grip", "supporting_hand", "using_mouse", "resting_on_table", "resting_hand")
         if is_locomotion and eff_gest not in ("grip", "phone_grip", "holding_phone", "cup_grip", "holding_cup", "book_grip", "holding_book", "pointing", "loose_fist", "relaxed_hand"):
             eff_gest = "relaxed_hand"
-        eff_rot = (typing_tap * 0.5 + mouse_rock * 0.5) if is_surface_hand else (wrist_deg + scroll_micro + typing_tap * 0.5 + mouse_rock * 0.5)
+        eff_rot = (typing_tap * 0.5 + mouse_rock * 0.5 + wrist_art * 0.4) if is_surface_hand else (wrist_deg + wrist_art + scroll_micro + typing_tap * 0.5 + mouse_rock * 0.5)
         eff_side = 1.0 if is_surface_hand else side_sign
         draw_cartoon_hand_v911(
             target_ctx or ctx,
@@ -448,24 +442,8 @@ def draw_main_character(
     view_shift = 0.0
 
     if _vis("head"):
-        if render_facing == "back":
-            # Vẽ cổ nối thân và gáy khi nhìn từ sau lưng
-            ctx.save()
-            ctx.translate(skel.neck[0], skel.neck[1])
-            ctx.rotate(head_rot_rad)
-            nw = 13.0 * s
-            nh = 26.0 * s
-            ctx.move_to(-nw, 6.0 * s)
-            ctx.line_to(-nw * 0.9, -nh)
-            ctx.line_to(nw * 0.9, -nh)
-            ctx.line_to(nw, 6.0 * s)
-            ctx.close_path()
-            ctx.set_source_rgb(*skin_rgb)
-            ctx.fill_preserve()
-            ctx.set_source_rgb(*outline_rgb)
-            ctx.set_line_width(3.6 * s)
-            ctx.stroke()
-            ctx.restore()
+        # Cổ nối mượt giữa cổ áo và đầu ở mọi góc nhìn
+        draw_neck_connector(ctx, skel.neck, head_rot_rad, s, skin_rgb, outline_rgb, is_back=(render_facing == "back"))
         ctx.save()
         ctx.translate(head_cx, head_cy)
         ctx.rotate(head_rot_rad)

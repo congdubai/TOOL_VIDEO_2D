@@ -1,5 +1,5 @@
 {
-  "title": "Cinematic_Step1_Cafe_15s",
+  "title": "Cinematic_Step2_Cafe_15s",
   "schema_version": "7.0",
   "style": "film",
   "fps": 30,
@@ -10,15 +10,21 @@
   "characters": {
     "npc_girlfriend": {
       "id": "npc_girlfriend",
+      "gender": "female",
       "hair_style": "long_wavy",
       "hair_color": "#2E211B",
       "shirt_color": "#D96B6B",
       "skin_color": "#FDE2CC",
+      "clothing_style": "sweater",
       "npc_config": {
+        "gender": "female",
+        "eyelashes": true,
+        "hair_clip": true,
         "hair_style": "long_wavy",
         "hair_color": "#2E211B",
         "shirt_color": "#D96B6B",
         "skin_color": "#FDE2CC",
+        "outfit_style": "sweater",
         "cheeks": true
       }
     }
@@ -85,7 +91,7 @@
         {
           "id": "npc_girlfriend",
           "spot": "chair_right",
-          "expression": "sad",
+          "expression": "thinking",
           "look_at": "main_character"
         }
       ],
@@ -149,7 +155,7 @@
           "t": 0.3,
           "text": "I think we need some space.",
           "audio": "output/film_gd3_voices/gf_space.wav",
-          "emotion": "sad"
+          "emotion": "worried"
         }
       ]
     },
@@ -195,7 +201,7 @@
         {
           "id": "npc_girlfriend",
           "spot": "chair_right",
-          "expression": "sad",
+          "expression": "thinking",
           "look_at": "main_character"
         }
       ],

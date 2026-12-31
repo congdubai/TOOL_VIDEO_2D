@@ -1,0 +1,163 @@
+{
+  "title": "Cinematic_V2_Batch4_Cinematography_13s",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1920x1080",
+  "seed": 6044,
+  "audio": "output/cinematic_72s_audio/bgm_cinematic_85s.wav",
+  "audio_volume": 0.30,
+  "bgm_auto_duck": true,
+  "bgm_duck_level": 0.22,
+  "characters": {
+    "npc_girlfriend": {
+      "id": "npc_girlfriend",
+      "gender": "female",
+      "hair_style": "long_wavy",
+      "hair_color": "#2E211B",
+      "shirt_color": "#D96B6B",
+      "skin_color": "#FDE2CC",
+      "clothing_style": "sweater",
+      "npc_config": {
+        "gender": "female",
+        "eyelashes": true,
+        "hair_clip": true,
+        "hair_style": "long_wavy",
+        "hair_color": "#2E211B",
+        "shirt_color": "#D96B6B",
+        "skin_color": "#FDE2CC",
+        "outfit_style": "sweater",
+        "cheeks": true
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "b4_s01_wide_tight",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 0.0,
+      "end": 2.2,
+      "shot": {"type": "wide", "push_in": 0.06},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 3.5, "rim_color": "#FFD89B", "rim_strength": 0.62, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.26},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.68, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "worried"},
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad"}
+      ]
+    },
+    {
+      "id": "b4_s02_ots_maya",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 2.2,
+      "end": 4.8,
+      "shot": {"type": "over_shoulder", "target": "npc_girlfriend", "over": "main_character", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 7.5, "rim_color": "#FFD89B", "rim_strength": 0.68, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.68, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "worried"},
+        {
+          "id": "npc_girlfriend", "spot": "chair_right", "expression": "sad",
+          "actions": [{"t": 0.2, "duration": 1.4, "gesture": "sigh", "expression": "sad"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "npc_girlfriend", "t": 0.2, "text": "Ethan, I need some space.", "audio": "output/cinematic_72s_audio/05_maya_space.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "b4_s03_reaction_ethan",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 4.8,
+      "end": 7.2,
+      "shot": {"type": "reaction", "target": "main_character", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 8.5, "rim_color": "#FFD89B", "rim_strength": 0.72, "shadow_strength": 0.24, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.30},
+      "characters": [
+        {
+          "id": "main_character", "spot": "chair_left", "expression": "surprised",
+          "actions": [
+            {"t": 0.1, "duration": 0.9, "gesture": "startle", "expression": "surprised"},
+            {"t": 1.0, "duration": 1.2, "gesture": "hesitate", "expression": "worried"}
+          ]
+        },
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad"}
+      ],
+      "dialogue": [
+        {"speaker": "main_character", "t": 0.6, "text": "Wait... why?", "audio": "output/cinematic_72s_audio/06_ethan_why.wav", "emotion": "worried"}
+      ]
+    },
+    {
+      "id": "b4_s04_pov_maya",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 7.2,
+      "end": 9.8,
+      "shot": {"type": "pov", "from": "main_character", "target": "npc_girlfriend", "push_in": 0.04},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 8.5, "rim_color": "#FFD89B", "rim_strength": 0.70, "shadow_strength": 0.24, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.30},
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad"},
+        {
+          "id": "npc_girlfriend", "spot": "chair_right", "expression": "sad",
+          "actions": [{"t": 0.2, "duration": 1.8, "gesture": "bow_head", "expression": "sad"}]
+        }
+      ],
+      "dialogue": [
+        {"speaker": "npc_girlfriend", "t": 0.2, "text": "Goodbye, Ethan.", "audio": "output/cinematic_72s_audio/08_maya_bye.wav", "emotion": "sad"}
+      ]
+    },
+    {
+      "id": "b4_s05_prop_cu",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 9.8,
+      "end": 11.6,
+      "shot": {"type": "prop_closeup", "target": "letter_note", "push_in": 0.06},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 9.5, "rim_color": "#FFD89B", "rim_strength": 0.65, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.34},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.50, "y": 0.54, "scale": 2.1, "depth_layer": "foreground", "z_index": 105}
+      ],
+      "characters": []
+    },
+    {
+      "id": "b4_s06_two_shot_tight",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 11.6,
+      "end": 13.6,
+      "shot": {"type": "two_shot", "push_in": 0.05},
+      "cinematic_25d": {"time_of_day": "evening", "bg_blur": 5.5, "rim_color": "#FFD89B", "rim_strength": 0.64, "shadow_strength": 0.22, "light_dir": [-1.0, -0.3]},
+      "ambience": {"audio": "output/film_gd3_voices/cafe_ambience_bgm.wav", "volume": 0.14},
+      "post_processing": {"vignette": 0.28},
+      "objects": [
+        {"id": "letter_note", "type": "vector_prop", "prop_kind": "vector_contract", "x": 0.52, "y": 0.69, "scale": 0.68, "depth_layer": "foreground", "z_index": 102}
+      ],
+      "characters": [
+        {"id": "main_character", "spot": "chair_left", "expression": "sad", "actions": [{"t": 0.1, "duration": 1.8, "gesture": "bow_head", "expression": "sad"}]},
+        {"id": "npc_girlfriend", "spot": "chair_right", "expression": "sad", "actions": [{"t": 0.1, "duration": 1.8, "gesture": "lean_back", "expression": "sad"}]}
+      ]
+    }
+  ]
+}
+

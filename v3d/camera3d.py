@@ -9,7 +9,8 @@ from typing import Any
 import numpy as np
 
 MAX_CAMERA_ANGLE_DEG: float = 20.0
-SUPPORTED_CAMERA_3D_PRESETS: tuple[str, ...] = ("wide", "medium", "close_up")
+MAX_CAMERA_PITCH_DEG: float = 42.0
+SUPPORTED_CAMERA_3D_PRESETS: tuple[str, ...] = ("wide", "medium", "close_up", "high_angle")
 
 
 def _ease(u: float, name: str = "ease_in_out") -> float:
@@ -113,6 +114,12 @@ def evaluate_camera_3d(
         default_p1 = [tx, 1.34, tz + 2.80]
         default_pitch = -1.5
         default_fov = 42.0
+    elif preset == "high_angle":
+        # Elevated top-down city street overview looking down at the character walking
+        default_p0 = [tx - 0.6, 5.2, tz + 6.4]
+        default_p1 = [tx + 0.6, 4.7, tz + 5.7]
+        default_pitch = -32.0
+        default_fov = 44.0
     else:
         default_p0 = [0.0, 1.42, 6.4]
         default_p1 = default_p0
@@ -133,7 +140,7 @@ def evaluate_camera_3d(
 
     pitch0 = float(cfg.get("pitch_start", cfg.get("pitch", default_pitch)))
     pitch1 = float(cfg.get("pitch_end", pitch0))
-    pitch = max(-MAX_CAMERA_ANGLE_DEG, min(MAX_CAMERA_ANGLE_DEG, pitch0 + (pitch1 - pitch0) * alpha))
+    pitch = max(-MAX_CAMERA_PITCH_DEG, min(MAX_CAMERA_PITCH_DEG, pitch0 + (pitch1 - pitch0) * alpha))
 
     fov = float(cfg.get("fov", default_fov))
     return Camera3D(position=pos, yaw_deg=yaw, pitch_deg=pitch, fov_deg=fov, width=out_w, height=out_h)

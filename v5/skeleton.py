@@ -140,6 +140,8 @@ _JOINT_LIMITS: dict[str, tuple[float, float]] = {
     "r_arm": (-165.0, 165.0),
     "l_elbow": (-145.0, 145.0),
     "r_elbow": (-145.0, 145.0),
+    "l_wrist": (-55.0, 55.0),
+    "r_wrist": (-55.0, 55.0),
     "l_leg": (-95.0, 105.0),
     "r_leg": (-95.0, 105.0),
     "l_knee": (-135.0, 18.0),
@@ -184,6 +186,8 @@ class SkeletonPose:
     vert_off: float
     jump_norm: float
     is_sitting: bool
+    l_wrist_deg: float = 0.0
+    r_wrist_deg: float = 0.0
 
 
 def _clamp(val: float, lo: float, hi: float) -> float:
@@ -202,6 +206,48 @@ def clamp_angles(angles: dict[str, float]) -> dict[str, float]:
 def _bone_down(origin: tuple[float, float], length: float, angle_deg: float) -> tuple[float, float]:
     rad = math.radians(angle_deg)
     return (origin[0] + length * math.sin(rad), origin[1] + length * math.cos(rad))
+
+
+def _quintic_ease(u: float) -> float:
+    """C2-continuous quintic smoothstep (zero velocity & zero acceleration at endpoints -> zero pop)."""
+    x = max(0.0, min(1.0, float(u)))
+    return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+
+
+def blend_poses_hierarchical(
+    prev_ang: dict[str, float],
+    cur_ang: dict[str, float],
+    pose_blend: float,
+) -> dict[str, float]:
+    """Hierarchical lead/follow-through pose blending:
+    - Core (torso, legs, knees) leads smoothly with C2 quintic easing.
+    - Mid-chain (shoulders, head) follows with a gentle 10% phase lag.
+    - Extremities (elbows, wrists) trail with 18% lag + subtle <=2.5% damped settle.
+    Exact prev_ang at blend<=0 and exact cur_ang at blend>=1.
+    """
+    b = max(0.0, min(1.0, float(pose_blend)))
+    if b <= 0.0:
+        return dict(prev_ang)
+    if b >= 1.0:
+        return dict(cur_ang)
+
+    u_core = _quintic_ease(min(1.0, b / 0.88))
+    u_mid = _quintic_ease(max(0.0, min(1.0, (b - 0.06) / 0.88)))
+    u_ext_raw = _quintic_ease(max(0.0, min(1.0, (b - 0.12) / 0.88)))
+    # Tiny damped follow-through on wrists/elbows near settle (vanishes smoothly at b=0 and b=1)
+    settle = 0.025 * math.sin(b * math.pi) * (b * b)
+    u_ext = max(0.0, min(1.03, u_ext_raw + settle))
+
+    core_keys = {"torso", "l_leg", "r_leg", "l_knee", "r_knee"}
+    ext_keys = {"l_elbow", "r_elbow", "l_wrist", "r_wrist"}
+    keys = set(v4_char._DEFAULT_ANGLES) | set(prev_ang) | set(cur_ang) | {"l_wrist", "r_wrist"}
+    out: dict[str, float] = {}
+    for k in keys:
+        v0 = float(prev_ang.get(k, v4_char._DEFAULT_ANGLES.get(k, 0.0)))
+        v1 = float(cur_ang.get(k, v4_char._DEFAULT_ANGLES.get(k, 0.0)))
+        w = u_core if k in core_keys else (u_ext if k in ext_keys else u_mid)
+        out[k] = v0 + (v1 - v0) * w
+    return out
 
 
 def _lerp_pose(pose_a: dict[str, float], pose_b: dict[str, float], alpha: float) -> dict[str, float]:
@@ -335,9 +381,9 @@ def _resolve_single_pose_angles(
     poses_v4 = v4_char.load_poses()
 
     _walk_moods: dict[str, tuple[float, float, float, float]] = {
-        "slow_walk": (0.72, 0.75, 0.0, 0.0),
-        "tired_walk": (0.75, 0.65, 8.0, 10.0),
-        "sad_walk": (0.70, 0.60, 10.0, 14.0),
+        "slow_walk": (0.78, 0.85, 0.0, 0.0),
+        "tired_walk": (0.80, 0.82, 8.0, 10.0),
+        "sad_walk": (0.78, 0.85, 10.0, 14.0),
         "confident_walk": (1.15, 1.18, -3.0, -4.0),
     }
     _walk_poses = (
@@ -481,8 +527,8 @@ def solve_skeleton(
         prev_ang, prev_v, prev_j, prev_sit = _resolve_single_pose_angles(
             pose=prev_pose, t=t, scale=scale, distance_px=distance_px, scene_u=scene_u, is_static=is_static, walk_speed=walk_speed
         )
-        alpha = v4_char._ease_in_out(pose_blend)
-        ang = v4_char.interpolate_pose(prev_ang, ang, pose_blend)
+        alpha = _quintic_ease(pose_blend)
+        ang = blend_poses_hierarchical(prev_ang, ang, pose_blend)
         vert_off = prev_v + (vert_off - prev_v) * alpha
         jump_norm = prev_j + (jump_norm - prev_j) * alpha
         is_sit = is_sit if alpha >= 0.5 else prev_sit
@@ -625,6 +671,15 @@ def solve_skeleton(
     r_knee = (hip_origin[0] + r_knee_off[0], hip_origin[1] + r_knee_off[1])
     r_foot = (hip_origin[0] + r_foot_off[0], hip_origin[1] + r_foot_off[1])
 
+    # Wrist articulation: explicit l_wrist/r_wrist angle + subtle follow-through during motion
+    l_wrist_deg = float(ang.get("l_wrist", 0.0))
+    r_wrist_deg = float(ang.get("r_wrist", 0.0))
+    if not is_static and pose in ("waving", "hand_waving"):
+        r_wrist_deg += math.sin(2.0 * math.pi * 2.2 * t - 0.55) * 14.0
+    elif not is_static and pose in ("walking", "sad_walk", "slow_walk", "tired_walk", "confident_walk"):
+        r_wrist_deg += math.sin(t * 4.2 - 0.4) * 5.0
+        l_wrist_deg -= math.sin(t * 4.2 - 0.4) * 5.0
+
     return SkeletonPose(
         angles=ang,
         hip_origin=hip_origin,
@@ -647,6 +702,8 @@ def solve_skeleton(
         vert_off=vert_off,
         jump_norm=jump_norm,
         is_sitting=is_sit,
+        l_wrist_deg=l_wrist_deg,
+        r_wrist_deg=r_wrist_deg,
     )
 
 

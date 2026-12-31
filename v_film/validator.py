@@ -9,6 +9,8 @@ from v_film.acting import SUPPORTED_FILM_GESTURES
 from v_film.cinematography import SUPPORTED_FILM_SHOTS
 from v_film.compatibility import check_film_effect_compatibility
 from v_film.dialogue import resolve_dialogue_audio_path
+from v_film.graphics_25d import ALLOWED_FILM_GRAPHIC_KEYS, SUPPORTED_FILM_GRAPHICS
+from v_film.action_chain import SUPPORTED_CHAIN_BEATS
 from v_film.interactions import SUPPORTED_FILM_INTERACTIONS
 from v_film.sets import SUPPORTED_FILM_SETS, get_set_spots
 
@@ -40,7 +42,7 @@ def validate_film_scene(
     c25_raw = scene.get("cinematic_25d")
     if c25_raw is not None:
         if isinstance(c25_raw, dict):
-            _allowed_c25 = {"bg_blur", "bg_veil", "bg_veil_color", "rim_color", "rim_strength", "shadow_strength", "light_dir"}
+            _allowed_c25 = {"bg_blur", "bg_veil", "bg_veil_color", "rim_color", "rim_strength", "shadow_strength", "light_dir", "time_of_day"}
             for _ck in c25_raw:
                 if _ck not in _allowed_c25:
                     rep.errors.append(issue_cls(
@@ -128,6 +130,55 @@ def validate_film_scene(
                             f"Chọn trong: {', '.join(sorted(valid_exprs))}.",
                         ))
 
+    # Bước 4: film_graphics[] strict validation (rejects unknown graphic types & unknown fields)
+    fg_list = scene.get("film_graphics")
+    if fg_list is not None:
+        if not isinstance(fg_list, list):
+            rep.errors.append(issue_cls(
+                "error", sid, None, "film_graphics", f"{spath}.film_graphics", type(fg_list).__name__,
+                "'film_graphics' phải là danh sách.",
+                f"Dùng mảng các đối tượng loại: {', '.join(SUPPORTED_FILM_GRAPHICS)}.",
+            ))
+        else:
+            for g_idx, g_item in enumerate(fg_list):
+                gpath = f"{spath}.film_graphics[{g_idx}]"
+                if not isinstance(g_item, dict):
+                    continue
+                gtype = str(g_item.get("type", "")).strip().lower()
+                if gtype not in SUPPORTED_FILM_GRAPHICS:
+                    rep.errors.append(issue_cls(
+                        "error", sid, None, "film_graphics.type", f"{gpath}.type", g_item.get("type"),
+                        f"Loại đồ họa film_graphics '{g_item.get('type')}' chưa hỗ trợ.",
+                        f"Chọn trong: {', '.join(SUPPORTED_FILM_GRAPHICS)}.",
+                    ))
+                    continue
+                allowed_k = ALLOWED_FILM_GRAPHIC_KEYS.get(gtype, set())
+                for gk in g_item:
+                    if gk not in allowed_k:
+                        rep.errors.append(issue_cls(
+                            "error", sid, None, f"film_graphics.{gk}", f"{gpath}.{gk}", g_item[gk],
+                            f"Trường lạ '{gk}' trong film_graphics ({gtype}).",
+                            f"Chỉ dùng: {', '.join(sorted(allowed_k))}.",
+                        ))
+
+    # Bước 4: ambience validation
+    amb_raw = scene.get("ambience")
+    if amb_raw is not None:
+        if isinstance(amb_raw, dict):
+            for ak in amb_raw:
+                if ak not in ("audio", "volume"):
+                    rep.errors.append(issue_cls(
+                        "error", sid, None, f"ambience.{ak}", f"{spath}.ambience.{ak}", amb_raw[ak],
+                        f"Trường lạ '{ak}' trong ambience.",
+                        "Chỉ dùng 'audio' và 'volume'.",
+                    ))
+        elif not isinstance(amb_raw, str):
+            rep.errors.append(issue_cls(
+                "error", sid, None, "ambience", f"{spath}.ambience", type(amb_raw).__name__,
+                "'ambience' phải là đường dẫn chuỗi hoặc object {audio, volume}.",
+                "Ví dụ: {\"audio\": \"ambience/street.wav\", \"volume\": 0.22}.",
+            ))
+
     # GĐ6: interactions[] validation
     interactions = scene.get("interactions")
     if interactions is not None:
@@ -156,6 +207,39 @@ def validate_film_scene(
                         f"Mốc thời gian tương tác 't' ({it_val}) nằm ngoài [0, {s_dur_v:.2f}].",
                         "Đặt 't' là số giây tính từ đầu cảnh.",
                     ))
+
+    # V2: action_chains[] validation
+    chains = scene.get("action_chains")
+    if chains is not None:
+        if not isinstance(chains, list):
+            rep.errors.append(issue_cls(
+                "error", sid, None, "action_chains", f"{spath}.action_chains", type(chains).__name__,
+                "'action_chains' phải là danh sách chuỗi hành động.",
+                "Dùng mảng [{character, object, table, t, steps: [{beat, duration, ...}]}].",
+            ))
+        else:
+            for c_idx, chn in enumerate(chains):
+                cpath = f"{spath}.action_chains[{c_idx}]"
+                if not isinstance(chn, dict):
+                    continue
+                steps = chn.get("steps")
+                if not isinstance(steps, list) or not steps:
+                    rep.errors.append(issue_cls(
+                        "error", sid, None, "action_chains.steps", f"{cpath}.steps", steps,
+                        "Chuỗi hành động cần ít nhất 1 bước trong 'steps'.",
+                        f"Các beat hỗ trợ: {', '.join(SUPPORTED_CHAIN_BEATS)}.",
+                    ))
+                    continue
+                for s_idx, stp in enumerate(steps):
+                    if not isinstance(stp, dict):
+                        continue
+                    b = str(stp.get("beat") or stp.get("type") or "").strip().lower()
+                    if b not in SUPPORTED_CHAIN_BEATS:
+                        rep.errors.append(issue_cls(
+                            "error", sid, None, "action_chains.beat", f"{cpath}.steps[{s_idx}].beat", b,
+                            f"Beat '{b}' chưa hỗ trợ trong action_chains.",
+                            f"Chọn trong: {', '.join(SUPPORTED_CHAIN_BEATS)}.",
+                        ))
 
     dialogue = scene.get("dialogue")
     if dialogue is None:

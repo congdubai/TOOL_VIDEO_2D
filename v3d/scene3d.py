@@ -309,24 +309,92 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
     hx, hz = rw * 0.5, rd * 0.5
 
     if bool(room_cfg.get("outdoor", False)):
-        sky_rgb = _rgb01(room_cfg.get("sky_color"), (0.62, 0.78, 0.88))
-        ground_rgb = _rgb01(room_cfg.get("floor_color"), (0.42, 0.62, 0.38))
+        tod = str(room_cfg.get("time_of_day", "day")).strip().lower()
+        is_eve = tod in ("evening", "sunset", "dusk", "night")
+        default_sky = (0.24, 0.27, 0.38) if is_eve else (0.62, 0.78, 0.88)
+        sky_rgb = _rgb01(room_cfg.get("sky_color"), default_sky)
+        ground_rgb = _rgb01(room_cfg.get("floor_color"), (0.30, 0.33, 0.38) if is_eve else (0.42, 0.62, 0.38))
         ground_mode = str(room_cfg.get("ground_mode", "park")).strip().lower()
-        # Flat stylized sky backdrop
-        ctx.set_source_rgb(*sky_rgb)
-        ctx.paint()
-        # Ground plane
-        _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz), (-hx, 0.0, hz)], ground_rgb, outline_w=2.2)
-        if ground_mode == "street":
-            # Sidewalk strip along back + road lane markings
-            _draw_quad_3d(ctx, cam, [(-hx, 0.004, -hz), (hx, 0.004, -hz), (hx, 0.004, -hz + 2.2), (-hx, 0.004, -hz + 2.2)], (0.76, 0.75, 0.72), outline_w=2.0)
-            for xi in (-3.2, -1.2, 0.8, 2.8):
-                _draw_quad_3d(ctx, cam, [(xi - 0.45, 0.006, 0.45), (xi + 0.45, 0.006, 0.45), (xi + 0.45, 0.006, 0.62), (xi - 0.45, 0.006, 0.62)], (0.94, 0.88, 0.62), outline_w=0.0)
-            # Stylized distant flat-roof modern buildings along horizon
-            b_cols = [(0.56, 0.64, 0.72), (0.68, 0.64, 0.58), (0.52, 0.60, 0.66), (0.64, 0.58, 0.54)]
-            for idx_b, (bx0, bx1, bh) in enumerate(((-5.2, -2.9, 3.1), (-2.7, -0.4, 2.5), (-0.2, 2.2, 3.4), (2.4, 5.0, 2.7))):
-                _draw_quad_3d(ctx, cam, [(bx0, 0.0, -hz), (bx1, 0.0, -hz), (bx1, bh, -hz), (bx0, bh, -hz)], b_cols[idx_b % len(b_cols)], outline_w=2.2)
+        # Flat stylized sky backdrop (warm dusk horizon gradient in evening)
+        if is_eve:
+            pat = cairo.LinearGradient(0, 0, 0, cam.height * 0.55)
+            pat.add_color_stop_rgb(0.0, sky_rgb[0] * 0.72, sky_rgb[1] * 0.76, sky_rgb[2] * 0.92)
+            pat.add_color_stop_rgb(0.65, sky_rgb[0], sky_rgb[1], sky_rgb[2])
+            pat.add_color_stop_rgb(1.0, min(1.0, sky_rgb[0] + 0.32), min(1.0, sky_rgb[1] + 0.16), sky_rgb[2] * 0.85)
+            ctx.set_source(pat)
         else:
+            ctx.set_source_rgb(*sky_rgb)
+        ctx.paint()
+        if ground_mode == "street":
+            sx = max(hx, 16.0)
+            sz_b = -max(hz, 5.5)
+            sz_f = max(hz, 8.5)
+            # Full wide asphalt avenue (extends well beyond camera frustum even at high-angle pitch)
+            road_rgb = _rgb01(room_cfg.get("floor_color"), (0.26, 0.29, 0.34) if is_eve else (0.36, 0.39, 0.43))
+            _draw_quad_3d(ctx, cam, [(-sx, 0.0, sz_b), (sx, 0.0, sz_b), (sx, 0.0, sz_f), (-sx, 0.0, sz_f)], road_rgb, outline_w=0.0)
+            # Far sidewalk (z from sz_b to -1.15) with raised curb + stone paving joints
+            sw_rgb = (0.58, 0.55, 0.52) if is_eve else (0.76, 0.75, 0.72)
+            curb_rgb = _shade(sw_rgb, 0.78)
+            _draw_quad_3d(ctx, cam, [(-sx, 0.08, sz_b), (sx, 0.08, sz_b), (sx, 0.08, -1.15), (-sx, 0.08, -1.15)], sw_rgb, outline_w=1.8)
+            _draw_quad_3d(ctx, cam, [(-sx, 0.0, -1.15), (sx, 0.0, -1.15), (sx, 0.08, -1.15), (-sx, 0.08, -1.15)], curb_rgb, outline_w=1.6)
+            # Near sidewalk strip along foreground (z from 2.85 to sz_f)
+            _draw_quad_3d(ctx, cam, [(-sx, 0.08, 2.85), (sx, 0.08, 2.85), (sx, 0.08, sz_f), (-sx, 0.08, sz_f)], sw_rgb, outline_w=1.8)
+            _draw_quad_3d(ctx, cam, [(-sx, 0.0, 2.85), (sx, 0.0, 2.85), (sx, 0.08, 2.85), (-sx, 0.08, 2.85)], curb_rgb, outline_w=1.4)
+            # Sidewalk tile lines (gives unmistakable 3D perspective & proves zero foot sliding)
+            ctx.set_source_rgba(0.15, 0.14, 0.16, 0.24)
+            ctx.set_line_width(1.4)
+            for xi in range(-12, 13, 2):
+                p0 = cam.project_point((float(xi), 0.084, -3.5))
+                p1 = cam.project_point((float(xi), 0.084, -1.15))
+                if p0 and p1:
+                    ctx.move_to(p0[0], p0[1])
+                    ctx.line_to(p1[0], p1[1])
+                    ctx.stroke()
+            # Pedestrian crosswalk zebra stripes on the right-center of avenue
+            stripe_rgb = (0.86, 0.84, 0.78) if is_eve else (0.94, 0.94, 0.92)
+            for zi in (-0.85, -0.35, 0.15, 0.65, 1.15, 1.65, 2.15):
+                _draw_quad_3d(ctx, cam, [(2.15, 0.008, zi), (3.45, 0.008, zi), (3.45, 0.008, zi + 0.28), (2.15, 0.008, zi + 0.28)], stripe_rgb, outline_w=0.0)
+            # Dashed yellow road center lane markings
+            lane_rgb = (0.92, 0.76, 0.34) if is_eve else (0.94, 0.88, 0.56)
+            for xi in (-9.5, -7.0, -4.5, -2.0, 0.4, 5.2, 7.7, 10.2):
+                _draw_quad_3d(ctx, cam, [(xi - 0.65, 0.008, 0.78), (xi + 0.65, 0.008, 0.78), (xi + 0.65, 0.008, 0.94), (xi - 0.65, 0.008, 0.94)], lane_rgb, outline_w=0.0)
+            # Row of stylized 3D flat-roof modern city buildings along far side of sidewalk (z = -6.2 .. -3.35)
+            b_specs = (
+                (-11.2, 3.4, 4.6, 2.6, (0.38, 0.44, 0.52) if is_eve else (0.56, 0.64, 0.72), (0.72, 0.36, 0.30)),
+                (-7.4,  3.5, 5.4, 2.7, (0.48, 0.42, 0.38) if is_eve else (0.68, 0.62, 0.56), (0.30, 0.48, 0.52)),
+                (-3.5,  3.6, 4.2, 2.6, (0.40, 0.46, 0.50) if is_eve else (0.58, 0.64, 0.68), (0.76, 0.52, 0.28)),
+                (0.5,   3.8, 5.8, 2.8, (0.46, 0.43, 0.48) if is_eve else (0.64, 0.60, 0.66), (0.34, 0.50, 0.44)),
+                (4.7,   3.5, 4.5, 2.6, (0.44, 0.39, 0.36) if is_eve else (0.66, 0.59, 0.54), (0.70, 0.38, 0.32)),
+                (8.6,   3.6, 5.1, 2.7, (0.37, 0.43, 0.50) if is_eve else (0.54, 0.62, 0.70), (0.36, 0.46, 0.56)),
+            )
+            win_lit = (0.98, 0.84, 0.52) if is_eve else (0.74, 0.86, 0.94)
+            win_dim = (0.24, 0.28, 0.36) if is_eve else (0.56, 0.70, 0.80)
+            for b_idx, (bx, bw, bh, bd, bcol, awn_col) in enumerate(b_specs):
+                bz_front = -3.35
+                bz_center = bz_front - bd * 0.5
+                bx_center = bx + bw * 0.5
+                _draw_box_3d(ctx, cam, bx_center, 0.08, bz_center, bw, bh - 0.08, bd, bcol, outline_w=2.0)
+                # Rooftop parapet rim
+                _draw_box_3d(ctx, cam, bx_center, bh, bz_center, bw + 0.12, 0.16, bd + 0.08, _shade(bcol, 0.84), outline_w=1.6)
+                # Ground-floor warm shopfront window + colored awning
+                _draw_quad_3d(ctx, cam, [(bx + 0.32, 0.22, bz_front + 0.015), (bx + bw - 0.32, 0.22, bz_front + 0.015), (bx + bw - 0.32, 1.48, bz_front + 0.015), (bx + 0.32, 1.48, bz_front + 0.015)], win_lit, outline_w=1.6)
+                _draw_quad_3d(ctx, cam, [(bx + 0.22, 1.56, bz_front + 0.015), (bx + bw - 0.22, 1.56, bz_front + 0.015), (bx + bw - 0.22, 1.38, bz_front + 0.34), (bx + 0.22, 1.38, bz_front + 0.34)], awn_col, outline_w=1.5)
+                # Upper-story apartment/office windows (grid)
+                rows = 2 if bh < 4.9 else 3
+                cols = 3
+                for r in range(rows):
+                    wy0 = 2.02 + r * 1.02
+                    wy1 = wy0 + 0.62
+                    if wy1 > bh - 0.25:
+                        continue
+                    for c_i in range(cols):
+                        wx0 = bx + 0.36 + c_i * ((bw - 0.72) / cols)
+                        wx1 = wx0 + ((bw - 0.72) / cols) * 0.68
+                        lit = ((b_idx + r * 2 + c_i) % 3 != 1)
+                        _draw_quad_3d(ctx, cam, [(wx0, wy0, bz_front + 0.015), (wx1, wy0, bz_front + 0.015), (wx1, wy1, bz_front + 0.015), (wx0, wy1, bz_front + 0.015)], win_lit if lit else win_dim, outline_w=1.3)
+        else:
+            # Ground plane
+            _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz), (-hx, 0.0, hz)], ground_rgb, outline_w=2.2)
             # Park walkway strip + distant rolling hill silhouette
             _draw_quad_3d(ctx, cam, [(-hx, 0.004, -0.35), (hx, 0.004, -0.35), (hx, 0.004, 1.55), (-hx, 0.004, 1.55)], (0.78, 0.74, 0.65), outline_w=2.0)
             _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 1.45, -hz), (-hx, 1.15, -hz)], (0.48, 0.66, 0.52), outline_w=1.8)

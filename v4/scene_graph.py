@@ -499,6 +499,9 @@ def compile_v4_scene(
                 changed = True
 
     scene_depth_mode = str(scene.get("depth_sorting", "auto")).lower()
+    _shot_cfg_c = scene.get("shot")
+    if isinstance(_shot_cfg_c, dict) and _shot_cfg_c.get("target"):
+        animated_ids.add(str(_shot_cfg_c["target"]))
     for _gi in (scene.get("interactions") or []):
         if isinstance(_gi, dict):
             for _gk in ("object", "door", "table"):
@@ -508,7 +511,7 @@ def compile_v4_scene(
     def _is_dynamic_obj(o: dict[str, Any]) -> bool:
         oid = str(o.get("id", ""))
         otype = str(o.get("type", "")).lower()
-        if oid in animated_ids or o.get("attach") is not None or o.get("motion_path") is not None:
+        if oid in animated_ids or o.get("attach") is not None or o.get("motion_path") is not None or int(o.get("z_index", 0)) >= 90:
             return True
         if o.get("depth_z") is not None or (o.get("parallax_factor") is not None and abs(float(o.get("parallax_factor", 1.0)) - 1.0) > 1e-3):
             return True
@@ -711,6 +714,13 @@ def _finalize_v4_frame(
             mg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
             mg_img.alpha_composite(mg_layer)
             frame_arr = np.asarray(mg_img.convert("RGB"), dtype=np.uint8)
+    if scene.get("film_graphics"):
+        from v_film.graphics_25d import render_film_graphics_overlay
+        fg_layer = render_film_graphics_overlay(scene["film_graphics"], out_w, out_h, local_t, scene_dur)
+        if fg_layer is not None:
+            fg_img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+            fg_img.alpha_composite(fg_layer)
+            frame_arr = np.asarray(fg_img.convert("RGB"), dtype=np.uint8)
     if scene.get("components"):
         from v_challenge.components import render_challenge_components
         comp_layer = render_challenge_components(list(scene["components"]), out_w, out_h, local_t, scene_dur)
@@ -763,6 +773,12 @@ def render_v4_scene_frame(
     if scene.get("set_id"):
         from v_film.sets import expand_film_set
         scene = expand_film_set(scene)
+    if scene.get("action_chains"):
+        from v_film.action_chain import expand_film_action_chains
+        scene = expand_film_action_chains(scene)
+    if scene.get("shot"):
+        from v_film.cinematography import prepare_cinematic_shot_scene
+        scene = prepare_cinematic_shot_scene(scene)
 
     _dialogue_state = None
     if scene.get("dialogue"):
@@ -996,6 +1012,9 @@ def render_v4_scene_frame(
         _film_inter_res = resolve_film_interactions(
             scene, _g6_cpos, _g6_cscales, _g6_cfacings, _g6_props_px, local_t, out_w, out_h,
         )
+        if _film_inter_res.char_pos_adjust_by_id:
+            for _adj_cid, _adj_xy in _film_inter_res.char_pos_adjust_by_id.items():
+                _g6_cpos[_adj_cid] = _adj_xy
         _film_coll_pos = resolve_film_collisions(
             _g6_cpos, _g6_cscales, _g6_csitting, _g6_ciw, _g6_props_px, out_w,
             hugging_pairs=_film_inter_res.hugging_pairs,
@@ -1403,6 +1422,14 @@ def render_v4_scene_frame(
                     _op = _oc.get("position") or [_oc.get("x", 0.5), _oc.get("y", ground_y_norm)]
                     if _ok and isinstance(_op, (list, tuple)) and len(_op) >= 2:
                         _film_char_pos[_ok] = (float(_op[0]), float(_op[1]))
+            _film_obj_pos: dict[str, tuple[float, float]] = {}
+            for _op_id, _op_d in scene_props_by_id.items():
+                _ox = float(_op_d.get("x", 0.5))
+                _oy = float(_op_d.get("y", ground_y_norm))
+                _film_obj_pos[_op_id] = (_ox / out_w if abs(_ox) > 1.5 else _ox, _oy / out_h if abs(_oy) > 1.5 else _oy)
+            if _film_inter_res is not None:
+                for _op_id, (_px_i, _py_i) in _film_inter_res.object_pos_by_id.items():
+                    _film_obj_pos[_op_id] = (_px_i / max(1, out_w), _py_i / max(1, out_h))
             _act_res = resolve_character_acting(
                 v4_doc=v4_doc,
                 scene=scene,
@@ -1422,6 +1449,7 @@ def render_v4_scene_frame(
                     else None
                 ),
                 char_positions=_film_char_pos,
+                object_positions=_film_obj_pos,
             )
             pose = _act_res.pose
             if _act_res.prev_pose is not None:
@@ -1486,6 +1514,8 @@ def render_v4_scene_frame(
         # GĐ6: Apply collision-safe position for standing characters and 2-bone IK hand targets
         if _film_coll_pos and key_id in _film_coll_pos and not is_sitting_char and not ch.get("move_to") and not ch.get("motion_path"):
             fx, fy = _film_coll_pos[key_id]
+        if _film_inter_res is not None and key_id in _film_inter_res.char_pos_adjust_by_id:
+            fx, fy = _film_inter_res.char_pos_adjust_by_id[key_id]
         if _film_inter_res is not None and key_id in _film_inter_res.ik_world_by_char:
             _base_h_g6 = config.CHARACTER_BASE_HEIGHT * eff_s
             _pw_g6 = max(260, int(round(_base_h_g6 * 1.45)))
@@ -1837,11 +1867,14 @@ def render_v4_scene_frame(
             _film_inter_res.object_attach_by_id
             or _film_inter_res.object_pos_by_id
             or _film_inter_res.object_scale_x_by_id
+            or _film_inter_res.object_prop_kind_by_id
         ):
             _g6_dyn = []
             for _o6, _tf6 in sorted_dyn:
                 _oid6 = str(_o6.get("id", ""))
                 _tf6_new = dict(_tf6)
+                if _oid6 in _film_inter_res.object_prop_kind_by_id:
+                    _o6 = {**_o6, "prop_kind": _film_inter_res.object_prop_kind_by_id[_oid6]}
                 if _oid6 in _film_inter_res.object_attach_by_id:
                     _att6 = _film_inter_res.object_attach_by_id[_oid6]
                     _tid6, _anc6 = str(_att6["target_id"]), str(_att6["anchor"])
@@ -1849,12 +1882,15 @@ def render_v4_scene_frame(
                         _ax6, _ay6 = char_anchors[_tid6][_anc6]
                         _tf6_new["x"] = _ax6 / max(1, out_w)
                         _tf6_new["y"] = _ay6 / max(1, out_h)
-                        _o6 = {**_o6, "z_index": max(int(_o6.get("z_index", 0)), 85)}
+                        if _oid6 in _film_inter_res.object_prop_kind_by_id and "open" in _film_inter_res.object_prop_kind_by_id[_oid6]:
+                            _tf6_new["scale_x"] = float(_tf6_new.get("scale_x", 1.0)) * 0.62
+                            _tf6_new["scale_y"] = float(_tf6_new.get("scale_y", 1.0)) * 0.62
+                        _o6 = {**_o6, "depth_layer": "foreground", "z_index": max(int(_o6.get("z_index", 0)), 105)}
                 elif _oid6 in _film_inter_res.object_pos_by_id:
                     _px6, _py6 = _film_inter_res.object_pos_by_id[_oid6]
                     _tf6_new["x"] = _px6 / max(1, out_w)
                     _tf6_new["y"] = _py6 / max(1, out_h)
-                    _o6 = {**_o6, "z_index": max(int(_o6.get("z_index", 0)), 80)}
+                    _o6 = {**_o6, "depth_layer": "foreground", "z_index": max(int(_o6.get("z_index", 0)), 102)}
                 if _oid6 in _film_inter_res.object_scale_x_by_id:
                     _tf6_new["scale_x"] = float(_tf6_new.get("scale_x", 1.0)) * _film_inter_res.object_scale_x_by_id[_oid6]
                 world_map[_oid6] = _tf6_new
@@ -2045,8 +2081,14 @@ def render_v4_scene_frame(
     show_debug_depth = bool(v4_doc.get("debug_depth_overlay", scene.get("debug_depth_overlay", False)))
     show_debug_perf = bool(v4_doc.get("debug_perf_overlay", scene.get("debug_perf_overlay", getattr(config, "ENABLE_PERF_OVERLAY", False))))
 
-    # Film style 2D inheritance: optional Challenge V4/procedural backdrop ('setting') and/or distant chibi 'crowd'
+    # Film style 2D inheritance: optional Cinematic 2.5D rich backdrop (cafe/bedroom/street), Challenge V4 backdrop ('setting'), and/or distant chibi 'crowd'
     _film_custom_bg_rgba: Image.Image | None = None
+    _film_c25_bg_static = False
+    if scene_style == "film" and not _film_setting and scene.get("cinematic_25d") and str(scene.get("set_id") or "").strip().lower() in ("cafe", "bedroom", "street"):
+        from v_film.backdrops_25d import render_cinematic_backdrop_25d
+        _c25_tod = str((_c25.get("time_of_day") if isinstance(_c25, dict) else None) or (scene.get("background") or {}).get("time_of_day") or ("night" if str(scene.get("set_id")).lower() == "bedroom" else "evening"))
+        _film_custom_bg_rgba = render_cinematic_backdrop_25d(str(scene.get("set_id")), out_w, out_h, time_of_day=_c25_tod)
+        _film_c25_bg_static = _film_custom_bg_rgba is not None
     if scene_style == "film" and (_film_setting or scene.get("crowd")):
         if _film_setting:
             from v_challenge.backgrounds import SUPPORTED_CHALLENGE_BACKGROUNDS, render_challenge_background
@@ -2071,14 +2113,31 @@ def render_v4_scene_frame(
         _perf_t0 = _time.perf_counter()
         _perf: dict[str, float] = {}
         if _film_custom_bg_rgba is not None:
-            _bg_pil = _film_custom_bg_rgba.copy()
-            if bg_blur_px > 0.35:
-                from PIL import ImageFilter as _IF_bg
-                _bg_pil = _bg_pil.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
-            if bg_veil_amt > 0.005:
-                _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
-                _bg_pil = Image.alpha_composite(_bg_pil, _veil_im)
-            dst_rgb = gpu_compositor.upload_rgb_to_gpu(_bg_pil.convert("RGB"))
+            if _film_c25_bg_static:
+                _c25_key = (id(_film_custom_bg_rgba), round(bg_blur_px, 2), round(bg_veil_amt, 3), bg_veil_col)
+                _c25_cache = getattr(compiled, "_c25_bg_gpu_cache", None)
+                if _c25_cache is not None and _c25_cache[0] == _c25_key:
+                    dst_rgb = _c25_cache[1].clone()
+                else:
+                    _bg_pil = _film_custom_bg_rgba.copy()
+                    if bg_blur_px > 0.35:
+                        from PIL import ImageFilter as _IF_bg
+                        _bg_pil = _bg_pil.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
+                    if bg_veil_amt > 0.005:
+                        _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
+                        _bg_pil = Image.alpha_composite(_bg_pil, _veil_im)
+                    _c25_gpu = gpu_compositor.upload_rgb_to_gpu(_bg_pil.convert("RGB"))
+                    setattr(compiled, "_c25_bg_gpu_cache", (_c25_key, _c25_gpu))
+                    dst_rgb = _c25_gpu.clone()
+            else:
+                _bg_pil = _film_custom_bg_rgba.copy()
+                if bg_blur_px > 0.35:
+                    from PIL import ImageFilter as _IF_bg
+                    _bg_pil = _bg_pil.filter(_IF_bg.GaussianBlur(radius=min(24.0, bg_blur_px)))
+                if bg_veil_amt > 0.005:
+                    _veil_im = Image.new("RGBA", (out_w, out_h), (int(bg_veil_col[0]), int(bg_veil_col[1]), int(bg_veil_col[2]), int(round(255 * min(0.85, bg_veil_amt)))))
+                    _bg_pil = Image.alpha_composite(_bg_pil, _veil_im)
+                dst_rgb = gpu_compositor.upload_rgb_to_gpu(_bg_pil.convert("RGB"))
         else:
             dst_rgb = compiled.static_under_gpu.clone()
         if _film_custom_bg_rgba is None and (bg_blur_px > 0.35 or bg_veil_amt > 0.005):
@@ -2262,6 +2321,12 @@ def render_v4_scene_frame(
             comp_layer_gpu = render_challenge_components(list(scene["components"]), out_w, out_h, local_t, scene_dur)
             if comp_layer_gpu is not None:
                 dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, comp_layer_gpu)
+
+        if scene.get("film_graphics"):
+            from v_film.graphics_25d import render_film_graphics_overlay
+            fg_layer_gpu = render_film_graphics_overlay(list(scene["film_graphics"]), out_w, out_h, local_t, scene_dur)
+            if fg_layer_gpu is not None:
+                dst_rgb = gpu_compositor.alpha_over_bbox_gpu(dst_rgb, fg_layer_gpu)
 
         grain_str = (
             config.FILM_GRAIN_STRENGTH

@@ -524,6 +524,7 @@ def draw_npc_character(
     r_hand_gesture: str | None = None,
     limb_visibility: dict[str, Any] | None = None,
     hand_lod: str = "auto",
+    gaze_vector: tuple[float, float] | None = None,
 ) -> tuple[Image.Image, dict[str, tuple[float, float]]]:
     """Vẽ NPC phong cách hoạt hình biểu cảm (mắt tròng trắng + mí + bàn tay có ngón)."""
     preset = NPC_PRESETS.get(char_id, {})
@@ -613,21 +614,20 @@ def draw_npc_character(
         ctx.set_source_rgba(0.6, 0.6, 0.6, 0.25 * sh_scale)
         ctx.fill()
 
-    # 2. Chân vector semi-flat mượt + giày
+    # 2. Chân vector V2 có khớp hông, đầu gối bo gọn và ống chân + giày
+    from v5.rig_joints import draw_articulated_arm, draw_articulated_leg, draw_neck_connector
+
     def _draw_leg(hip_pt: tuple[float, float], knee_pt: tuple[float, float], foot_pt: tuple[float, float], side_dir: float) -> tuple[float, float]:
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(12.2 * s)
-        ctx.move_to(*hip_pt)
-        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
-        ctx.stroke()
-        ctx.set_source_rgb(0.20, 0.22, 0.28)
-        ctx.set_line_width(6.2 * s)
-        ctx.move_to(*hip_pt)
-        ctx.curve_to(knee_pt[0], knee_pt[1], knee_pt[0], knee_pt[1], foot_pt[0], foot_pt[1])
-        ctx.stroke()
+        shoe_pitch = draw_articulated_leg(
+            ctx, hip_pt, knee_pt, foot_pt, s,
+            outline_rgb=outline_rgb, core_rgb=(0.20, 0.22, 0.28),
+            leg_w=12.2, core_w=6.2,
+        )
 
         ctx.save()
         ctx.translate(foot_pt[0] + side_dir * 4 * s, foot_pt[1] + 4 * s)
+        if is_locomotion:
+            ctx.rotate(shoe_pitch)
         ctx.scale(15 * s, 7.5 * s)
         ctx.arc(0, 0, 1.0, 0, 6.2832)
         ctx.restore()
@@ -646,16 +646,11 @@ def draw_npc_character(
     arm_w = 10.6 * s
 
     def _draw_arm_line(sh_pt: tuple[float, float], el_pt: tuple[float, float], ha_pt: tuple[float, float]) -> None:
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(arm_w)
-        ctx.move_to(*sh_pt)
-        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
-        ctx.stroke()
-        ctx.set_source_rgb(0.20, 0.22, 0.28)
-        ctx.set_line_width(4.8 * s)
-        ctx.move_to(*sh_pt)
-        ctx.curve_to(el_pt[0], el_pt[1], el_pt[0], el_pt[1], ha_pt[0], ha_pt[1])
-        ctx.stroke()
+        draw_articulated_arm(
+            ctx, sh_pt, el_pt, ha_pt, s,
+            outline_rgb=outline_rgb, core_rgb=(0.20, 0.22, 0.28),
+            arm_w=10.6, core_w=4.8, sleeve_rgb=shirt_rgb,
+        )
 
     default_r = "pointing" if pose in ("pointing", "thinking", "observing") else ("waving" if pose in ("hand_waving", "waving") else ("open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand", "r") == "r") or pose in ("holding_phone", "holding_book", "phone_call") else "relaxed")))
     default_l = "open_palm" if pose in ("shrug", "shrugging", "celebrating") else ("holding" if (hold and hold.get("hand") == "l") else "relaxed")
@@ -668,8 +663,8 @@ def draw_npc_character(
         return val is not False and str(val).lower() != "hidden"
 
     from v5.cartoon_hands_v911 import draw_cartoon_hand_v911
-    l_wdeg = math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0
-    r_wdeg = math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0
+    l_wdeg = (math.degrees(math.atan2(skel.l_hand[1] - skel.l_elbow[1], skel.l_hand[0] - skel.l_elbow[0])) - 90.0) + skel.l_wrist_deg
+    r_wdeg = (math.degrees(math.atan2(skel.r_hand[1] - skel.r_elbow[1], skel.r_hand[0] - skel.r_elbow[0])) - 90.0) + skel.r_wrist_deg
     draw_arms_behind_npc = (render_facing == "back" and skel.is_sitting)
     # Ngồi nghiêng/3-4: vai phải (mép ngực) là tay xa camera -> vẽ SAU áo; vai trái (phía lưng ghế) là tay gần camera -> vẽ TRƯỚC áo
     far_r_arm_behind_npc = (not draw_arms_behind_npc) and skel.is_sitting and render_facing in ("right", "three_quarter")
@@ -711,28 +706,12 @@ def draw_npc_character(
         if not far_r_arm_behind_npc and _vis("right_hand") and _vis("right_arm"):
             draw_cartoon_hand_v911(ctx, skel.r_hand[0], skel.r_hand[1], s * 0.90, r_hand_kind, side_sign=1.0, wrist_rotation_deg=r_wdeg * 0.35, outline_rgb=outline_rgb, skin_rgb=skin_rgb)
 
-    # 5. Cổ (khi quay lưng) & Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
+    # 5. Cổ nối mượt mọi góc nhìn & Đầu tròn trắng có bóng nhẹ 1 bên (xoay theo torso + head)
     head_cx, head_cy = skel.head_center
     head_rot_rad = math.radians(skel.angles["torso"] + skel.angles["head"])
     rx = 66 * s
     ry = 63 * s
-    if render_facing == "back":
-        ctx.save()
-        ctx.translate(skel.neck[0], skel.neck[1])
-        ctx.rotate(head_rot_rad)
-        nw = 13.0 * s
-        nh = 28.0 * s
-        ctx.move_to(-nw, 6.0 * s)
-        ctx.line_to(-nw * 0.9, -nh)
-        ctx.line_to(nw * 0.9, -nh)
-        ctx.line_to(nw, 6.0 * s)
-        ctx.close_path()
-        ctx.set_source_rgb(*skin_rgb)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*outline_rgb)
-        ctx.set_line_width(3.6 * s)
-        ctx.stroke()
-        ctx.restore()
+    draw_neck_connector(ctx, skel.neck, head_rot_rad, s, skin_rgb, outline_rgb, is_back=(render_facing == "back"))
 
     ctx.save()
     ctx.translate(head_cx, head_cy)
@@ -770,7 +749,26 @@ def draw_npc_character(
     ctx.set_line_width(4.8 * s)
     ctx.stroke()
 
+    _is_female_npc = (
+        str(cfg.get("gender", "")).strip().lower() == "female"
+        or bool(cfg.get("eyelashes", False))
+        or str(hair_style).strip().lower() in ("long_wavy", "long")
+    )
     _draw_npc_hair(ctx, head_cx, head_cy, rx, ry, s, hair_style, hair_rgb, outline_rgb, render_facing)
+    if _is_female_npc and render_facing != "back" and bool(cfg.get("hair_clip", True)):
+        # Subtle feminine golden hair clip on the bangs
+        clip_x = head_cx + rx * 0.42
+        clip_y = head_cy - ry * 0.62
+        ctx.save()
+        ctx.translate(clip_x, clip_y)
+        ctx.rotate(0.26)
+        ctx.rectangle(-12.0 * s, -4.0 * s, 24.0 * s, 8.0 * s)
+        ctx.set_source_rgb(0.96, 0.82, 0.48)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*outline_rgb)
+        ctx.set_line_width(2.6 * s)
+        ctx.stroke()
+        ctx.restore()
 
     # 6. Khuôn mặt hoạt hình biểu cảm (mắt tròn trắng + tròng màu + mí + miệng lưỡi)
     if render_facing != "back":
@@ -782,8 +780,8 @@ def draw_npc_character(
             b_cycle = t % max(0.5, blink_interval)
             is_blinking = b_cycle >= max(0.0, blink_interval - 0.14)
 
-        eye_rx = 16.5 * s
-        eye_ry = 18.0 * s
+        eye_rx = (13.8 if _is_female_npc else 16.5) * s
+        eye_ry = (15.2 if _is_female_npc else 18.0) * s
         brow_y = float(ep.get("brow_y", 0.0)) * s
         brow_tilt = float(ep.get("brow_tilt", 0.0))
 
@@ -800,6 +798,12 @@ def draw_npc_character(
 
         pupil_dx = float(ep.get("eye_dx", 0.0)) * s + (view_shift * 0.25)
         pupil_dy = float(ep.get("eye_dy", 0.0)) * s
+        if gaze_vector is not None:
+            gx_raw = float(gaze_vector[0])
+            gy_raw = float(gaze_vector[1])
+            gx_local = -gx_raw if str(facing).strip().lower() == "left" else gx_raw
+            pupil_dx += max(-7.5, min(9.5, gx_local * 8.0)) * s
+            pupil_dy += max(-5.5, min(7.0, gy_raw * 6.5)) * s
 
         # Má hồng vẽ trước mắt, đặt thấp dưới hốc mắt theo (rx, ry) để không đè vào mắt
         if cheeks_enabled:
@@ -840,15 +844,19 @@ def draw_npc_character(
             ctx.clip()
             px = ex + pupil_dx
             py = ey + pupil_dy
-            ctx.arc(px, py, 7.6 * s, 0, 6.2832)
+            ctx.arc(px, py, (8.6 if _is_female_npc else 7.6) * s, 0, 6.2832)
             ctx.set_source_rgb(*iris_rgb)
             ctx.fill()
-            ctx.arc(px, py, 4.2 * s, 0, 6.2832)
+            ctx.arc(px, py, (5.0 if _is_female_npc else 4.2) * s, 0, 6.2832)
             ctx.set_source_rgb(*outline_rgb)
             ctx.fill()
-            ctx.arc(px - 2.3 * s, py - 2.3 * s, 1.9 * s, 0, 6.2832)
+            ctx.arc(px - 2.3 * s, py - 2.3 * s, (2.4 if _is_female_npc else 1.9) * s, 0, 6.2832)
             ctx.set_source_rgb(1.0, 1.0, 1.0)
             ctx.fill()
+            if _is_female_npc:
+                ctx.arc(px + 2.2 * s, py + 2.2 * s, 1.2 * s, 0, 6.2832)
+                ctx.set_source_rgb(1.0, 1.0, 1.0)
+                ctx.fill()
 
             # Mí mắt trên (khi half-lidded)
             if lid_drop > 0.05:
@@ -872,6 +880,18 @@ def draw_npc_character(
             ctx.set_source_rgb(*outline_rgb)
             ctx.set_line_width(3.8 * s)
             ctx.stroke()
+
+            if _is_female_npc:
+                # Subtle curved outer eyelashes (2 delicate strokes per eye for clear female readability)
+                ctx.set_source_rgb(*outline_rgb)
+                ctx.set_line_width(3.2 * s)
+                lash_x = ex + side * eye_rx * 0.86
+                lash_y = ey - eye_ry * 0.48
+                ctx.move_to(lash_x, lash_y)
+                ctx.line_to(lash_x + side * 7.5 * s, lash_y - 5.5 * s)
+                ctx.move_to(lash_x + side * 1.2 * s, lash_y + 4.5 * s)
+                ctx.line_to(lash_x + side * 7.0 * s, lash_y + 1.0 * s)
+                ctx.stroke()
 
             if has_glasses:
                 ctx.save()
