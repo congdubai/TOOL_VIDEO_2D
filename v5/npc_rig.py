@@ -302,6 +302,16 @@ def _draw_npc_hair(
         ctx.curve_to(head_cx - rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.02, head_cy - ry * 1.38, head_cx + rx * 1.00, head_cy - ry * 0.18)
         ctx.curve_to(head_cx + rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 0.45, head_cy - ry * 0.58, head_cx - rx * 1.00, head_cy - ry * 0.18)
         ctx.close_path()
+    elif hair_style in ("long_wavy", "long"):
+        # Female long wavy hair: flowing locks past shoulders + soft parted bangs framing face
+        ctx.move_to(head_cx - rx * 1.12, head_cy + ry * 1.38)
+        ctx.curve_to(head_cx - rx * 1.24, head_cy + ry * 0.45, head_cx - rx * 1.26, head_cy - ry * 1.48, head_cx, head_cy - ry * 1.46)
+        ctx.curve_to(head_cx + rx * 1.26, head_cy - ry * 1.48, head_cx + rx * 1.24, head_cy + ry * 0.45, head_cx + rx * 1.12, head_cy + ry * 1.38)
+        ctx.curve_to(head_cx + rx * 0.92, head_cy + ry * 1.22, head_cx + rx * 0.86, head_cy + ry * 0.78, head_cx + rx * 0.84, head_cy + ry * 0.28)
+        ctx.curve_to(head_cx + rx * 0.78, head_cy - ry * 0.52, head_cx + rx * 0.26, head_cy - ry * 0.68, head_cx - rx * 0.06, head_cy - ry * 0.48)
+        ctx.curve_to(head_cx - rx * 0.46, head_cy - ry * 0.66, head_cx - rx * 0.80, head_cy - ry * 0.42, head_cx - rx * 0.84, head_cy + ry * 0.28)
+        ctx.curve_to(head_cx - rx * 0.86, head_cy + ry * 0.78, head_cx - rx * 0.92, head_cy + ry * 1.22, head_cx - rx * 1.12, head_cy + ry * 1.38)
+        ctx.close_path()
     elif hair_style == "bob":
         ctx.move_to(head_cx - rx * 1.06, head_cy + ry * 0.55)
         ctx.curve_to(head_cx - rx * 1.22, head_cy - ry * 1.65, head_cx + rx * 1.22, head_cy - ry * 1.65, head_cx + rx * 1.06, head_cy + ry * 0.55)
@@ -879,7 +889,7 @@ def draw_npc_character(
         for side in (-1.0, 1.0):
             bx = head_cx + view_shift + side * 27 * s
             by = head_cy - 23 * s + brow_y
-            tilt_rad = math.radians(brow_tilt * side)
+            tilt_rad = math.radians(-brow_tilt * side)
             dx = 13 * s * math.cos(tilt_rad)
             dy = 13 * s * math.sin(tilt_rad)
             ctx.move_to(bx - dx, by - dy)

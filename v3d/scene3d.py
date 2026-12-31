@@ -338,12 +338,13 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
     rug_rgb = _rgb01(room_cfg.get("rug_color"), (0.44, 0.54, 0.57))
     trim_rgb = _shade(wall_rgb, 0.82)
 
-    # Ceiling, back wall, side walls, floor
-    _draw_quad_3d(ctx, cam, [(-hx, rh, -hz), (hx, rh, -hz), (hx, rh, hz), (-hx, rh, hz)], ceil_rgb, outline_w=0.0)
+    # Ceiling, back wall, side walls, floor (clamp front edge safely ahead of near plane even under camera yaw)
+    hz_f = max(hz, min(hz + 4.5, float(cam.position[2]) - 0.90))
+    _draw_quad_3d(ctx, cam, [(-hx, rh, -hz), (hx, rh, -hz), (hx, rh, hz_f), (-hx, rh, hz_f)], ceil_rgb, outline_w=0.0)
     _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, rh, -hz), (-hx, rh, -hz)], wall_rgb, outline_w=2.4)
-    _draw_quad_3d(ctx, cam, [(-hx, 0.0, hz), (-hx, 0.0, -hz), (-hx, rh, -hz), (-hx, rh, hz)], _shade(wall_rgb, 0.88), outline_w=2.4)
-    _draw_quad_3d(ctx, cam, [(hx, 0.0, -hz), (hx, 0.0, hz), (hx, rh, hz), (hx, rh, -hz)], _shade(wall_rgb, 0.91), outline_w=2.4)
-    _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz), (-hx, 0.0, hz)], floor_rgb, outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, hz_f), (-hx, 0.0, -hz), (-hx, rh, -hz), (-hx, rh, hz_f)], _shade(wall_rgb, 0.88), outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(hx, 0.0, -hz), (hx, 0.0, hz_f), (hx, rh, hz_f), (hx, rh, -hz)], _shade(wall_rgb, 0.91), outline_w=2.4)
+    _draw_quad_3d(ctx, cam, [(-hx, 0.0, -hz), (hx, 0.0, -hz), (hx, 0.0, hz_f), (-hx, 0.0, hz_f)], floor_rgb, outline_w=2.4)
 
     # Subtle flat ambient-occlusion corner & ceiling/floor crease shading
     ao_w = 0.24
@@ -386,8 +387,10 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
 
     # Back-wall window (modern architectural window with sky & mullions)
     if room_cfg.get("window", True):
-        wx0, wx1 = -2.25, -0.35
-        wy0, wy1 = 1.05, 2.55
+        wx0 = float(room_cfg.get("window_x0", -2.25))
+        wx1 = float(room_cfg.get("window_x1", -0.35))
+        wy0 = float(room_cfg.get("window_y0", 1.05))
+        wy1 = float(room_cfg.get("window_y1", 2.55))
         wz = -hz + 0.015
         _draw_quad_3d(ctx, cam, [(wx0 - 0.08, wy0 - 0.08, wz), (wx1 + 0.08, wy0 - 0.08, wz), (wx1 + 0.08, wy1 + 0.08, wz), (wx0 - 0.08, wy1 + 0.08, wz)], (0.24, 0.28, 0.34), outline_w=2.4)
         _draw_quad_3d(ctx, cam, [(wx0, wy0, wz + 0.004), (wx1, wy0, wz + 0.004), (wx1, wy1, wz + 0.004), (wx0, wy1, wz + 0.004)], (0.58, 0.74, 0.84), outline_w=2.0)
@@ -415,8 +418,10 @@ def _draw_room_shell(ctx: cairo.Context, cam: Camera3D, room_cfg: dict[str, Any]
 
     # Wall clock on back wall (between window and painting, flat cartoon dial + black outline)
     if room_cfg.get("clock", True):
-        clk_p = cam.project_point((0.25, 2.28, -hz + 0.018))
-        clk_r_p = cam.project_point((0.25 + 0.22, 2.28, -hz + 0.018))
+        _clk_x = float(room_cfg.get("clock_x", 0.25))
+        _clk_y = float(room_cfg.get("clock_y", 2.28))
+        clk_p = cam.project_point((_clk_x, _clk_y, -hz + 0.018))
+        clk_r_p = cam.project_point((_clk_x + 0.22, _clk_y, -hz + 0.018))
         if clk_p and clk_r_p:
             cr_px = max(12.0, abs(clk_r_p[0] - clk_p[0]))
             ctx.arc(clk_p[0], clk_p[1], cr_px, 0.0, 2.0 * math.pi)
@@ -899,10 +904,12 @@ def render_3d_world_canvas(
     _HERO_M_TO_PX = float(config.CHARACTER_BASE_HEIGHT) / HERO_HEIGHT_M
     f_px = cam.focal_px
 
-    for ch in scene.get("characters", []) or []:
-        if not isinstance(ch, dict):
+    _top_chars_3d = v4_doc.get("characters") if isinstance(v4_doc.get("characters"), dict) else {}
+    for _raw_ch in scene.get("characters", []) or []:
+        if not isinstance(_raw_ch, dict):
             continue
-        cid = str(ch.get("id", "main_character"))
+        cid = str(_raw_ch.get("id", "main_character"))
+        ch = {**_top_chars_3d[cid], **_raw_ch} if (cid in _top_chars_3d and isinstance(_top_chars_3d[cid], dict)) else _raw_ch
         inter = str(ch.get("interaction") or "").strip().lower()
         iw = str(ch.get("interact_with") or "")
         target_3d = objs_3d_by_id.get(iw) if iw else None

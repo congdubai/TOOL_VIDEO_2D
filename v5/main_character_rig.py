@@ -567,7 +567,7 @@ def draw_main_character(
             for side in (-1.0, 1.0):
                 bx = view_shift + side * (eye_spread + 1.0) + eye_dx * 0.45
                 by = -18.0 + brow_y + eye_dy * 0.35
-                tilt_rad = math.radians(brow_tilt * side)
+                tilt_rad = math.radians(-brow_tilt * side)
                 dx = 12.0 * math.cos(tilt_rad)
                 dy = 12.0 * math.sin(tilt_rad)
                 ctx.move_to(bx - dx, by - dy)

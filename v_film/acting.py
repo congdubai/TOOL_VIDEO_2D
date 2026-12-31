@@ -161,11 +161,11 @@ def resolve_character_acting(
     _eff_sitting = bool(is_sitting or base_pose in ("sitting", "sitting_relaxed", "sitting_talk", "sitting_work", "sofa_relax"))
     _base_pose_dict = dict(_CANONICAL_POSES.get(base_pose, _CANONICAL_POSES["idle"]))
     if _eff_sitting and base_pose in _RELAXED_IDLE_POSES | {"sitting", "sitting_relaxed"}:
-        # Natural seated resting arms (matches reference): near arm (l_arm) down along side + ~90 deg forward onto table, far arm (r_arm) behind shirt resting forward
-        _base_pose_dict["l_arm"] = 2.0
-        _base_pose_dict["l_elbow"] = 86.0
-        _base_pose_dict["r_arm"] = 22.0
-        _base_pose_dict["r_elbow"] = 66.0
+        # Seated resting pose: BOTH hands rest naturally down on the lap/thighs (never hovering or covering face)
+        _base_pose_dict["l_arm"] = 4.0
+        _base_pose_dict["l_elbow"] = 50.0
+        _base_pose_dict["r_arm"] = 14.0
+        _base_pose_dict["r_elbow"] = 44.0
     elif base_pose in _RELAXED_IDLE_POSES:
         # Film standing default resting arms: relaxed hanging straight at sides (NOT hands-on-hips!)
         _base_pose_dict["l_arm"] = -6.0
@@ -219,21 +219,33 @@ def resolve_character_acting(
             res.gaze_vector = (gx, gy)
             _add_joint(deltas, "head", 2.0 if dx >= 0 else -2.0)
 
-    # 2. Smooth speaking hand gestures (0.30s ease-in, 0.34s ease-out — forward/up natural gesture!)
-    speak_env = _compute_speaking_envelope(v4_doc, scene, char_id, local_t, ramp_in=0.36, ramp_out=0.36)
+    # 2. Smooth speaking hand gestures (bounded 1.5s gesture pulse: 0.30s in, 0.90s hold, 0.30s out back to lap; never covers face!)
+    raw_speak_env = _compute_speaking_envelope(v4_doc, scene, char_id, local_t, ramp_in=0.30, ramp_out=0.30)
     if not scene.get("dialogue") and is_speaking:
-        speak_env = max(0.35, min(1.0, float(mouth_open)))
+        raw_speak_env = max(0.35, min(1.0, float(mouth_open)))
+    # Cap each gesture burst to 1.5s from the start of each dialogue line so hands always return to lap!
+    speak_env = 0.0
+    if raw_speak_env > 0.005:
+        best_pulse = 0.0
+        for _ditem in (scene.get("dialogue") or []):
+            if isinstance(_ditem, dict) and str(_ditem.get("speaker", "")).strip() == char_id:
+                _t0 = float(_ditem.get("t", _ditem.get("start", 0.0)))
+                _g_dur = min(1.6, max(1.0, float(_ditem.get("gesture_duration", 1.5))))
+                _p = _trapezoid_env(local_t - _t0, _g_dur, ramp_in=0.30, ramp_out=0.32)
+                if _p > best_pulse:
+                    best_pulse = _p
+        speak_env = best_pulse if scene.get("dialogue") else raw_speak_env
     res.speak_env = speak_env
     if speak_env > 0.005:
         arm_touched = True
-        w1 = math.sin(local_t * 3.6 + phase)
-        w2 = math.cos(local_t * 2.8 + phase * 1.2)
-        # Speaking: near arm (l_arm) stays calmly resting on table; ONLY far arm (r_arm) gestures naturally above table!
-        _add_joint(deltas, "r_arm", (24.0 + 8.0 * w1) * speak_env)
-        _add_joint(deltas, "r_elbow", (18.0 + 10.0 * w2) * speak_env)
+        w1 = math.sin(local_t * 3.4 + phase)
+        w2 = math.cos(local_t * 2.6 + phase * 1.2)
+        # Speaking: near arm (l_arm) stays calmly resting on lap; ONLY far arm (r_arm) gestures gently below chin level!
+        _add_joint(deltas, "r_arm", (18.0 + 6.0 * w1) * speak_env)
+        _add_joint(deltas, "r_elbow", (16.0 + 8.0 * w2) * speak_env)
         if speak_env > 0.45:
             res.r_hand_gesture = "open"
-        _add_joint(deltas, "head", 3.2 * w1 * speak_env)
+        _add_joint(deltas, "head", 2.8 * w1 * speak_env)
     elif active_speaker and active_speaker not in (char_id, "narrator"):
         # 3. Listener reaction: ONLY blink + look + gentle periodic head nod (ZERO hand gestures, ZERO torso lean!)
         nod_period = 2.8 + _det_float(seed, sid, char_id, "listen_nod") * 1.2

@@ -1001,8 +1001,13 @@ def render_v4_scene_frame(
             hugging_pairs=_film_inter_res.hugging_pairs,
         )
 
-    for cidx, ch in enumerate(scene.get("characters", [])):
-        cid = str(ch.get("id", "hero"))
+    _top_chars_map = v4_doc.get("characters") if isinstance(v4_doc.get("characters"), dict) else {}
+    for cidx, _raw_ch in enumerate(scene.get("characters", [])):
+        cid = str(_raw_ch.get("id", "hero"))
+        if cid in _top_chars_map and isinstance(_top_chars_map[cid], dict):
+            ch = {**_top_chars_map[cid], **_raw_ch}
+        else:
+            ch = _raw_ch
         key_id = str(ch.get("instance_id", cid))
         ov = anim_state.get(key_id, anim_state.get(cid, {}))
         if not bool(ov.get("visible", ch.get("visible", True))):
@@ -1437,10 +1442,10 @@ def render_v4_scene_frame(
             _eff_idle_cfg = _act_res.idle_config
             _film_speak_env = float(_act_res.speak_env)
 
-        # Film seated-at-table IK + Tabletop Z-order split (legs UNDER table, near arm & hands ON TOP of tabletop!)
+        # Film seated-at-table: at rest hands stay naturally on lap/thighs; during speaking gesture, only r_hand lifts gently below chin level (never covers face!)
         _split_table_layers = False
         _table_depth_y = fy
-        if scene_style == "film" and is_sitting_char and not _split_bed_layers and not _split_bike_layers:
+        if scene_style == "film" and is_sitting_char and not _split_bed_layers and not _split_bike_layers and _film_speak_env > 0.02:
             from v6.vector_props import get_vector_prop_metadata as _get_vpm_tbl
             _best_tbl = None
             _best_dist = 1e9
@@ -1451,36 +1456,32 @@ def render_v4_scene_frame(
                     _ty = to_px(float(_t_obj.get("y", ground_y_norm)), out_h)
                     _tm = _get_vpm_tbl(_t_pk) if _t_pk else {"width": 360, "height": 235}
                     _tsc = float(_t_obj.get("scale", 1.0))
-                    _tw = to_px(float(_t_obj.get("width", _tm.get("width", 360))), out_w) * _tsc * (out_w / 1920.0)
-                    _th = to_px(float(_t_obj.get("height", _tm.get("height", 235))), out_h) * _tsc * (out_h / 1080.0)
+                    _tw = to_px(float(_t_obj.get("width", _tm.get("width", 360))), out_w) * _tsc
+                    _th = to_px(float(_t_obj.get("height", _tm.get("height", 235))), out_h) * _tsc
                     _dx_t = abs(_tx - fx)
-                    if _dx_t < _tw * 0.92 and _dx_t < _best_dist:
+                    if _dx_t < _tw * 0.95 and _dx_t < _best_dist:
                         _best_dist = _dx_t
                         _best_tbl = (_tx, _ty, _tw, _th)
             if _best_tbl is not None:
                 _tx, _ty, _tw, _th = _best_tbl
-                _table_top_y = _ty - _th * 0.84
+                _table_top_y = _ty - _th * 0.72
                 _dir_s = 1.0 if facing != "left" else -1.0
                 _edge_x = (_tx - _tw * 0.5) if _dir_s > 0 else (_tx + _tw * 0.5)
-                # Near hand (l_hand) always rests flat on TOP of tabletop; far hand (r_hand) rests on tabletop or lifts gently above table when speaking!
-                _l_wx = _edge_x + _dir_s * (38.0 * eff_s)
-                _l_wy = _table_top_y - 4.0 * eff_s
-                _lift_y = (-56.0 * eff_s + 8.0 * eff_s * math.sin(local_t * 4.2)) * _film_speak_env
-                _r_wx = _edge_x + _dir_s * (62.0 * eff_s + 14.0 * eff_s * _film_speak_env)
-                _r_wy = _table_top_y - 6.0 * eff_s + _lift_y
+                # Gentle speaking gesture strictly below chin/neck (clamped >= shoulder_y + 12px)
+                _min_hand_y = fy - config.CHARACTER_BASE_HEIGHT * eff_s * 0.44
+                _r_wx = _edge_x + _dir_s * (46.0 * eff_s * _film_speak_env)
+                _r_wy = max(_min_hand_y, _table_top_y - (18.0 + 18.0 * _film_speak_env - 6.0 * math.sin(local_t * 3.8)) * eff_s)
                 _base_h_t = config.CHARACTER_BASE_HEIGHT * eff_s
                 _pw_t = max(260, int(round(_base_h_t * 1.45)))
                 _ph_t = max(300, int(round(_base_h_t * 1.50)))
                 _pcx_t, _pgy_t = _pw_t * 0.5, _ph_t * 0.88
-                for _tk_name, (_wx_t, _wy_t) in (("l_hand", (_l_wx, _l_wy)), ("r_hand", (_r_wx, _r_wy))):
-                    _lx_t = _pcx_t + (_wx_t - fx)
-                    if facing == "left":
-                        _lx_t = _pw_t - _lx_t
-                    _ly_t = _pgy_t + (_wy_t - fy)
-                    ik_local[_tk_name] = (_lx_t, _ly_t)
+                _lx_t = _pcx_t + (_r_wx - fx)
+                if facing == "left":
+                    _lx_t = _pw_t - _lx_t
+                _ly_t = _pgy_t + (_r_wy - fy)
+                ik_local["r_hand"] = (_lx_t, _ly_t)
                 _split_table_layers = True
                 _table_depth_y = _ty
-                _under_lv = {**(_under_lv or {}), "left_arm": False, "left_hand": False}
 
         # GĐ6: Apply collision-safe position for standing characters and 2-bone IK hand targets
         if _film_coll_pos and key_id in _film_coll_pos and not is_sitting_char and not ch.get("move_to") and not ch.get("motion_path"):
@@ -1556,6 +1557,10 @@ def render_v4_scene_frame(
             t_prop = scene_props_by_id.get(str(ch["interact_with"]), {})
             if t_prop:
                 ch_depth_y = to_px(float(t_prop.get("y", ground_y_norm)), out_h) + 10.0
+        if scene_style == "film" and scene.get("cinematic_25d"):
+            from v_film.cinematic_25d import apply_character_25d_lighting
+            char_rgba = apply_character_25d_lighting(char_rgba, scene.get("cinematic_25d"))
+
         _ch_depth_z = ov.get("depth_z", ch.get("depth_z", ch.get("parallax_factor")))
         if _ch_depth_z is None and ch.get("interact_with"):
             _ip_z = scene_props_by_id.get(str(ch["interact_with"]), {})
@@ -1963,9 +1968,10 @@ def render_v4_scene_frame(
     focus_depth = resolve_camera_focus_depth(cam_cfg, depth_cfg, u)
     cam_roll_deg = compute_camera_roll_deg(cam_cfg, u, local_t)
     cam_dict = cam_cfg if isinstance(cam_cfg, dict) else {}
-    bg_blur_px = float(cam_dict.get("bg_blur", depth_cfg.get("bg_blur", 0.0)) or 0.0)
-    bg_veil_amt = float(cam_dict.get("bg_veil", depth_cfg.get("bg_veil", 0.0)) or 0.0)
-    bg_veil_col = parse_color(cam_dict.get("bg_veil_color", depth_cfg.get("bg_veil_color", "#120a10")), palette) or (18, 10, 16, 255)
+    _c25 = scene.get("cinematic_25d") if isinstance(scene.get("cinematic_25d"), dict) else {}
+    bg_blur_px = float(cam_dict.get("bg_blur", depth_cfg.get("bg_blur", _c25.get("bg_blur", 0.0))) or 0.0)
+    bg_veil_amt = float(cam_dict.get("bg_veil", depth_cfg.get("bg_veil", _c25.get("bg_veil", 0.0))) or 0.0)
+    bg_veil_col = parse_color(cam_dict.get("bg_veil_color", depth_cfg.get("bg_veil_color", _c25.get("bg_veil_color", "#120a10"))), palette) or (18, 10, 16, 255)
 
     if ordered_entities:
         from v8.object_fx import evaluate_object_fx

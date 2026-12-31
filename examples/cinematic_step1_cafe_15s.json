@@ -1,0 +1,334 @@
+{
+  "title": "Cinematic_Step1_Cafe_15s",
+  "schema_version": "7.0",
+  "style": "film",
+  "fps": 30,
+  "resolution": "1920x1080",
+  "seed": 2501,
+  "audio": "output/film_gd3_voices/cafe_ambience_bgm.wav",
+  "audio_volume": 0.24,
+  "characters": {
+    "npc_girlfriend": {
+      "id": "npc_girlfriend",
+      "hair_style": "long_wavy",
+      "hair_color": "#2E211B",
+      "shirt_color": "#D96B6B",
+      "skin_color": "#FDE2CC",
+      "npc_config": {
+        "hair_style": "long_wavy",
+        "hair_color": "#2E211B",
+        "shirt_color": "#D96B6B",
+        "skin_color": "#FDE2CC",
+        "cheeks": true
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "s01_wide_25d",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 0.0,
+      "end": 3.0,
+      "shot": {
+        "type": "wide",
+        "push_in": 0.06
+      },
+      "cinematic_25d": {
+        "bg_blur": 4.5,
+        "bg_veil": 0.06,
+        "bg_veil_color": "#2A1C12",
+        "rim_color": "#FFD89B",
+        "rim_strength": 0.62,
+        "shadow_strength": 0.20,
+        "light_dir": [-1.0, -0.3]
+      },
+      "lighting": {
+        "preset": "warm_cafe",
+        "intensity": 0.20
+      },
+      "post_processing": {
+        "vignette": 0.26
+      },
+      "objects": [
+        {
+          "id": "fg_plant_blur",
+          "type": "vector_prop",
+          "prop_kind": "vector_plant",
+          "x": 0.04,
+          "y": 1.06,
+          "scale": 1.65,
+          "depth_z": 1.32,
+          "blur": 6.5,
+          "z_index": 120
+        },
+        {
+          "id": "fg_lamp_edge",
+          "type": "vector_prop",
+          "prop_kind": "vector_plant",
+          "x": 0.96,
+          "y": 1.08,
+          "scale": 1.55,
+          "depth_z": 1.34,
+          "blur": 7.0,
+          "z_index": 120
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "neutral",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.2,
+          "text": "A quiet afternoon. Two coffees, and an unpracticed goodbye.",
+          "audio": "output/film_gd3_voices/narr_open.wav"
+        }
+      ]
+    },
+    {
+      "id": "s02_medium_gf",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 3.0,
+      "end": 6.5,
+      "shot": {
+        "type": "medium",
+        "target": "npc_girlfriend",
+        "push_in": 0.05
+      },
+      "cinematic_25d": {
+        "bg_blur": 8.0,
+        "bg_veil": 0.08,
+        "bg_veil_color": "#2A1C12",
+        "rim_color": "#FFD89B",
+        "rim_strength": 0.68,
+        "shadow_strength": 0.22,
+        "light_dir": [-1.0, -0.25]
+      },
+      "lighting": {
+        "preset": "warm_cafe",
+        "intensity": 0.20
+      },
+      "post_processing": {
+        "vignette": 0.28
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "worried",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character",
+          "actions": [
+            { "t": 2.3, "gesture": "look_down", "expression": "sad" }
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "npc_girlfriend",
+          "t": 0.3,
+          "text": "I think we need some space.",
+          "audio": "output/film_gd3_voices/gf_space.wav",
+          "emotion": "sad"
+        }
+      ]
+    },
+    {
+      "id": "s03_medium_hero",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 6.5,
+      "end": 10.0,
+      "shot": {
+        "type": "medium",
+        "target": "main_character",
+        "push_in": 0.05,
+        "pan_x": 0.015
+      },
+      "cinematic_25d": {
+        "bg_blur": 8.0,
+        "bg_veil": 0.08,
+        "bg_veil_color": "#2A1C12",
+        "rim_color": "#FFD89B",
+        "rim_strength": 0.68,
+        "shadow_strength": 0.22,
+        "light_dir": [1.0, -0.25]
+      },
+      "lighting": {
+        "preset": "warm_cafe",
+        "intensity": 0.20
+      },
+      "post_processing": {
+        "vignette": 0.28
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "surprised",
+          "look_at": "npc_girlfriend",
+          "actions": [
+            { "t": 2.1, "gesture": "head_shake", "expression": "worried" }
+          ]
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "main_character",
+          "t": 0.3,
+          "text": "Wait... why are you saying that now?",
+          "audio": "output/film_gd3_voices/hero_why.wav",
+          "emotion": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "s04_insert_note",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 10.0,
+      "end": 12.5,
+      "shot": {
+        "type": "insert",
+        "target": "set_table",
+        "zoom": 2.35,
+        "push_in": 0.08
+      },
+      "cinematic_25d": {
+        "bg_blur": 9.5,
+        "bg_veil": 0.09,
+        "bg_veil_color": "#2A1C12",
+        "rim_color": "#FFD89B",
+        "rim_strength": 0.60,
+        "shadow_strength": 0.20,
+        "light_dir": [-1.0, -0.25]
+      },
+      "lighting": {
+        "preset": "warm_cafe",
+        "intensity": 0.18
+      },
+      "post_processing": {
+        "vignette": 0.30
+      },
+      "objects": [
+        {
+          "id": "letter_note",
+          "type": "rect",
+          "x": 0.56,
+          "y": 0.645,
+          "width": 52,
+          "height": 34,
+          "fill": "#F5EFE6",
+          "stroke": "#1C1F26",
+          "stroke_width": 3,
+          "z_index": 80
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "sad",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character"
+        }
+      ],
+      "interactions": [
+        {
+          "type": "place_on_table",
+          "character": "npc_girlfriend",
+          "object": "letter_note",
+          "table": "set_table",
+          "t": 0.2,
+          "duration": 1.6
+        }
+      ]
+    },
+    {
+      "id": "s05_closeup_gf",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 12.5,
+      "end": 15.0,
+      "shot": {
+        "type": "close_up",
+        "target": "npc_girlfriend",
+        "push_in": 0.05
+      },
+      "cinematic_25d": {
+        "bg_blur": 10.0,
+        "bg_veil": 0.10,
+        "bg_veil_color": "#2A1C12",
+        "rim_color": "#FFD89B",
+        "rim_strength": 0.72,
+        "shadow_strength": 0.22,
+        "light_dir": [-1.0, -0.25]
+      },
+      "lighting": {
+        "preset": "warm_cafe",
+        "intensity": 0.20
+      },
+      "post_processing": {
+        "vignette": 0.30
+      },
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "sad",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "spot": "chair_right",
+          "expression": "sad",
+          "look_at": "main_character"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "npc_girlfriend",
+          "t": 0.3,
+          "text": "I have to go now. Take care.",
+          "audio": "output/film_gd3_voices/gf_go.wav",
+          "emotion": "sad"
+        }
+      ]
+    }
+  ]
+}
+

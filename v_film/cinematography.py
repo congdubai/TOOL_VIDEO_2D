@@ -26,7 +26,7 @@ def _clamp_box_keep_aspect(
     out_h: int,
 ) -> tuple[float, float, float, float]:
     """Build a 16:9-preserving crop box (x0, y0, x1, y1) clamped inside [0, out_w] x [0, out_h]."""
-    z = max(1.0, min(3.2, float(zoom)))
+    z = max(1.0, min(3.8, float(zoom)))
     cw = float(out_w) / z
     ch = float(out_h) / z
     x0 = cx - cw * 0.5
@@ -94,12 +94,24 @@ def compute_film_shot_box(
     else:
         return None
 
-    if shot_type not in SUPPORTED_FILM_SHOTS or shot_type == "wide":
+    if shot_type not in SUPPORTED_FILM_SHOTS:
         return None
 
-    # Optional subtle push-in drift over scene duration
+    # Gentle camera drift: subtle push-in and/or horizontal pan (triggers 2.5D parallax!)
+    u_c = max(0.0, min(1.0, float(u)))
+    # Smooth ease-in-out on u for cinema-grade camera movement
+    u_ease = u_c * u_c * (3.0 - 2.0 * u_c)
     push_amt = float(cfg.get("push_in", 0.0))
-    push_mul = 1.0 + push_amt * max(0.0, min(1.0, float(u)))
+    pan_x = float(cfg.get("pan_x", 0.0)) * float(out_w)
+    push_mul = 1.0 + push_amt * u_ease
+
+    if shot_type == "wide":
+        if abs(push_amt) < 1e-4 and abs(pan_x) < 0.5:
+            return None
+        z = max(1.0, float(cfg.get("zoom", 1.02)) * push_mul)
+        cx = float(out_w) * 0.5 + pan_x * (u_ease - 0.5)
+        cy = float(out_h) * 0.5
+        return _clamp_box_keep_aspect(cx, cy, z, out_w, out_h)
 
     def _get_head(cid: str) -> tuple[float, float, float] | None:
         anc = char_anchors.get(cid)
@@ -164,29 +176,42 @@ def compute_film_shot_box(
     is_left_side = (facing_t == "right") or (not facing_t and hx < out_w * 0.5)
 
     if shot_type == "close_up":
-        z = float(cfg.get("zoom", 2.05)) * push_mul
+        anc_c = char_anchors.get(target_id) or {}
+        if "head" in anc_c and "hip" in anc_c:
+            head_torso_c = max(70.0, abs(float(anc_c["hip"][1]) - (float(anc_c["head"][1]) - hr * 1.35)))
+            auto_cu_z = max(2.45, min(3.40, (0.86 * float(out_h)) / head_torso_c))
+        else:
+            auto_cu_z = 2.85
+        z = float(cfg.get("zoom", auto_cu_z)) * push_mul
         cw = float(out_w) / z
         ch = float(out_h) / z
         # Look-room shift: keep left character slightly left, right character slightly right
         x_bias = 0.44 if is_left_side else 0.56
-        cx = hx + (0.50 - x_bias) * cw
-        cy = hy + hr * 0.55
+        cx = hx + (0.50 - x_bias) * cw + pan_x * (u_ease - 0.5)
+        cy = hy + hr * 0.45
         x0, y0, x1, y1 = _clamp_box_keep_aspect(cx, cy, z, out_w, out_h)
         y0 = _enforce_head_and_subtitle_safety(y0, y1 - y0, hy, hr, out_h)
         return (x0, y0, x1, y0 + (y1 - y0))
 
     if shot_type == "medium":
-        z = float(cfg.get("zoom", 1.48)) * push_mul
+        # Section 2 (Cinematic 2.5D): head + torso occupy >= 60% of frame height (waist-up framing, legs cropped out)
+        anc_m = char_anchors.get(target_id) or {}
+        if "head" in anc_m and "hip" in anc_m:
+            head_torso_h = max(70.0, abs(float(anc_m["hip"][1]) - (float(anc_m["head"][1]) - hr * 1.35)))
+            auto_med_z = max(2.15, min(2.95, (0.68 * float(out_h)) / head_torso_h))
+        else:
+            auto_med_z = 2.45
+        z = float(cfg.get("zoom", auto_med_z)) * push_mul
         cw = float(out_w) / z
-        x_bias = 0.45 if is_left_side else 0.55
-        cx = hx + (0.50 - x_bias) * cw
-        cy = hy + hr * 1.45
+        x_bias = 0.44 if is_left_side else 0.56
+        cx = hx + (0.50 - x_bias) * cw + pan_x * (u_ease - 0.5)
+        cy = hy + hr * 0.95
         x0, y0, x1, y1 = _clamp_box_keep_aspect(cx, cy, z, out_w, out_h)
         y0 = _enforce_head_and_subtitle_safety(y0, y1 - y0, hy, hr, out_h)
         return (x0, y0, x1, y0 + (y1 - y0))
 
     if shot_type == "over_shoulder":
-        z = float(cfg.get("zoom", 1.65)) * push_mul
+        z = float(cfg.get("zoom", 1.85)) * push_mul
         over_id = str(cfg.get("over") or "").strip()
         if not over_id:
             others = [k for k in (list(char_anchors.keys()) or list(char_centers.keys())) if k != target_id]
@@ -194,10 +219,10 @@ def compute_film_shot_box(
         ohd = _get_head(over_id) if over_id else None
         if ohd is not None:
             # Frame biased 70% toward target's face, 30% keeping over-shoulder foreground character on their exact 180-deg side!
-            cx = hx * 0.72 + ohd[0] * 0.28
+            cx = hx * 0.72 + ohd[0] * 0.28 + pan_x * (u_ease - 0.5)
             cy = hy * 0.75 + ohd[1] * 0.25 + hr * 0.85
         else:
-            cx, cy = hx, hy + hr * 0.9
+            cx, cy = hx + pan_x * (u_ease - 0.5), hy + hr * 0.9
         x0, y0, x1, y1 = _clamp_box_keep_aspect(cx, cy, z, out_w, out_h)
         y0 = _enforce_head_and_subtitle_safety(y0, y1 - y0, hy, hr, out_h)
         return (x0, y0, x1, y0 + (y1 - y0))

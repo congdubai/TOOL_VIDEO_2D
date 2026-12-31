@@ -37,6 +37,23 @@ def validate_film_scene(
             ))
         else:
             valid_spots = get_set_spots(set_id_s, space=space_val)
+    c25_raw = scene.get("cinematic_25d")
+    if c25_raw is not None:
+        if isinstance(c25_raw, dict):
+            _allowed_c25 = {"bg_blur", "bg_veil", "bg_veil_color", "rim_color", "rim_strength", "shadow_strength", "light_dir"}
+            for _ck in c25_raw:
+                if _ck not in _allowed_c25:
+                    rep.errors.append(issue_cls(
+                        "error", sid, None, f"cinematic_25d.{_ck}", f"{spath}.cinematic_25d.{_ck}", c25_raw[_ck],
+                        f"Trường lạ '{_ck}' trong cinematic_25d.",
+                        f"Chỉ dùng: {', '.join(sorted(_allowed_c25))}.",
+                    ))
+        elif not isinstance(c25_raw, bool):
+            rep.errors.append(issue_cls(
+                "error", sid, None, "cinematic_25d", f"{spath}.cinematic_25d", type(c25_raw).__name__,
+                "'cinematic_25d' phải là bool hoặc object cấu hình 2.5D.",
+                "Dùng {bg_blur, rim_color, rim_strength, shadow_strength, light_dir}.",
+            ))
     shot = scene.get("shot")
     if shot is not None:
         if isinstance(shot, str):

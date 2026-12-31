@@ -1,10 +1,28 @@
 {
-  "title": "The Last Coffee — Film Style 30s Demo",
+  "title": "Film_Cafe_30s_Demo",
   "schema_version": "7.0",
   "style": "film",
   "fps": 30,
   "resolution": "1280x720",
   "seed": 2026,
+  "audio": "output/film_gd3_voices/cafe_ambience_bgm.wav",
+  "audio_volume": 0.25,
+  "characters": {
+    "npc_girlfriend": {
+      "id": "npc_girlfriend",
+      "hair_style": "long_wavy",
+      "hair_color": "#2E211B",
+      "shirt_color": "#D96B6B",
+      "skin_color": "#FDE2CC",
+      "npc_config": {
+        "hair_style": "long_wavy",
+        "hair_color": "#2E211B",
+        "shirt_color": "#D96B6B",
+        "skin_color": "#FDE2CC",
+        "cheeks": true
+      }
+    }
+  },
   "scenes": [
     {
       "id": "s01_cafe_3d_establish",
@@ -14,10 +32,12 @@
       "start": 0.0,
       "end": 5.0,
       "camera_3d": {
-        "preset": "wide",
-        "yaw_start": -14.0,
-        "yaw_end": 8.0,
-        "pitch": -4.0
+        "pos_start": [-0.30, 1.24, 3.85],
+        "pos_end": [0.30, 1.24, 3.70],
+        "yaw_start": -5.0,
+        "yaw_end": 5.0,
+        "pitch": -3.5,
+        "fov": 42.0
       },
       "characters": [
         {
@@ -30,15 +50,15 @@
           "id": "npc_girlfriend",
           "spot": "chair_right",
           "expression": "sad",
-          "look_at": "main_character",
-          "design": {
-            "gender": "female",
-            "hair_style": "long_wavy",
-            "hair_color": "#2E211B",
-            "shirt_color": "#D96B6B",
-            "pants_color": "#34495E",
-            "skin_color": "#FDE2CC"
-          }
+          "look_at": "main_character"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.3,
+          "text": "A quiet afternoon. Two coffees, and an unpracticed goodbye.",
+          "audio": "output/film_gd3_voices/narr_open.wav"
         }
       ]
     },
@@ -48,7 +68,7 @@
       "space": "2d",
       "set_id": "cafe",
       "start": 5.0,
-      "end": 10.0,
+      "end": 9.0,
       "shot": {
         "type": "close_up",
         "target": "npc_girlfriend"
@@ -65,23 +85,15 @@
           "spot": "chair_right",
           "expression": "sad",
           "look_at": "main_character",
-          "design": {
-            "gender": "female",
-            "hair_style": "long_wavy",
-            "hair_color": "#2E211B",
-            "shirt_color": "#D96B6B",
-            "pants_color": "#34495E",
-            "skin_color": "#FDE2CC"
-          },
           "actions": [
-            { "t": 3.4, "gesture": "look_down", "expression": "sad" }
+            { "t": 2.4, "gesture": "look_down", "expression": "sad" }
           ]
         }
       ],
       "dialogue": [
         {
           "speaker": "npc_girlfriend",
-          "t": 0.4,
+          "t": 0.3,
           "text": "I think we need some space.",
           "audio": "output/film_gd3_voices/gf_space.wav",
           "emotion": "sad"
@@ -93,8 +105,8 @@
       "style": "film",
       "space": "2d",
       "set_id": "cafe",
-      "start": 10.0,
-      "end": 15.0,
+      "start": 9.0,
+      "end": 13.0,
       "shot": {
         "type": "over_shoulder",
         "target": "main_character",
@@ -104,31 +116,26 @@
         {
           "id": "main_character",
           "spot": "chair_left",
-          "expression": "worried",
-          "look_at": "npc_girlfriend"
+          "expression": "surprised",
+          "look_at": "npc_girlfriend",
+          "actions": [
+            { "t": 2.2, "gesture": "head_shake", "expression": "worried" }
+          ]
         },
         {
           "id": "npc_girlfriend",
           "spot": "chair_right",
           "expression": "sad",
-          "look_at": "main_character",
-          "design": {
-            "gender": "female",
-            "hair_style": "long_wavy",
-            "hair_color": "#2E211B",
-            "shirt_color": "#D96B6B",
-            "pants_color": "#34495E",
-            "skin_color": "#FDE2CC"
-          }
+          "look_at": "main_character"
         }
       ],
       "dialogue": [
         {
           "speaker": "main_character",
-          "t": 0.4,
+          "t": 0.3,
           "text": "Wait... why are you saying that now?",
           "audio": "output/film_gd3_voices/hero_why.wav",
-          "emotion": "worried"
+          "emotion": "surprised"
         }
       ]
     },
@@ -136,9 +143,9 @@
       "id": "s04_explain_graphic",
       "style": "film",
       "space": "2d",
-      "start": 15.0,
-      "end": 20.0,
-      "background_color": "#1E2530",
+      "start": 13.0,
+      "end": 16.0,
+      "background_color": "#16202C",
       "motion_graphics": [
         {
           "type": "blueprint_grid",
@@ -146,22 +153,35 @@
         },
         {
           "type": "data_card",
-          "title": "6 MONTHS OF SILENCE",
-          "value": "78%",
-          "subtitle": "Unspoken expectations build quiet distance",
+          "title": "UNSPOKEN DISTANCE",
+          "subtitle": "Six months of silence, with no honest talk",
+          "from_value": 0,
+          "to_value": 6,
+          "unit": " MONTHS",
+          "shape": "clock",
+          "width": 0.76,
+          "height": 0.68,
           "x": 0.5,
-          "y": 0.46
+          "y": 0.45
         }
       ],
-      "characters": []
+      "characters": [],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.0,
+          "text": "Six months of silence, with no honest talk.",
+          "audio": "output/film_gd3_voices/narr_months.wav"
+        }
+      ]
     },
     {
       "id": "s05_table_interaction",
       "style": "film",
       "space": "2d",
       "set_id": "cafe",
-      "start": 20.0,
-      "end": 25.0,
+      "start": 16.0,
+      "end": 20.5,
       "shot": {
         "type": "two_shot"
       },
@@ -190,15 +210,7 @@
           "id": "npc_girlfriend",
           "spot": "chair_right",
           "expression": "sad",
-          "look_at": "main_character",
-          "design": {
-            "gender": "female",
-            "hair_style": "long_wavy",
-            "hair_color": "#2E211B",
-            "shirt_color": "#D96B6B",
-            "pants_color": "#34495E",
-            "skin_color": "#FDE2CC"
-          }
+          "look_at": "main_character"
         }
       ],
       "interactions": [
@@ -207,21 +219,21 @@
           "character": "npc_girlfriend",
           "object": "letter_note",
           "table": "set_table",
-          "t": 0.6,
-          "duration": 1.6
+          "t": 0.5,
+          "duration": 1.5
         },
         {
           "type": "hold_hands",
           "a": "main_character",
           "b": "npc_girlfriend",
-          "t": 2.6,
-          "duration": 2.0
+          "t": 2.3,
+          "duration": 1.8
         }
       ],
       "dialogue": [
         {
           "speaker": "npc_girlfriend",
-          "t": 0.4,
+          "t": 0.3,
           "text": "I have to go now. Take care.",
           "audio": "output/film_gd3_voices/gf_go.wav",
           "emotion": "sad"
@@ -229,11 +241,64 @@
       ]
     },
     {
-      "id": "s06_ending_wide",
+      "id": "s06_gf_leaves",
       "style": "film",
       "space": "2d",
       "set_id": "cafe",
-      "start": 25.0,
+      "start": 20.5,
+      "end": 24.5,
+      "shot": {
+        "type": "wide"
+      },
+      "objects": [
+        {
+          "id": "letter_note",
+          "type": "rect",
+          "x": 0.53,
+          "y": 0.645,
+          "width": 36,
+          "height": 24,
+          "fill": "#F5EFE6",
+          "stroke": "#1C1F26",
+          "stroke_width": 3,
+          "z_index": 80
+        }
+      ],
+      "characters": [
+        {
+          "id": "main_character",
+          "spot": "chair_left",
+          "expression": "sad",
+          "look_at": "npc_girlfriend"
+        },
+        {
+          "id": "npc_girlfriend",
+          "x": 0.72,
+          "y": 0.85,
+          "scale": 1.05,
+          "facing": "right",
+          "pose": "walking",
+          "expression": "sad",
+          "move_start": 0.2,
+          "move_duration": 3.2,
+          "move_to": [1.14, 0.85]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.6,
+          "text": "She left the note on the table and walked away.",
+          "audio": "output/film_gd3_voices/narr_leave.wav"
+        }
+      ]
+    },
+    {
+      "id": "s07_ending_empty_chair",
+      "style": "film",
+      "space": "2d",
+      "set_id": "cafe",
+      "start": 24.5,
       "end": 30.0,
       "shot": {
         "type": "wide"
@@ -242,17 +307,39 @@
         "color_grade": "cinematic_cool",
         "vignette": 0.35
       },
+      "objects": [
+        {
+          "id": "letter_note",
+          "type": "rect",
+          "x": 0.53,
+          "y": 0.645,
+          "width": 36,
+          "height": 24,
+          "fill": "#F5EFE6",
+          "stroke": "#1C1F26",
+          "stroke_width": 3,
+          "z_index": 80
+        }
+      ],
       "characters": [
         {
           "id": "main_character",
           "spot": "chair_left",
           "expression": "sad",
           "actions": [
-            { "t": 1.0, "gesture": "look_down", "expression": "sad" }
+            { "t": 1.2, "gesture": "look_down", "expression": "sad" },
+            { "t": 3.8, "gesture": "look_down", "expression": "sad" }
           ]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "t": 0.5,
+          "text": "Sometimes the hardest part is the empty chair left behind.",
+          "audio": "output/film_gd3_voices/narr_end.wav"
         }
       ]
     }
   ]
 }
-
